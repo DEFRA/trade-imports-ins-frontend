@@ -185,11 +185,11 @@ not ok is thrown as a
 `status`, `statusText` and the problem `body`. The operation is a fixed name
 the client passes, never taken from the URL:
 
-| Dependency       | Client                                   | Operations                                                                                                                                                                                         |
-| ---------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency       | Client                                                                                                        | Operations                                                                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `address-book`   | `address-book/client.js`, `transporters/client.js`, through `requestAddressBook` in `address-book-request.js` | `list-addresses`, `get-address`, `create-address`, `update-address`, `delete-address`, `list-transporters`, `get-transporter`, `create-transporter`, `update-transporter`, `delete-transporter` |
-| `ins-backend`    | `ins-backend/client.js`, `address-lookup/client.js` | `list-notifications`, `lookup-address`                                                                                                                                                     |
-| `reference-data` | `countries/client.js`                    | `get-countries`                                                                                                                                                                                    |
+| `ins-backend`    | `ins-backend/client.js`, `address-lookup/client.js`                                                           | `list-notifications`, `lookup-address`                                                                                                                                                          |
+| `reference-data` | `countries/client.js`                                                                                         | `get-countries`                                                                                                                                                                                 |
 
 A 4xx answer is the dependency answering, so it is recorded as a success; a
 5xx answer, or no answer, is a failure.
