@@ -120,6 +120,35 @@ it. The sign-in callback and `/auth/organisation` pass the stored return
 path through `getSafeRedirect`, so the redirect after sign-in is always a
 path on this service.
 
+### Metrics and dependency call logs
+
+Every metric is one EMF document written through `@defra/cdp-metrics`, in
+the namespace `metrics.namespace`, named in dot case.
+[`common/helpers/metrics/`](../../common/helpers/metrics/) holds them:
+
+- `external-call-metrics.js`: each call to an HTTP dependency
+  (`requestDependency`, [services.md](services.md#shared-http-helpers)) and to
+  Defra ID or IDM (discovery, keys, token refresh, and Bell's token exchange
+  through `src/auth/token-exchange-timer.js`) publishes
+  `external.call.duration` and `external.call.failure`, tagged `dependency`
+  and `operation`, and writes one log line with `event.category`
+  `external-call`, `event.action` `<dependency>/<operation>`,
+  `event.outcome`, `event.duration` in nanoseconds and, for an HTTP answer,
+  `http.response.status_code`.
+- `dependency-availability.js`: each dependency's latest outcome, published
+  every minute as `external.dependency.available` tagged `dependency`.
+- `request-metrics.js`: every page request's time as `http.server.requests`,
+  tagged `method`, `area` and `status.class`.
+
+The Redis client reports its connection events
+([`redis-connection-events.js`](../../common/helpers/redis-connection-events.js)):
+`external.dependency.available` `{dependency=redis}` on each change,
+`external.dependency.connection.lost` and `external.dependency.error`. The
+session cache engine
+([`hit-counting-redis-engine.js`](../../common/helpers/session-cache/hit-counting-redis-engine.js))
+counts each read as `cache.hit` or `cache.miss` tagged `cache` `session`.
+`/health` checks no dependency.
+
 ## The application
 
 [`routes.js`](../routes.js) is the composition point: a Hapi plugin named
@@ -146,7 +175,7 @@ Four directories:
 - `shared/` — `kit.js`, `paths.js`, `list-page.js`, `escape-html.js`, `copy.js`, `copy-leaves.js`,
   `copy.en.js`, `copy.cy.js`, `layout.njk`, `error.njk`,
   `error-summary.njk`.
-- `lib/` — `http-client.js`, `http-status.js`, `validate/`.
+- `lib/` — `http-status.js`, `validate/`.
 
 Plus two convention tests beside `routes.js`:
 [`copy-convention.test.js`](../copy-convention.test.js) and

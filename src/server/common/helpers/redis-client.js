@@ -1,19 +1,16 @@
 import { Cluster, Redis } from 'ioredis'
 
-import { createLogger } from './logging/logger.js'
+import { reportRedisConnectionEvents } from './redis-connection-events.js'
 
 /**
- * Setup Redis and provide a redis client
+ * Builds a Redis client that speaks RESP2: a single-instance client when
+ * `useSingleInstanceCache` is set, otherwise a Cluster client. The client
+ * reports its connection events (see `reportRedisConnectionEvents`).
  *
- * Local development - 1 Redis instance
- * Environments - Elasticache / Redis Cluster with username and password
- *
- * ioredis 6 defaults to RESP3, a HELLO 3 handshake with AUTH inline.
- * `protocol: 2` keeps the RESP2 wire behaviour of ioredis 5, which is
- * what the ElastiCache ACL users are proven against.
+ * @param {{ host: string, keyPrefix: string, username: string, password: string, useSingleInstanceCache: boolean, useTLS: boolean }} redisConfig - where and how to connect
+ * @returns {import('ioredis').Redis | import('ioredis').Cluster} the client
  */
 export function buildRedisClient(redisConfig) {
-  const logger = createLogger()
   const port = 6379
   const db = 0
   const protocol = 2
@@ -62,13 +59,7 @@ export function buildRedisClient(redisConfig) {
     )
   }
 
-  redisClient.on('connect', () => {
-    logger.info('Connected to Redis server')
-  })
-
-  redisClient.on('error', (error) => {
-    logger.error(`Redis connection error ${error}`)
-  })
+  reportRedisConnectionEvents(redisClient)
 
   return redisClient
 }

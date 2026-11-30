@@ -1,6 +1,6 @@
 import { config } from '../../../../config/config.js'
 import { organisationScopedHeaders } from '../../../common/helpers/organisation-scoped-headers.js'
-import { throwOnError } from '../../lib/http-client.js'
+import { requestDependency } from '../http/request-dependency.js'
 
 const insBackendUrl = config.get('tradeImportsInsBackendApi.baseUrl')
 
@@ -17,11 +17,10 @@ export const listNotifications = async (
     url.searchParams.set('referenceNumber', referenceNumber)
   }
 
-  const response = await fetch(url.toString(), {
-    method: 'GET',
-    headers: organisationScopedHeaders(organisationId)
-  })
-
-  await throwOnError(response)
+  const response = await requestDependency(
+    { dependency: 'ins-backend', operation: 'list-notifications' },
+    url.toString(),
+    { method: 'GET', headers: organisationScopedHeaders(organisationId) }
+  )
   return response.json()
 }

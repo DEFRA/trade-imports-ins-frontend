@@ -171,10 +171,21 @@ outbound HTTP, restores the discovery URL and the named config keys after each
 test, and sets the discovery URL to a mock host before each test, and
 `runAgainstServedOidcDiscovery(document, { restoringConfigKeys })`, which does
 the same and also serves the given discovery document before each test.
-`emf-documents.js` exports `readEmfDocuments(logSpy)`, the EMF documents
-written to a console.log spy, and `awaitEmfDocumentForOperation(logSpy,
-operation)`, which waits for and returns the EMF document for one external
-call's operation. The last file, `stack-defra-id-rewrite.js`, exports
+`emf-documents.js` exports `recordEmfDocuments()`, called inside a
+`describe`, which captures the EMF documents published during each test
+under the namespace `EMF_TEST_NAMESPACE` and reads them back:
+`documents()`, `documentsWith(name)`, `valuesOf(name)`, `publishesOf(name)`
+(each publish's `value`, `unit` and `dimensions`),
+`availabilityOf(dependency)`, `onlyDocument()`, `externalCalls()` (each
+call's `dependency`, `operation` and `failure`), `onlyExternalCall()` and
+`publishMarkerAndAwaitEarlierPublishes()`, which waits for every earlier
+publish to be written. `ecs-log-lines.js` exports `recordEcsLogLines()`,
+which keeps every line the module logger writes during each test as parsed
+ECS JSON: `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
+`linesBesideExternalCalls()`, `externalCallLines()`,
+`externalCallLine(action)` and `onlyExternalCallLine()`. The repo's
+`vitest.config.js` sets `LOG_FORMAT` to `ecs`, so the lines are the deployed
+format. The last file, `stack-defra-id-rewrite.js`, exports
 `setStackDefraIdRewrite()`, which sets the workspace stack's Defra ID
 hostname rewrite (enabled, from `host.docker.internal` and
 `trade-imports-defra-id-stub`, to `localhost`), and

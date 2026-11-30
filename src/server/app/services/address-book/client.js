@@ -1,8 +1,6 @@
-import { throwOnError } from '../../lib/http-client.js'
 import {
-  addressBookHeaders,
   addressBookResourceUrl,
-  throwOnAddressBookError
+  requestAddressBook
 } from '../address-book-request.js'
 
 const RESOURCE = 'addresses'
@@ -37,52 +35,50 @@ export const listAddresses = async (
     url.searchParams.append('searchRole', searchRole)
   }
 
-  const response = await fetch(url.toString(), {
-    method: 'GET',
-    headers: addressBookHeaders(organisationId)
-  })
-
-  await throwOnError(response)
+  const response = await requestAddressBook(
+    'list-addresses',
+    organisationId,
+    url.toString(),
+    { method: 'GET' }
+  )
   return response.json()
 }
 
 export const createAddress = async (organisationId, address) => {
-  const response = await fetch(addressesUrl(organisationId), {
-    method: 'POST',
-    headers: addressBookHeaders(organisationId),
-    body: JSON.stringify(address)
-  })
-
-  await throwOnAddressBookError(response)
+  const response = await requestAddressBook(
+    'create-address',
+    organisationId,
+    addressesUrl(organisationId),
+    { method: 'POST', body: address }
+  )
   return response.json()
 }
 
 export const getAddress = async (organisationId, addressId) => {
-  const response = await fetch(addressesUrl(organisationId, addressId), {
-    method: 'GET',
-    headers: addressBookHeaders(organisationId)
-  })
-
-  await throwOnError(response)
+  const response = await requestAddressBook(
+    'get-address',
+    organisationId,
+    addressesUrl(organisationId, addressId),
+    { method: 'GET' }
+  )
   return response.json()
 }
 
 export const updateAddress = async (organisationId, addressId, address) => {
-  const response = await fetch(addressesUrl(organisationId, addressId), {
-    method: 'PUT',
-    headers: addressBookHeaders(organisationId),
-    body: JSON.stringify(address)
-  })
-
-  await throwOnAddressBookError(response)
+  const response = await requestAddressBook(
+    'update-address',
+    organisationId,
+    addressesUrl(organisationId, addressId),
+    { method: 'PUT', body: address }
+  )
   return response.json()
 }
 
 export const deleteAddress = async (organisationId, addressId) => {
-  const response = await fetch(addressesUrl(organisationId, addressId), {
-    method: 'DELETE',
-    headers: addressBookHeaders(organisationId)
-  })
-
-  await throwOnError(response)
+  await requestAddressBook(
+    'delete-address',
+    organisationId,
+    addressesUrl(organisationId, addressId),
+    { method: 'DELETE' }
+  )
 }

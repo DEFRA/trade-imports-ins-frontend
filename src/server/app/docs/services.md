@@ -173,11 +173,29 @@ that hostname is one of `from` or equal to `to`.
 
 ## Shared HTTP helpers
 
-[`lib/http-client.js`](../lib/http-client.js): `throwOnError(response)`
-(attaches `status`, `statusText`, `body`; the message comes from
-`detail`/`message`/`title`/status text), `parseProblemBody`,
-`errorMessageFromBody`. [`lib/http-status.js`](../lib/http-status.js): the
-three constants controllers use.
+[`services/http/request-dependency.js`](../services/http/request-dependency.js):
+`requestDependency({ dependency, operation }, url, init)` is the one place an
+HTTP dependency is called. It records the call as one external call (the
+`external.call.duration` and `external.call.failure` metrics, tagged
+`dependency` and `operation`, the dependency's availability, and one
+external-call log line) and returns only an ok response. A response that is
+not ok is thrown as a
+[`RefusedCallError`](../services/http/dependency-error.js), whose message is
+`<dependency> refused to <action>: <status> <status text>` and which carries
+`status`, `statusText` and the problem `body`. The operation is a fixed name
+the client passes, never taken from the URL:
+
+| Dependency       | Client                                   | Operations                                                                                                                                                                                         |
+| ---------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `address-book`   | `address-book/client.js`, `transporters/client.js`, through `requestAddressBook` in `address-book-request.js` | `list-addresses`, `get-address`, `create-address`, `update-address`, `delete-address`, `list-transporters`, `get-transporter`, `create-transporter`, `update-transporter`, `delete-transporter` |
+| `ins-backend`    | `ins-backend/client.js`, `address-lookup/client.js` | `list-notifications`, `lookup-address`                                                                                                                                                     |
+| `reference-data` | `countries/client.js`                    | `get-countries`                                                                                                                                                                                    |
+
+A 4xx answer is the dependency answering, so it is recorded as a success; a
+5xx answer, or no answer, is a failure.
+`dependency-operations.test.js` proves each operation.
+[`lib/http-status.js`](../lib/http-status.js): the three constants
+controllers use.
 
 ## Testing a service
 

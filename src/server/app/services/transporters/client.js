@@ -1,9 +1,7 @@
 import {
-  addressBookHeaders,
   addressBookResourceUrl,
-  throwOnAddressBookError
+  requestAddressBook
 } from '../address-book-request.js'
-import { throwOnError } from '../../lib/http-client.js'
 
 const RESOURCE = 'transporters'
 
@@ -37,33 +35,32 @@ export const listTransporters = async (
     url.searchParams.append('searchType', searchType)
   }
 
-  const response = await fetch(url.toString(), {
-    method: 'GET',
-    headers: addressBookHeaders(organisationId)
-  })
-
-  await throwOnError(response)
+  const response = await requestAddressBook(
+    'list-transporters',
+    organisationId,
+    url.toString(),
+    { method: 'GET' }
+  )
   return response.json()
 }
 
 export const createTransporter = async (organisationId, transporter) => {
-  const response = await fetch(transportersUrl(organisationId), {
-    method: 'POST',
-    headers: addressBookHeaders(organisationId),
-    body: JSON.stringify(transporter)
-  })
-
-  await throwOnAddressBookError(response)
+  const response = await requestAddressBook(
+    'create-transporter',
+    organisationId,
+    transportersUrl(organisationId),
+    { method: 'POST', body: transporter }
+  )
   return response.json()
 }
 
 export const getTransporter = async (organisationId, transporterId) => {
-  const response = await fetch(transportersUrl(organisationId, transporterId), {
-    method: 'GET',
-    headers: addressBookHeaders(organisationId)
-  })
-
-  await throwOnError(response)
+  const response = await requestAddressBook(
+    'get-transporter',
+    organisationId,
+    transportersUrl(organisationId, transporterId),
+    { method: 'GET' }
+  )
   return response.json()
 }
 
@@ -72,21 +69,20 @@ export const updateTransporter = async (
   transporterId,
   transporter
 ) => {
-  const response = await fetch(transportersUrl(organisationId, transporterId), {
-    method: 'PUT',
-    headers: addressBookHeaders(organisationId),
-    body: JSON.stringify(transporter)
-  })
-
-  await throwOnAddressBookError(response)
+  const response = await requestAddressBook(
+    'update-transporter',
+    organisationId,
+    transportersUrl(organisationId, transporterId),
+    { method: 'PUT', body: transporter }
+  )
   return response.json()
 }
 
 export const deleteTransporter = async (organisationId, transporterId) => {
-  const response = await fetch(transportersUrl(organisationId, transporterId), {
-    method: 'DELETE',
-    headers: addressBookHeaders(organisationId)
-  })
-
-  await throwOnError(response)
+  await requestAddressBook(
+    'delete-transporter',
+    organisationId,
+    transportersUrl(organisationId, transporterId),
+    { method: 'DELETE' }
+  )
 }

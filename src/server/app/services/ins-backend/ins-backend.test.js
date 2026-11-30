@@ -84,17 +84,21 @@ describe('against the real INS backend', () => {
     expect(scope.isDone()).toBe(true)
   })
 
-  test('Should throw with the status and message on a non-2xx response', async () => {
+  test('Should throw the ins-backend refusal with its status and problem body on a non-2xx response', async () => {
+    const problem = { title: 'Internal Server Error' }
     insBackendApi()
       .get(NOTIFICATIONS_PATH)
       .query({ page: '1' })
-      .reply(500, { title: 'Internal Server Error' })
+      .reply(500, problem)
 
     await expect(
       listNotifications(ORGANISATION_ID, { page: 1 })
     ).rejects.toMatchObject({
+      name: 'RefusedCallError',
+      message:
+        'ins-backend refused to list notifications: 500 Internal Server Error',
       status: 500,
-      message: 'Internal Server Error'
+      body: problem
     })
   })
 

@@ -4,8 +4,7 @@ import {
   organisationScopedHeaders,
   refuseWithoutOrganisation
 } from '../../common/helpers/organisation-scoped-headers.js'
-import { HTTP_STATUS_BAD_REQUEST } from '../lib/http-status.js'
-import { parseProblemBody, throwOnError } from '../lib/http-client.js'
+import { requestDependency } from './http/request-dependency.js'
 
 const addressBookUrl = config.get('tradeImportsAddressBookApi.baseUrl')
 
@@ -32,33 +31,25 @@ export const addressBookResourceUrl = (
 }
 
 /**
- * The headers every address-book request carries.
+ * Makes one call to the address book for the caller's organisation, recorded
+ * as one external call under the operation it names, with the organisation
+ * and tracing headers, and returns only an ok response.
  *
+ * @param {string} operation the address-book operation, a fixed name such as `list-addresses`
  * @param {string} organisationId the caller's organisation id
- * @returns {Record<string, string>} the request headers
+ * @param {string} url the request URL
+ * @param {{ method: string, body?: object }} request the method, and the body sent as JSON
+ * @returns {Promise<Response>} the address book's ok response
+ * @throws {import('./http/dependency-error.js').RefusedCallError} when the response is not ok, carrying the problem body of a validation failure
  */
-export const addressBookHeaders = (organisationId) =>
-  organisationScopedHeaders(organisationId)
-
-const validationFailure = async (response) => {
-  const problem = await parseProblemBody(response)
-  return Object.assign(new Error(problem.detail || 'Validation failed'), {
-    status: HTTP_STATUS_BAD_REQUEST,
-    statusText: response.statusText,
-    body: problem
+export const requestAddressBook = (
+  operation,
+  organisationId,
+  url,
+  { method, body }
+) =>
+  requestDependency({ dependency: 'address-book', operation }, url, {
+    method,
+    headers: organisationScopedHeaders(organisationId),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
   })
-}
-
-/**
- * Raises a 400 from the address book as a validation failure carrying the
- * problem body, and every other non-ok response as the generic backend error.
- *
- * @param {Response} response
- * @throws {Error} when the response is not ok
- */
-export const throwOnAddressBookError = async (response) => {
-  if (response.status === HTTP_STATUS_BAD_REQUEST) {
-    throw await validationFailure(response)
-  }
-  return throwOnError(response)
-}

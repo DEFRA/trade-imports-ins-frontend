@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import Jwt from '@hapi/jwt'
 import * as cheerio from 'cheerio'
 import nock from 'nock'
-import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach } from 'vitest'
 
 import {
   hiddenIdmSignInProvider,
@@ -20,7 +20,7 @@ import {
 import { copy as sharedEn } from '../app/shared/copy.en.js'
 import { statusCodes } from '../common/constants/status-codes.js'
 import { cookieHeaderOf } from '../common/test-helpers/address-book-requests.js'
-import { awaitEmfDocumentForOperation } from '../common/test-helpers/emf-documents.js'
+import { recordEmfDocuments } from '../common/test-helpers/emf-documents.js'
 import {
   configureIdm,
   idmDiscoveryDocument,
@@ -324,15 +324,7 @@ describe('IDM sign-in, with an IDM discovery URL', () => {
   })
 
   describe('through the IDM Bell strategy', () => {
-    let logSpy
-
-    beforeEach(() => {
-      logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-    })
-
-    afterEach(() => {
-      logSpy.mockRestore()
-    })
+    const emf = recordEmfDocuments()
 
     test('Should exchange the code at IDM, show the token response IDM returned and measure the exchange as idm token-exchange', async () => {
       const idToken = idTokenSignedWith(signingKey)
@@ -368,12 +360,14 @@ describe('IDM sign-in, with an IDM discovery URL', () => {
         scope: IDM_REQUESTED_SCOPE,
         'refresh token returned': 'Yes'
       })
-      const exchange = await awaitEmfDocumentForOperation(
-        logSpy,
-        'token-exchange'
-      )
-      expect(exchange.Dependency).toBe('idm')
-      expect(exchange.ExternalCallFailure).toBe(0)
+      await emf.publishMarkerAndAwaitEarlierPublishes()
+      expect(
+        emf
+          .externalCalls()
+          .filter(({ operation }) => operation === 'token-exchange')
+      ).toEqual([
+        { dependency: 'idm', operation: 'token-exchange', failure: 0 }
+      ])
     })
   })
 })

@@ -12,7 +12,8 @@ import {
 import { OIDC_DOCUMENT_TIMEOUT_MS } from './get-oidc-config.js'
 import { statusCodes } from '../server/common/constants/status-codes.js'
 import { replyAfter } from './reply-after.test-support.js'
-import { awaitEmfDocumentForOperation } from '../server/common/test-helpers/emf-documents.js'
+import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
+import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
 import {
   applyIdmSettings,
   idmDiscoveryDocument,
@@ -40,7 +41,13 @@ describe('#verifyToken', () => {
   const signingKey = generateSigningKey('signing-key')
   const otherKey = generateSigningKey('other-key')
 
-  let logSpy
+  const emf = recordEmfDocuments()
+  const ecsLog = recordEcsLogLines()
+
+  const jwksCalls = async () => {
+    await emf.publishMarkerAndAwaitEarlierPublishes()
+    return emf.externalCalls().filter(({ operation }) => operation === 'jwks')
+  }
 
   runAgainstServedOidcDiscovery(serviceDiscoveryDocument, {
     restoringConfigKeys: ['defraId.clientId', ...idmSettingKeys]
@@ -74,11 +81,6 @@ describe('#verifyToken', () => {
     serveOidcDiscovery(idmDiscoveryDocument, {
       provider: hiddenIdmSignInProvider
     })
-    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-  })
-
-  afterEach(() => {
-    logSpy.mockRestore()
   })
 
   describe('valid', () => {
@@ -105,8 +107,9 @@ describe('#verifyToken', () => {
         verifyToken(idmTokenSignedWith(signingKey), hiddenIdmSignInProvider)
       ).resolves.toBeUndefined()
 
-      const document = await awaitEmfDocumentForOperation(logSpy, 'jwks')
-      expect(document.Dependency).toBe('idm')
+      expect(await jwksCalls()).toEqual([
+        { dependency: 'idm', operation: 'jwks', failure: 0 }
+      ])
     })
 
     test('Should resolve for a token issued to any client by any issuer when checked against Defra ID', async () => {
@@ -144,15 +147,17 @@ describe('#verifyToken', () => {
       expect(scope.isDone()).toBe(true)
     })
 
-    test('Should measure the key fetch as defra-id jwks', async () => {
+    test('Should measure the key fetch as one successful defra-id jwks call, logged with interface id SYN-12', async () => {
       serveKeys([signingKey.publicJwk])
 
       await verifyToken(tokenSignedWith(signingKey), serviceSignInProvider)
 
-      const document = await awaitEmfDocumentForOperation(logSpy, 'jwks')
-      expect(document.Dependency).toBe('defra-id')
-      expect(document.Interface).toBe('SYN-12')
-      expect(document.ExternalCallFailure).toBe(0)
+      expect(await jwksCalls()).toEqual([
+        { dependency: 'defra-id', operation: 'jwks', failure: 0 }
+      ])
+      expect(ecsLog.externalCallLine('defra-id/jwks').message).toMatch(
+        /^External call defra-id\/jwks \(SYN-12\) success in \d+ ms$/
+      )
     })
   })
 
@@ -213,10 +218,12 @@ describe('#verifyToken', () => {
         verifyToken(tokenSignedWith(signingKey), serviceSignInProvider)
       ).rejects.toThrow('jwks fetch failed')
 
-      const document = await awaitEmfDocumentForOperation(logSpy, 'jwks')
-      expect(document.Interface).toBe('SYN-12')
-      expect(document.ExternalCallFailure).toBe(1)
-      expect(document.Outcome).toBe('failure')
+      expect(await jwksCalls()).toEqual([
+        { dependency: 'defra-id', operation: 'jwks', failure: 1 }
+      ])
+      expect(ecsLog.externalCallLine('defra-id/jwks').event.outcome).toBe(
+        'failure'
+      )
     })
 
     test('Should give up when the key reply comes later than the timeout', async () => {

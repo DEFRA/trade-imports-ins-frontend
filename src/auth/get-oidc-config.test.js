@@ -11,7 +11,8 @@ import {
   idmDiscoveryDocument,
   idmSettingKeys
 } from '../server/common/test-helpers/idm-sign-in-settings.js'
-import { readEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
+import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
+import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
 import {
   discoveryUrlRequest,
   runAgainstMockOidcDiscoveryUrl,
@@ -37,7 +38,8 @@ describe('#getOidcConfig', () => {
     jwks_uri: 'https://internal-host:9443/jwks'
   }
 
-  let logSpy
+  const emf = recordEmfDocuments()
+  const ecsLog = recordEcsLogLines()
 
   runAgainstMockOidcDiscoveryUrl({
     restoringConfigKeys: [...STACK_DEFRA_ID_REWRITE_KEYS, ...idmSettingKeys]
@@ -46,11 +48,6 @@ describe('#getOidcConfig', () => {
   beforeEach(() => {
     getTraceIdMock.mockReset()
     getTraceIdMock.mockReturnValue(traceId)
-    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-  })
-
-  afterEach(() => {
-    logSpy.mockRestore()
   })
 
   test('Should return the served discovery document', async () => {
@@ -80,18 +77,19 @@ describe('#getOidcConfig', () => {
     })
   })
 
-  test('Should measure the discovery call as defra-id openid-configuration', async () => {
+  test('Should measure the discovery call as one successful defra-id openid-configuration call, logged with no interface id', async () => {
     serveOidcDiscovery(servedDocument)
 
     await getOidcConfig(serviceSignInProvider)
 
-    await vi.waitFor(() => expect(readEmfDocuments(logSpy)).toHaveLength(1))
-    const [document] = readEmfDocuments(logSpy)
-    expect(document.Dependency).toBe('defra-id')
-    expect(document.Operation).toBe('openid-configuration')
-    expect(document.ExternalCallFailure).toBe(0)
-    expect(document.Outcome).toBe('success')
-    expect(document).not.toHaveProperty('Interface')
+    expect(await emf.onlyExternalCall()).toEqual({
+      dependency: 'defra-id',
+      operation: 'openid-configuration',
+      failure: 0
+    })
+    expect(ecsLog.onlyExternalCallLine().message).toMatch(
+      /^External call defra-id\/openid-configuration success in \d+ ms$/
+    )
   })
 
   test('Should return the hidden IDM sign-in discovery document from its own URL, measured as idm openid-configuration', async () => {
@@ -105,10 +103,11 @@ describe('#getOidcConfig', () => {
       idmDiscoveryDocument
     )
 
-    await vi.waitFor(() => expect(readEmfDocuments(logSpy)).toHaveLength(1))
-    const [document] = readEmfDocuments(logSpy)
-    expect(document.Dependency).toBe('idm')
-    expect(document.Operation).toBe('openid-configuration')
+    expect(await emf.onlyExternalCall()).toEqual({
+      dependency: 'idm',
+      operation: 'openid-configuration',
+      failure: 0
+    })
   })
 
   test('Should send the trace id in the tracing header', async () => {
@@ -151,9 +150,11 @@ describe('#getOidcConfig', () => {
       'discovery failed'
     )
 
-    await vi.waitFor(() => expect(readEmfDocuments(logSpy)).toHaveLength(1))
-    const [document] = readEmfDocuments(logSpy)
-    expect(document.ExternalCallFailure).toBe(1)
-    expect(document.Outcome).toBe('failure')
+    expect(await emf.onlyExternalCall()).toEqual({
+      dependency: 'defra-id',
+      operation: 'openid-configuration',
+      failure: 1
+    })
+    expect(ecsLog.onlyExternalCallLine().event.outcome).toBe('failure')
   })
 })
