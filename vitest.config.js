@@ -6,7 +6,12 @@ export default defineConfig({
     environment: 'node',
     clearMocks: true,
     env: { STUB_MODE: 'true', TZ: 'UTC', AWS_EMF_ENVIRONMENT: 'Local' },
-    exclude: [...configDefaults.exclude, 'fit/**', '**/*.fit.spec.js'],
+    exclude: [
+      ...configDefaults.exclude,
+      'fit/**',
+      '**/*.fit.spec.js',
+      'contract/**'
+    ],
     coverage: {
       provider: 'v8',
       reportsDirectory: './coverage',
