@@ -13,7 +13,6 @@ import { listNotifications } from './ins-backend/client.js'
 import * as transporters from './transporters/client.js'
 
 const RECORD_ID = 'record-1'
-const anyPath = () => true
 
 const callTo = (dependency, api) => (operation, call) => ({
   dependency,
@@ -70,6 +69,7 @@ describe('each address-book, ins-backend and reference-data call is recorded und
   const emf = recordEmfDocuments()
 
   const answerEveryRequest = (api, status, body) => {
+    const anyPath = () => true
     const scope = api().persist()
     for (const method of ['get', 'post', 'put', 'delete']) {
       scope[method](anyPath).reply(status, body)
