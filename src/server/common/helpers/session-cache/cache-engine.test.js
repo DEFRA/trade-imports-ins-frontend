@@ -30,7 +30,12 @@ describe('#getCacheEngine', () => {
     let engine
 
     beforeEach(() => {
+      config.set('redis.useSingleInstanceCache', true)
       engine = getCacheEngine('redis')
+    })
+
+    afterEach(() => {
+      config.reset('redis.useSingleInstanceCache')
     })
 
     test('Should setup the hit-counting Redis cache on the built Redis client', () => {
