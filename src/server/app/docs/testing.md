@@ -185,7 +185,10 @@ ECS JSON: `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
 `linesBesideExternalCalls()`, `externalCallLines()`,
 `externalCallLine(action)` and `onlyExternalCallLine()`. The repo's
 `vitest.config.js` sets `LOG_FORMAT` to `ecs`, so the lines are the deployed
-format. The last file, `stack-defra-id-rewrite.js`, exports
+format. A test of the fields and message code passes to one logger level uses
+`module-logger-lines.js`; a test of the line as written, such as its ECS
+`error`, `event` or `trace` fields or its order among lines of other levels,
+uses `recordEcsLogLines()`. The last file, `stack-defra-id-rewrite.js`, exports
 `setStackDefraIdRewrite()`, which sets the workspace stack's Defra ID
 hostname rewrite (enabled, from `host.docker.internal` and
 `trade-imports-defra-id-stub`, to `localhost`), and
