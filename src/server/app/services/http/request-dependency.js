@@ -4,13 +4,6 @@ import { RefusedCallError } from './dependency-error.js'
 
 const logger = createLogger()
 
-/**
- * A call to a dependency: the dependency and the fixed operation name it is
- * recorded under, such as `get-countries`.
- *
- * @typedef {{ dependency: string, operation: string }} DependencyCall
- */
-
 const parseProblemBody = async (call, response) => {
   try {
     return await response.json()
@@ -32,7 +25,7 @@ const parseProblemBody = async (call, response) => {
  * Makes one call to a dependency, recorded as one external call under its
  * operation, and returns only an ok response.
  *
- * @param {DependencyCall} call - the dependency and the operation
+ * @param {import('../../../common/helpers/metrics/external-call-metrics.js').ExternalCall} call - the call
  * @param {string | URL} url - the request URL
  * @param {RequestInit} [init] - the fetch options, passed through unchanged
  * @returns {Promise<Response>} the dependency's ok response

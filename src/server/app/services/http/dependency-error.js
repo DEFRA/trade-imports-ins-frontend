@@ -21,7 +21,7 @@ const refusalMessage = (
  */
 export class RefusedCallError extends Error {
   /**
-   * @param {{ dependency: string, operation: string }} call - the call refused: the dependency and its metric operation id
+   * @param {import('../../../common/helpers/metrics/external-call-metrics.js').ExternalCall} call - the call refused
    * @param {{ status: number, statusText: string }} response - the dependency's answer
    * @param {object} [body] - the answer's parsed problem body, empty when it had none
    */
