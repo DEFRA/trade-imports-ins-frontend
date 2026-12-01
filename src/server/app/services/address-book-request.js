@@ -30,26 +30,106 @@ export const addressBookResourceUrl = (
   return resourceId ? `${base}/${encodeURIComponent(resourceId)}` : base
 }
 
-/**
- * Makes one call to the address book for the caller's organisation, recorded
- * as one external call under the operation it names, with the organisation
- * and tracing headers, and returns only an ok response.
- *
- * @param {string} operation the address-book operation, a fixed name such as `list-addresses`
- * @param {string} organisationId the caller's organisation id
- * @param {string} url the request URL
- * @param {{ method: string, body?: object }} request the method, and the body sent as JSON
- * @returns {Promise<Response>} the address book's ok response
- * @throws {import('./http/dependency-error.js').RefusedCallError} when the response is not ok, carrying the answer's status and problem body
- */
-export const requestAddressBook = (
-  operation,
-  organisationId,
-  url,
-  { method, body }
-) =>
+const requestAddressBook = (operation, organisationId, url, { method, body }) =>
   requestDependency({ dependency: 'address-book', operation }, url, {
     method,
     headers: organisationScopedHeaders(organisationId),
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
   })
+
+const listUrl = (
+  collectionUrl,
+  filterParams,
+  { page = 1, pageSize, searchTerm, countryCodes = [], ...filters }
+) => {
+  const url = new URL(collectionUrl)
+  url.searchParams.set('page', String(page))
+  url.searchParams.set('pageSize', String(pageSize))
+  if (searchTerm) {
+    url.searchParams.set('q', searchTerm)
+  }
+  for (const countryCode of countryCodes) {
+    url.searchParams.append('countryCode', countryCode)
+  }
+  for (const [filterKey, param] of Object.entries(filterParams)) {
+    for (const value of filters[filterKey] ?? []) {
+      url.searchParams.append(param, value)
+    }
+  }
+  return url.toString()
+}
+
+/**
+ * The list, get, create, update and delete calls for one address-book
+ * resource under the caller's organisation, each recorded under the
+ * operation `<verb>-<resource>` for a list and `<verb>-<record>` otherwise.
+ *
+ * @param {object} resourceClient
+ * @param {string} resourceClient.resource the resource's path segment (e.g. 'addresses')
+ * @param {string} resourceClient.record one record's name in its operations (e.g. 'address')
+ * @param {Record<string, string>} resourceClient.filterParams each list-query key whose values are sent, mapped to the repeated query parameter that carries them (e.g. `{ roles: 'role' }`)
+ * @returns {{
+ *   list: (organisationId: string, listQuery?: { page?: number, pageSize?: number, searchTerm?: string, countryCodes?: string[] } & Record<string, string[]>) => Promise<object>,
+ *   get: (organisationId: string, recordId: string) => Promise<object>,
+ *   create: (organisationId: string, record: object) => Promise<object>,
+ *   update: (organisationId: string, recordId: string, record: object) => Promise<object>,
+ *   remove: (organisationId: string, recordId: string) => Promise<void>
+ * }} the resource's calls; each but `remove` resolves to the answer's JSON body
+ * @throws {import('./http/dependency-error.js').RefusedCallError} from a call, when the address book's answer is not ok, carrying its status and problem body
+ */
+export const addressBookResourceClient = ({
+  resource,
+  record,
+  filterParams
+}) => {
+  const resourceUrl = (organisationId, recordId) =>
+    addressBookResourceUrl(resource, organisationId, recordId)
+  const requestJson = async (operation, organisationId, url, request) => {
+    const response = await requestAddressBook(
+      operation,
+      organisationId,
+      url,
+      request
+    )
+    return response.json()
+  }
+
+  return {
+    list: async (organisationId, listQuery = {}) =>
+      requestJson(
+        `list-${resource}`,
+        organisationId,
+        listUrl(resourceUrl(organisationId), filterParams, listQuery),
+        { method: 'GET' }
+      ),
+    get: async (organisationId, recordId) =>
+      requestJson(
+        `get-${record}`,
+        organisationId,
+        resourceUrl(organisationId, recordId),
+        { method: 'GET' }
+      ),
+    create: async (organisationId, body) =>
+      requestJson(
+        `create-${record}`,
+        organisationId,
+        resourceUrl(organisationId),
+        { method: 'POST', body }
+      ),
+    update: async (organisationId, recordId, body) =>
+      requestJson(
+        `update-${record}`,
+        organisationId,
+        resourceUrl(organisationId, recordId),
+        { method: 'PUT', body }
+      ),
+    remove: async (organisationId, recordId) => {
+      await requestAddressBook(
+        `delete-${record}`,
+        organisationId,
+        resourceUrl(organisationId, recordId),
+        { method: 'DELETE' }
+      )
+    }
+  }
+}

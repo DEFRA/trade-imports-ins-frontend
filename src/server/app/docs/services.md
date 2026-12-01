@@ -91,13 +91,17 @@ returns it.
 listQuery)`, `createTransporter(organisationId, transporter)` and
 `getTransporter(organisationId, transporterId)`, and
 re-exports `TRANSPORTER_TYPES` and `NORTHERN_IRELAND_COUNTRY_CODE` from
-`transporter-types.js`. The [client](../services/transporters/client.js)
-reads [`services/address-book-request.js`](../services/address-book-request.js)
-for what it shares with the addresses client — the organisation-scoped base
-URL and its missing-organisation refusal, the header set, and the call
-through `requestAddressBook`, which throws a response that is not ok as
-described in [Shared HTTP helpers](#shared-http-helpers) — and owns only its own `transporters`
-resource segment and query parameters. The [stub](../services/transporters/stub.js)
+`transporter-types.js`. The [client](../services/transporters/client.js),
+like the addresses client, is built by `addressBookResourceClient` in
+[`services/address-book-request.js`](../services/address-book-request.js),
+which owns the organisation-scoped URL and its missing-organisation refusal,
+the header set, the list query (`page`, `pageSize`, `q` and repeated
+`countryCode`), the list, get, create, update and delete calls and their
+operation names, and throws a response that is not ok as described in
+[Shared HTTP helpers](#shared-http-helpers). The client names only its
+`transporters` resource, its `transporter` record and its filter keys: each
+of the query's `types` is sent as a repeated `type` parameter and each of
+its `searchTypes` as a repeated `searchType`. The [stub](../services/transporters/stub.js)
 keeps a `Map` per organisation, seeded empty, matches a search term against a
 transporter's name, address lines, town, county, postcode and approval
 number, narrows by country code and type, and refuses a create the way the
@@ -192,11 +196,11 @@ carries `dependency`, `operation`, `status`, `statusText` and the problem
 `body`. The operation is a fixed name
 the client passes, never taken from the URL:
 
-| Dependency       | Client                                                                                                        | Operations                                                                                                                                                                                      |
-| ---------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `address-book`   | `address-book/client.js`, `transporters/client.js`, through `requestAddressBook` in `address-book-request.js` | `list-addresses`, `get-address`, `create-address`, `update-address`, `delete-address`, `list-transporters`, `get-transporter`, `create-transporter`, `update-transporter`, `delete-transporter` |
-| `ins-backend`    | `ins-backend/client.js`, `address-lookup/client.js`                                                           | `list-notifications`, `lookup-address`                                                                                                                                                          |
-| `reference-data` | `countries/client.js`                                                                                         | `get-countries`                                                                                                                                                                                 |
+| Dependency       | Client                                                                                                               | Operations                                                                                                                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `address-book`   | `address-book/client.js`, `transporters/client.js`, through `addressBookResourceClient` in `address-book-request.js` | `list-addresses`, `get-address`, `create-address`, `update-address`, `delete-address`, `list-transporters`, `get-transporter`, `create-transporter`, `update-transporter`, `delete-transporter` |
+| `ins-backend`    | `ins-backend/client.js`, `address-lookup/client.js`                                                                  | `list-notifications`, `lookup-address`                                                                                                                                                          |
+| `reference-data` | `countries/client.js`                                                                                                | `get-countries`                                                                                                                                                                                 |
 
 A 4xx answer is the dependency answering, so it is recorded as a success; a
 5xx answer, or no answer, is a failure.
