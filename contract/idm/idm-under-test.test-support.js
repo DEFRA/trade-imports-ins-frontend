@@ -27,7 +27,7 @@ const cdpdevUser = (envPrefix, { relationship }) => ({
   },
   claims: { amr: 'scp' },
   relationships: [{ relationship }],
-  roles: [{ roleName: 'Applicant' }]
+  roles: [{ roleName: 'Notifier' }]
 })
 
 const cdpdevIdm = () => ({

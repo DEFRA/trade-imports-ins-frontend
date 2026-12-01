@@ -123,7 +123,7 @@ From the stub's folder:
   | Citizen's Government Gateway password           | `IDM_CITIZEN_GOVERNMENT_GATEWAY_PASSWORD`      | the team's cdpdev test accounts                    |
 
   Both accounts must sign in through Government Gateway with no second
-  factor, and hold the `Applicant` role for this service. The organisation
+  factor, and hold the `Notifier` role for this service. The organisation
   user must act for an organisation; the citizen must not.
 
 Never write these values to a file in this repository.

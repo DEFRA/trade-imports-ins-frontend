@@ -36,7 +36,7 @@ const organisationUserAccount = {
       organisationLoa: 1,
       relationship: 'Employee',
       relationshipLoa: 1,
-      roles: [{ serviceId: stubServiceId, roleName: 'Applicant', status: 3 }],
+      roles: [{ serviceId: stubServiceId, roleName: 'Notifier', status: 3 }],
       enrolmentRequestCount: 0
     }
   ]
@@ -56,14 +56,14 @@ const citizenAccount = {
       relationshipId: 'c0a1b2c3-0002-4000-8000-0000000000a2',
       relationship: 'Citizen',
       relationshipLoa: 0,
-      roles: [{ serviceId: stubServiceId, roleName: 'Applicant', status: 3 }],
+      roles: [{ serviceId: stubServiceId, roleName: 'Notifier', status: 3 }],
       enrolmentRequestCount: 0
     }
   ]
 }
 
 /**
- * A stub user who acts for an organisation and holds the `Applicant` role
+ * A stub user who acts for an organisation and holds the `Notifier` role
  * for the service, with the claims, relationships and roles their tokens
  * carry. `setUp` writes the account through the stub's Admin API.
  */
@@ -92,7 +92,7 @@ export const stubOrganisationUser = {
   roles: [
     {
       relationshipId: 'c0a1b2c3-0001-4000-8000-0000000000a1',
-      roleName: 'Applicant',
+      roleName: 'Notifier',
       status: '3'
     }
   ]
@@ -100,7 +100,7 @@ export const stubOrganisationUser = {
 
 /**
  * A stub user who is a citizen, with no organisation, and holds the
- * `Applicant` role for the service, with the claims, relationships and
+ * `Notifier` role for the service, with the claims, relationships and
  * roles their tokens carry. `setUp` writes the account through the stub's
  * Admin API.
  */
@@ -129,7 +129,7 @@ export const stubCitizen = {
   roles: [
     {
       relationshipId: 'c0a1b2c3-0002-4000-8000-0000000000a2',
-      roleName: 'Applicant',
+      roleName: 'Notifier',
       status: '3'
     }
   ]

@@ -35,7 +35,7 @@ describe(`IDM sign-in against ${idm.name} for an organisation user`, () => {
     expect(relationships).toMatchObject(organisationUser.relationships)
   })
 
-  test('returns their Applicant role for the service on their current relationship', () => {
+  test('returns their Notifier role for the service on their current relationship', () => {
     const roles = rolesOf(claims)
 
     expect(roles.map((role) => role.relationshipId)).toEqual(
@@ -69,7 +69,7 @@ describe(`IDM sign-in against ${idm.name} for a citizen`, () => {
     expect(relationships).toMatchObject(citizen.relationships)
   })
 
-  test('returns their Applicant role for the service on their current relationship', () => {
+  test('returns their Notifier role for the service on their current relationship', () => {
     const roles = rolesOf(claims)
 
     expect(roles.map((role) => role.relationshipId)).toEqual(
