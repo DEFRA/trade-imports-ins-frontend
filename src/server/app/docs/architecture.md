@@ -120,6 +120,17 @@ it. The sign-in callback and `/auth/organisation` pass the stored return
 path through `getSafeRedirect`, so the redirect after sign-in is always a
 path on this service.
 
+### Redis client
+
+[`buildRedisClient`](../../common/helpers/redis-client.js) builds a
+single-instance client for local development (`useSingleInstanceCache`) and
+a Cluster client for the ElastiCache environments, which sign in with a
+username and password. Both set `protocol: 2`. ioredis 6 defaults to RESP3,
+which opens with a `HELLO 3` handshake carrying AUTH inline; the ElastiCache
+ACL users are proven only against the RESP2 handshake ioredis 5 used, so the
+client keeps RESP2. Do not drop `protocol` on an ioredis upgrade unless
+RESP3 sign-in has been proven against ElastiCache.
+
 ### Metrics and dependency call logs
 
 Every publish is one EMF document, written by
