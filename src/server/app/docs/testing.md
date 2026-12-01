@@ -187,7 +187,14 @@ exports `DEPENDENCY_AVAILABLE`, the availability metric's name, and
 `stub-metrics-flush.js` exports
 `stubMetricsFlush(flush)`, which replaces the cdp-metrics logger for the rest
 of the test with one whose flush runs `flush`, so a test can hold a publish
-unsettled or make it fail. `ecs-log-lines.js` exports `recordEcsLogLines()`,
+unsettled or make it fail. `dependency-availability.js` exports
+`importWithNoRecordedAvailabilityEachTest(importModuleUnderTest)`, called
+inside a `describe`, which fakes `setInterval` and `clearInterval` and, before
+each test, resets the module registry and re-imports the module under test,
+sharing the already loaded module logger, so each test starts with no
+recorded dependency availability and no minute publish running. It returns a
+getter for the module imported for the current test; every test of
+availability published each minute uses it. `ecs-log-lines.js` exports `recordEcsLogLines()`,
 which keeps every line the module logger writes during each test as parsed
 ECS JSON: `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
 `externalCallLine(action)` and `onlyExternalCallLine()`. It also exports

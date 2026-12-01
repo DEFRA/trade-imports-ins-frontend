@@ -1,31 +1,24 @@
 import { vi } from 'vitest'
 
 import {
-  measureExternalCall,
-  measureExternalResponse
-} from './external-call-metrics.js'
-import {
   expectedAvailabilityPoint,
   recordEmfDocuments
 } from '../../test-helpers/emf-documents.js'
+import { importWithNoRecordedAvailabilityEachTest } from '../../test-helpers/dependency-availability.js'
 
 const ONE_MINUTE_MS = 60_000
 
-const answerWith = (dependency, status) =>
-  measureExternalResponse({ dependency, operation: 'get-thing' }, async () => {
-    return new Response(null, { status })
-  })
-
 describe('the availability of an HTTP dependency, from its most recent call', () => {
   const emf = recordEmfDocuments()
+  const externalCallMetrics = importWithNoRecordedAvailabilityEachTest(
+    () => import('./external-call-metrics.js')
+  )
 
-  beforeAll(() => {
-    vi.useFakeTimers({ toFake: ['setInterval'] })
-  })
-
-  afterAll(() => {
-    vi.useRealTimers()
-  })
+  const answerWith = (dependency, status) =>
+    externalCallMetrics().measureExternalResponse(
+      { dependency, operation: 'get-thing' },
+      async () => new Response(null, { status })
+    )
 
   test('a dependency publishes nothing before its first call, even after a minute, nor at the call, and its availability at the minute after it', async () => {
     const dependency = 'first-call'
@@ -74,9 +67,12 @@ describe('the availability of an HTTP dependency, from its most recent call', ()
     const refused = new TypeError('fetch failed')
 
     await expect(
-      measureExternalCall({ dependency, operation: 'get-thing' }, async () => {
-        throw refused
-      })
+      externalCallMetrics().measureExternalCall(
+        { dependency, operation: 'get-thing' },
+        async () => {
+          throw refused
+        }
+      )
     ).rejects.toBe(refused)
     vi.advanceTimersByTime(ONE_MINUTE_MS)
 

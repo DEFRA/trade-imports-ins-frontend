@@ -1,8 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { vi } from 'vitest'
 
-import { reportRedisConnectionEvents } from './redis-connection-events.js'
-import { forgetRecordedDependencyAvailability } from './metrics/dependency-availability.js'
 import {
   DEPENDENCY_AVAILABLE,
   expectedAvailabilityPoint,
@@ -12,6 +10,7 @@ import {
   ECS_PLATFORM_FIELDS,
   recordEcsLogLines
 } from '../test-helpers/ecs-log-lines.js'
+import { importWithNoRecordedAvailabilityEachTest } from '../test-helpers/dependency-availability.js'
 
 const ONE_MINUTE_MS = 60_000
 const ERROR = 'external.dependency.error'
@@ -35,6 +34,9 @@ const clientEvent = (action) => ({
 describe('reportRedisConnectionEvents', () => {
   const ecsLog = recordEcsLogLines()
   const emf = recordEmfDocuments()
+  const redisConnectionEvents = importWithNoRecordedAvailabilityEachTest(
+    () => import('./redis-connection-events.js')
+  )
 
   const connectionErrorLines = () =>
     ecsLog.linesWithMessage('Redis connection error').map((line) => ({
@@ -45,18 +47,9 @@ describe('reportRedisConnectionEvents', () => {
     }))
   let client
 
-  beforeAll(() => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-  })
-
-  afterAll(() => {
-    vi.useRealTimers()
-  })
-
   beforeEach(() => {
-    forgetRecordedDependencyAvailability()
     client = new EventEmitter()
-    reportRedisConnectionEvents(client)
+    redisConnectionEvents().reportRedisConnectionEvents(client)
   })
 
   test('publishes no availability before the client is ready or closes, even after a minute', async () => {
