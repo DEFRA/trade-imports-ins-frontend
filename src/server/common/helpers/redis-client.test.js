@@ -36,9 +36,8 @@ describe('#buildRedisClient', () => {
       client.emit('connect')
       client.emit('ready')
 
-      await vi.waitFor(() =>
-        expect(emf.valuesOf(DEPENDENCY_AVAILABLE)).toEqual([1])
-      )
+      await emf.publishMarkerAndAwaitEarlierPublishes()
+      expect(emf.valuesOf(DEPENDENCY_AVAILABLE)).toEqual([1])
       expect(ecsLog.levelledMessages()).toEqual([
         { level: 'info', message: 'Redis is available' }
       ])

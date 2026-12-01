@@ -2,7 +2,6 @@ import { once } from 'node:events'
 import { get } from 'node:http'
 import { setTimeout } from 'node:timers/promises'
 import hapi from '@hapi/hapi'
-import { vi } from 'vitest'
 
 import { requestMetrics, routeArea } from './request-metrics.js'
 import { config } from '../../../../config/config.js'
@@ -61,11 +60,6 @@ describe('request metrics', () => {
     await server.stop({ timeout: 0 })
   })
 
-  const requestTimesPublished = (count) =>
-    vi.waitFor(() =>
-      expect(emf.documentsWith(REQUEST_TIMER)).toHaveLength(count)
-    )
-
   test('a page request publishes its time from received to completed tagged method, area and status class', async () => {
     const { request } = await server.inject({
       method: 'POST',
@@ -73,7 +67,7 @@ describe('request metrics', () => {
     })
     const elapsedMs = request.info.completed - request.info.received
 
-    await requestTimesPublished(1)
+    await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(emf.pointsOf(REQUEST_TIMER)).toEqual([
       {
         value: elapsedMs,
@@ -86,10 +80,10 @@ describe('request metrics', () => {
   test('a request no route matches is published in area unmatched with status class 4xx', async () => {
     await server.inject({ method: 'GET', url: '/nowhere' })
 
-    await requestTimesPublished(1)
-    const [document] = emf.documentsWith(REQUEST_TIMER)
-    expect(document.area).toBe('unmatched')
-    expect(document['status.class']).toBe('4xx')
+    await emf.publishMarkerAndAwaitEarlierPublishes()
+    expect(
+      emf.pointsOf(REQUEST_TIMER).map(({ dimensions }) => dimensions)
+    ).toEqual([{ method: 'GET', area: 'unmatched', 'status.class': '4xx' }])
   })
 
   test('a request the client aborts is published with status class 4xx', async () => {
@@ -109,15 +103,19 @@ describe('request metrics', () => {
       }
     })
     await server.start()
+    const serverResponded = server.events.once('response')
 
     const clientRequest = get(`${server.info.uri}/address-book/a-1/slow`)
     const clientHangUp = once(clientRequest, 'error')
     await handlerReached
     clientRequest.destroy()
     await clientHangUp
+    await serverResponded
 
-    await requestTimesPublished(1)
-    expect(emf.documentsWith(REQUEST_TIMER)[0]['status.class']).toBe('4xx')
+    await emf.publishMarkerAndAwaitEarlierPublishes()
+    expect(
+      emf.pointsOf(REQUEST_TIMER).map(({ dimensions }) => dimensions)
+    ).toEqual([{ method: 'GET', area: 'slow', 'status.class': '4xx' }])
   })
 
   test('health, favicon and static asset requests are not published', async () => {
@@ -129,7 +127,6 @@ describe('request metrics', () => {
     })
     await server.inject({ method: 'POST', url: EDIT_ADDRESS_URL })
 
-    await requestTimesPublished(1)
     await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(emf.documentsWith(REQUEST_TIMER).map(({ area }) => area)).toEqual([
       'edit'
@@ -153,9 +150,6 @@ describe('the service server', () => {
     await server.inject({ method: 'GET', url: '/health' })
     await server.inject({ method: 'GET', url: '/auth/sign-in' })
 
-    await vi.waitFor(() =>
-      expect(emf.documentsWith(REQUEST_TIMER)).toHaveLength(1)
-    )
     await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(
       emf.pointsOf(REQUEST_TIMER).map(({ dimensions }) => dimensions)
