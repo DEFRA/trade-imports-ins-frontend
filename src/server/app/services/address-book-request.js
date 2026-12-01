@@ -40,7 +40,7 @@ export const addressBookResourceUrl = (
  * @param {string} url the request URL
  * @param {{ method: string, body?: object }} request the method, and the body sent as JSON
  * @returns {Promise<Response>} the address book's ok response
- * @throws {import('./http/dependency-error.js').RefusedCallError} when the response is not ok, carrying the problem body of a validation failure
+ * @throws {import('./http/dependency-error.js').RefusedCallError} when the response is not ok, carrying the answer's status and problem body
  */
 export const requestAddressBook = (
   operation,
