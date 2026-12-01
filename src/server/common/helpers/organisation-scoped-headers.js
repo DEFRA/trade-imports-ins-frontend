@@ -1,6 +1,4 @@
-import { getTraceId } from '@defra/hapi-tracing'
-
-import { config } from '../../../config/config.js'
+import { jsonDependencyHeaders } from './dependency-headers.js'
 
 export const ORGANISATION_ID_HEADER = 'Trade-Imports-Organisation-Id'
 
@@ -17,7 +15,6 @@ export const refuseWithoutOrganisation = (organisationId, message) => {
 }
 
 export const organisationScopedHeaders = (organisationId) => ({
-  'Content-Type': 'application/json',
-  [ORGANISATION_ID_HEADER]: organisationId,
-  [config.get('tracing.header')]: getTraceId() ?? ''
+  ...jsonDependencyHeaders(),
+  [ORGANISATION_ID_HEADER]: organisationId
 })

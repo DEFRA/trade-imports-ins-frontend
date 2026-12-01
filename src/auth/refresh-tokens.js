@@ -1,8 +1,7 @@
 import Wreck from '@hapi/wreck'
-import { getTraceId } from '@defra/hapi-tracing'
 import { getOidcConfig } from './get-oidc-config.js'
-import { config } from '../config/config.js'
-import { measureExternalCall } from '../server/common/helpers/external-call-metrics.js'
+import { tracingHeaders } from '../server/common/helpers/dependency-headers.js'
+import { measureExternalCall } from '../server/common/helpers/metrics/external-call-metrics.js'
 import { providerSetting, serviceSignInProvider } from './identity-providers.js'
 
 const TOKEN_ENDPOINT_TIMEOUT_MS = 3000
@@ -27,7 +26,7 @@ async function refreshTokens(refreshToken) {
       Wreck.post(url, {
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
-          [config.get('tracing.header')]: getTraceId() ?? ''
+          ...tracingHeaders()
         },
         payload: payload.toString(),
         json: true,

@@ -171,10 +171,40 @@ outbound HTTP, restores the discovery URL and the named config keys after each
 test, and sets the discovery URL to a mock host before each test, and
 `runAgainstServedOidcDiscovery(document, { restoringConfigKeys })`, which does
 the same and also serves the given discovery document before each test.
-`emf-documents.js` exports `readEmfDocuments(logSpy)`, the EMF documents
-written to a console.log spy, and `awaitEmfDocumentForOperation(logSpy,
-operation)`, which waits for and returns the EMF document for one external
-call's operation. The last file, `stack-defra-id-rewrite.js`, exports
+`emf-documents.js` exports `recordEmfDocuments()`, called inside a
+`describe`, which captures the EMF documents published during each test
+under the namespace `EMF_TEST_NAMESPACE` and reads them back:
+`documentsWith(name)`, `valuesOf(name)`, `pointsOf(name)`
+(each metric point's `value`, `unit` and `dimensions`),
+`availabilityOf(dependency)`, `onlyDocument()`, `externalCalls()` (each
+call's `dependency`, `operation` and `failure`), `onlyExternalCall()` and
+`publishMarkerAndAwaitEarlierPublishes()`, which waits for every earlier
+publish to be written. `externalCallsForOperation(operation)` and
+`externalCallsToDependency(dependency)` wait the same way, then return the
+external calls recorded for that operation or that dependency. The file also
+exports `DEPENDENCY_AVAILABLE`, the availability metric's name, and
+`expectedAvailabilityPoint(dependency, value)`, the point expected for it.
+`stub-metrics-flush.js` exports
+`stubMetricsFlush(flush)`, which replaces the cdp-metrics logger for the rest
+of the test with one whose flush runs `flush`, so a test can hold a publish
+unsettled or make it fail. `dependency-availability.js` exports
+`importWithNoRecordedAvailabilityEachTest(importModuleUnderTest)`, called
+inside a `describe`, which fakes `setInterval` and `clearInterval` and, before
+each test, resets the module registry and re-imports the module under test,
+sharing the already loaded module logger, so each test starts with no
+recorded dependency availability and no minute publish running. It returns a
+getter for the module imported for the current test; every test of
+availability published each minute uses it. `ecs-log-lines.js` exports `recordEcsLogLines()`,
+which keeps every line the module logger writes during each test as parsed
+ECS JSON: `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
+`externalCallLine(action)` and `onlyExternalCallLine()`. It also exports
+`ECS_PLATFORM_FIELDS`, the fields the ECS format writes on every line, to
+spread into an expected line. The repo's
+`vitest.config.js` sets `LOG_FORMAT` to `ecs`, so the lines are the deployed
+format. A test of the fields and message code passes to one logger level uses
+`module-logger-lines.js`; a test of the line as written, such as its ECS
+`error`, `event` or `trace` fields or its order among lines of other levels,
+uses `recordEcsLogLines()`. The last file, `stack-defra-id-rewrite.js`, exports
 `setStackDefraIdRewrite()`, which sets the workspace stack's Defra ID
 hostname rewrite (enabled, from `host.docker.internal` and
 `trade-imports-defra-id-stub`, to `localhost`), and

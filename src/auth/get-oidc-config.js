@@ -1,7 +1,6 @@
 import Wreck from '@hapi/wreck'
-import { getTraceId } from '@defra/hapi-tracing'
-import { config } from '../config/config.js'
-import { measureExternalCall } from '../server/common/helpers/external-call-metrics.js'
+import { tracingHeaders } from '../server/common/helpers/dependency-headers.js'
+import { measureExternalCall } from '../server/common/helpers/metrics/external-call-metrics.js'
 import { providerSetting } from './identity-providers.js'
 import { withServerSideEndpointsAtDiscoveryHostname } from './defra-id-hostnames.js'
 
@@ -13,7 +12,7 @@ async function getOidcConfig(provider) {
     provider.calls.openidConfiguration,
     () =>
       Wreck.get(discoveryUrl, {
-        headers: { [config.get('tracing.header')]: getTraceId() ?? '' },
+        headers: tracingHeaders(),
         json: true,
         timeout: OIDC_DOCUMENT_TIMEOUT_MS
       })

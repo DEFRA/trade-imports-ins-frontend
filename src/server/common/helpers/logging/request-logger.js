@@ -1,17 +1,12 @@
 import hapiPino from 'hapi-pino'
 
 import { loggerOptions } from './logger-options.js'
-
-const pathToIgnore = (_, request) =>
-  request.path === '/public' ||
-  request.path.startsWith('/public/') ||
-  request.path === '/health' ||
-  request.path === '/favicon.ico'
+import { isPageRequest } from '../page-request.js'
 
 const requestLogger = {
   plugin: hapiPino,
   options: {
-    ignoreFunc: pathToIgnore,
+    ignoreFunc: (_, request) => !isPageRequest(request),
     ...loggerOptions
   }
 }

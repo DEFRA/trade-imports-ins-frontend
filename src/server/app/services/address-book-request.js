@@ -4,8 +4,7 @@ import {
   organisationScopedHeaders,
   refuseWithoutOrganisation
 } from '../../common/helpers/organisation-scoped-headers.js'
-import { HTTP_STATUS_BAD_REQUEST } from '../lib/http-status.js'
-import { parseProblemBody, throwOnError } from '../lib/http-client.js'
+import { requestDependency } from './http/request-dependency.js'
 
 const addressBookUrl = config.get('tradeImportsAddressBookApi.baseUrl')
 
@@ -31,34 +30,106 @@ export const addressBookResourceUrl = (
   return resourceId ? `${base}/${encodeURIComponent(resourceId)}` : base
 }
 
-/**
- * The headers every address-book request carries.
- *
- * @param {string} organisationId the caller's organisation id
- * @returns {Record<string, string>} the request headers
- */
-export const addressBookHeaders = (organisationId) =>
-  organisationScopedHeaders(organisationId)
-
-const validationFailure = async (response) => {
-  const problem = await parseProblemBody(response)
-  return Object.assign(new Error(problem.detail || 'Validation failed'), {
-    status: HTTP_STATUS_BAD_REQUEST,
-    statusText: response.statusText,
-    body: problem
+const requestAddressBook = (operation, organisationId, url, { method, body }) =>
+  requestDependency({ dependency: 'address-book', operation }, url, {
+    method,
+    headers: organisationScopedHeaders(organisationId),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
   })
+
+const listUrl = (
+  collectionUrl,
+  filterParams,
+  { page = 1, pageSize, searchTerm, countryCodes = [], ...filters }
+) => {
+  const url = new URL(collectionUrl)
+  url.searchParams.set('page', String(page))
+  url.searchParams.set('pageSize', String(pageSize))
+  if (searchTerm) {
+    url.searchParams.set('q', searchTerm)
+  }
+  for (const countryCode of countryCodes) {
+    url.searchParams.append('countryCode', countryCode)
+  }
+  for (const [filterKey, param] of Object.entries(filterParams)) {
+    for (const value of filters[filterKey] ?? []) {
+      url.searchParams.append(param, value)
+    }
+  }
+  return url.toString()
 }
 
 /**
- * Raises a 400 from the address book as a validation failure carrying the
- * problem body, and every other non-ok response as the generic backend error.
+ * The list, get, create, update and delete calls for one address-book
+ * resource under the caller's organisation, each recorded under the
+ * operation `<verb>-<resource>` for a list and `<verb>-<record>` otherwise.
  *
- * @param {Response} response
- * @throws {Error} when the response is not ok
+ * @param {object} resourceClient
+ * @param {string} resourceClient.resource the resource's path segment (e.g. 'addresses')
+ * @param {string} resourceClient.record one record's name in its operations (e.g. 'address')
+ * @param {Record<string, string>} resourceClient.filterParams each list-query key whose values are sent, mapped to the repeated query parameter that carries them (e.g. `{ roles: 'role' }`)
+ * @returns {{
+ *   list: (organisationId: string, listQuery?: { page?: number, pageSize?: number, searchTerm?: string, countryCodes?: string[] } & Record<string, string[]>) => Promise<object>,
+ *   get: (organisationId: string, recordId: string) => Promise<object>,
+ *   create: (organisationId: string, record: object) => Promise<object>,
+ *   update: (organisationId: string, recordId: string, record: object) => Promise<object>,
+ *   remove: (organisationId: string, recordId: string) => Promise<void>
+ * }} the resource's calls; each but `remove` resolves to the answer's JSON body
+ * @throws {import('./http/dependency-error.js').RefusedCallError} from a call, when the address book's answer is not ok, carrying its status and problem body
  */
-export const throwOnAddressBookError = async (response) => {
-  if (response.status === HTTP_STATUS_BAD_REQUEST) {
-    throw await validationFailure(response)
+export const addressBookResourceClient = ({
+  resource,
+  record,
+  filterParams
+}) => {
+  const resourceUrl = (organisationId, recordId) =>
+    addressBookResourceUrl(resource, organisationId, recordId)
+  const requestJson = async (operation, organisationId, url, request) => {
+    const response = await requestAddressBook(
+      operation,
+      organisationId,
+      url,
+      request
+    )
+    return response.json()
   }
-  return throwOnError(response)
+
+  return {
+    list: async (organisationId, listQuery = {}) =>
+      requestJson(
+        `list-${resource}`,
+        organisationId,
+        listUrl(resourceUrl(organisationId), filterParams, listQuery),
+        { method: 'GET' }
+      ),
+    get: async (organisationId, recordId) =>
+      requestJson(
+        `get-${record}`,
+        organisationId,
+        resourceUrl(organisationId, recordId),
+        { method: 'GET' }
+      ),
+    create: async (organisationId, body) =>
+      requestJson(
+        `create-${record}`,
+        organisationId,
+        resourceUrl(organisationId),
+        { method: 'POST', body }
+      ),
+    update: async (organisationId, recordId, body) =>
+      requestJson(
+        `update-${record}`,
+        organisationId,
+        resourceUrl(organisationId, recordId),
+        { method: 'PUT', body }
+      ),
+    remove: async (organisationId, recordId) => {
+      await requestAddressBook(
+        `delete-${record}`,
+        organisationId,
+        resourceUrl(organisationId, recordId),
+        { method: 'DELETE' }
+      )
+    }
+  }
 }

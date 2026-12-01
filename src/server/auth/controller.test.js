@@ -5,10 +5,7 @@ import { config } from '../../config/config.js'
 import { SERVICE_SIGN_IN_STRATEGY } from '../../plugins/auth.js'
 import { copy as sharedEn } from '../app/shared/copy.en.js'
 import { statusCodes } from '../common/constants/status-codes.js'
-import {
-  awaitEmfDocumentForOperation,
-  readEmfDocuments
-} from '../common/test-helpers/emf-documents.js'
+import { recordEmfDocuments } from '../common/test-helpers/emf-documents.js'
 import { mockOidcConfig } from '../common/test-helpers/mock-oidc-config.js'
 import { recordRequestLoggerError } from '../common/test-helpers/module-logger-lines.js'
 import { textOf } from '../common/test-helpers/rendered-text.js'
@@ -232,14 +229,13 @@ describe('#authController', () => {
   })
 
   describe('Defra ID token exchange metrics', () => {
-    let logSpy
+    const emf = recordEmfDocuments()
+    const tokenExchange = 'token-exchange'
 
-    beforeEach(() => {
-      logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-    })
-
-    afterEach(() => {
-      logSpy.mockRestore()
+    const defraIdTokenExchange = (failure) => ({
+      dependency: 'defra-id',
+      operation: tokenExchange,
+      failure
     })
 
     test('GET /auth/sign-in-oidc records the Defra ID token exchange it completed', async () => {
@@ -257,13 +253,9 @@ describe('#authController', () => {
 
       expect(statusCode).toBe(HTTP_STATUS_FOUND)
       expect(headers.location).toBe('/')
-      const document = await awaitEmfDocumentForOperation(
-        logSpy,
-        'token-exchange'
-      )
-      expect(document.Dependency).toBe('defra-id')
-      expect(document.Interface).toBe('SYN-11')
-      expect(document.ExternalCallFailure).toBe(0)
+      expect(await emf.externalCallsForOperation(tokenExchange)).toEqual([
+        defraIdTokenExchange(0)
+      ])
     })
 
     test('GET /auth/sign-in-oidc records the Defra ID token exchange as failed when sign-in is not authenticated', async () => {
@@ -275,11 +267,9 @@ describe('#authController', () => {
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(payload).toContain(sharedEn.unauthorised.heading)
-      await vi.waitFor(() => expect(readEmfDocuments(logSpy)).toHaveLength(1))
-      const [document] = readEmfDocuments(logSpy)
-      expect(document.Dependency).toBe('defra-id')
-      expect(document.Operation).toBe('token-exchange')
-      expect(document.ExternalCallFailure).toBe(1)
+      expect(await emf.externalCallsForOperation(tokenExchange)).toEqual([
+        defraIdTokenExchange(1)
+      ])
     })
   })
 })

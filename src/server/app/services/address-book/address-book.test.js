@@ -269,13 +269,14 @@ describe('against the real address book', () => {
   })
 
   describe('on a failure', () => {
-    test('Should surface the API message and status when the body has no detail', async () => {
+    test('Should throw the address-book refusal with its status and the problem body it answered with', async () => {
+      const problem = {
+        message: 'No static resource organisation/5900001/addresses.'
+      }
       addressBookApi()
         .get(addressesApiPath())
         .query({ page: '1', pageSize: String(STUB_LIST_PAGE_SIZE) })
-        .reply(404, {
-          message: 'No static resource organisation/5900001/addresses.'
-        })
+        .reply(404, problem)
 
       await expect(
         addressBook.listAddresses(ORGANISATION_ID, {
@@ -283,8 +284,11 @@ describe('against the real address book', () => {
           pageSize: STUB_LIST_PAGE_SIZE
         })
       ).rejects.toMatchObject({
-        message: 'No static resource organisation/5900001/addresses.',
-        status: 404
+        name: 'RefusedCallError',
+        message:
+          'address-book refused to list addresses: 404 Not Found - No static resource organisation/5900001/addresses.',
+        status: 404,
+        body: problem
       })
     })
   })

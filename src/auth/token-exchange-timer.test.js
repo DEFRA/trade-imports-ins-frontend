@@ -1,33 +1,29 @@
-import { vi } from 'vitest'
+import { onTestFinished, vi } from 'vitest'
 
 import {
   recordTokenExchange,
   timeTokenExchange
 } from './token-exchange-timer.js'
 import { serviceSignInProvider } from './identity-providers.js'
-import { readEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
+import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
+import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
 
 describe('token exchange timer', () => {
-  let logSpy
-
-  beforeEach(() => {
-    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
+  const emf = recordEmfDocuments()
+  const ecsLog = recordEcsLogLines()
 
   test.each([
-    { isAuthenticated: true, expectedFailure: 0 },
-    { isAuthenticated: false, expectedFailure: 1 }
+    { isAuthenticated: true, expectedFailure: 0, outcome: 'success' },
+    { isAuthenticated: false, expectedFailure: 1, outcome: 'failure' }
   ])(
-    'timeTokenExchange returns the token endpoint and recordTokenExchange emits the time since it, with failure $expectedFailure when isAuthenticated is $isAuthenticated',
-    async ({ isAuthenticated, expectedFailure }) => {
+    'timeTokenExchange returns the token endpoint and recordTokenExchange publishes the 250 ms since it, with failure $expectedFailure and SYN-11 logged as a $outcome, when isAuthenticated is $isAuthenticated',
+    async ({ isAuthenticated, expectedFailure, outcome }) => {
       const request = { app: {}, auth: { isAuthenticated } }
-      vi.spyOn(performance, 'now')
+      const now = vi
+        .spyOn(performance, 'now')
         .mockReturnValueOnce(1000)
         .mockReturnValueOnce(1250)
+      onTestFinished(() => now.mockRestore())
 
       const endpoint = timeTokenExchange('https://idp.example.com/token')(
         request
@@ -35,17 +31,20 @@ describe('token exchange timer', () => {
       recordTokenExchange(request, serviceSignInProvider)
 
       expect(endpoint).toBe('https://idp.example.com/token')
-      await vi.waitFor(() => expect(readEmfDocuments(logSpy)).toHaveLength(1))
-      const [document] = readEmfDocuments(logSpy)
-      expect(document.Dependency).toBe('defra-id')
-      expect(document.Operation).toBe('token-exchange')
-      expect(document.Interface).toBe('SYN-11')
-      expect(document.ExternalCallDuration).toBe(250)
-      expect(document.ExternalCallFailure).toBe(expectedFailure)
+      const document = await emf.onlyDocument()
+      expect(document).toMatchObject({
+        dependency: 'defra-id',
+        operation: 'token-exchange',
+        'external.call.duration': 250,
+        'external.call.failure': expectedFailure
+      })
+      expect(ecsLog.onlyExternalCallLine().message).toBe(
+        `External call defra-id/token-exchange (SYN-11) ${outcome} in 250 ms`
+      )
     }
   )
 
-  test('recordTokenExchange emits nothing when Bell never reached the token call', async () => {
+  test('recordTokenExchange publishes nothing when Bell never reached the token call', async () => {
     recordTokenExchange(
       { app: {}, auth: { isAuthenticated: false } },
       serviceSignInProvider
@@ -54,12 +53,9 @@ describe('token exchange timer', () => {
     timeTokenExchange('https://idp.example.com/token')(timedRequest)
     recordTokenExchange(timedRequest, serviceSignInProvider)
 
-    await vi.waitFor(() => expect(readEmfDocuments(logSpy)).toHaveLength(1))
-    expect(readEmfDocuments(logSpy)).toEqual([
-      expect.objectContaining({
-        Operation: 'token-exchange',
-        ExternalCallFailure: 0
-      })
+    await emf.publishMarkerAndAwaitEarlierPublishes()
+    expect(emf.externalCalls()).toEqual([
+      { dependency: 'defra-id', operation: 'token-exchange', failure: 0 }
     ])
   })
 })

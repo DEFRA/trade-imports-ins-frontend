@@ -78,14 +78,16 @@ describe('against the real INS backend', () => {
     expect(scope.isDone()).toBe(true)
   })
 
-  test('Should throw with the status and message on a non-2xx response', async () => {
-    insBackendApi()
-      .get(LOOKUP_PATH)
-      .reply(500, { title: 'Internal Server Error' })
+  test('Should throw the ins-backend refusal with its status and problem body on a non-2xx response', async () => {
+    const problem = { title: 'Internal Server Error' }
+    insBackendApi().get(LOOKUP_PATH).reply(500, problem)
 
     await expect(lookupDefaultPostcode()).rejects.toMatchObject({
+      name: 'RefusedCallError',
+      message:
+        'ins-backend refused to lookup address: 500 Internal Server Error',
       status: 500,
-      message: 'Internal Server Error'
+      body: problem
     })
   })
 })
