@@ -201,6 +201,12 @@ the client passes, never taken from the URL:
 A 4xx answer is the dependency answering, so it is recorded as a success; a
 5xx answer, or no answer, is a failure.
 `dependency-operations.test.js` proves each operation.
+[`common/helpers/dependency-headers.js`](../../common/helpers/dependency-headers.js)
+builds every outbound call's headers: `tracingHeaders()` sends the trace id
+under the header named by `tracing.header` (empty when the request has
+none), and `jsonDependencyHeaders()` adds a JSON `Content-Type`.
+`organisationScopedHeaders` adds only the organisation id to them, and the
+sign-in calls take `tracingHeaders()`.
 [`lib/http-status.js`](../lib/http-status.js): the three constants
 controllers use.
 

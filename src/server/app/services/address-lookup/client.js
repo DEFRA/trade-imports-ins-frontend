@@ -1,16 +1,9 @@
-import { getTraceId } from '@defra/hapi-tracing'
-
 import { config } from '../../../../config/config.js'
+import { jsonDependencyHeaders } from '../../../common/helpers/dependency-headers.js'
 import { requestDependency } from '../http/request-dependency.js'
 
 const insBackendUrl = config.get('tradeImportsInsBackendApi.baseUrl')
-const tracingHeader = config.get('tracing.header')
 const LOOKUP_PATH = '/address-lookup'
-
-const headers = () => ({
-  'Content-Type': 'application/json',
-  [tracingHeader]: getTraceId() ?? ''
-})
 
 const get = async (search) => {
   const url = new URL(`${insBackendUrl}${LOOKUP_PATH}`)
@@ -20,7 +13,7 @@ const get = async (search) => {
   const response = await requestDependency(
     { dependency: 'ins-backend', operation: 'lookup-address' },
     url.toString(),
-    { method: 'GET', headers: headers() }
+    { method: 'GET', headers: jsonDependencyHeaders() }
   )
   return response.json()
 }
