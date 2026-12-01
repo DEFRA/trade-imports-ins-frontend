@@ -34,10 +34,12 @@ from the repository root.
   - signing in with a `relationshipId` returns only that organisation and
     its roles, as current.
 
-  Real IDM sends a user with several organisations to an organisation
-  picker during sign-in. These tests send `relationshipId` on the sign-in
-  request, which is how the stub chooses an organisation; how the picker
-  tells IDM which one was chosen is not yet known.
+  The stub has no organisation picker. Real IDM sends a user with several
+  organisations to one during sign-in, and its guide says the token holds
+  only the organisations the user picks, with `relationshipId`
+  pre-selecting one. So signing in without choosing may return something
+  different from IDM; the IDM team's answer will tell us whether these
+  tests or the stub need to change.
 
 Each IDM's test users, and the claims their tokens should carry, are in
 `idm/idm-under-test.test-support.js`. The stub's users are in
