@@ -8,7 +8,10 @@ import {
   availabilityPublish,
   recordEmfDocuments
 } from '../test-helpers/emf-documents.js'
-import { recordEcsLogLines } from '../test-helpers/ecs-log-lines.js'
+import {
+  ECS_PLATFORM_FIELDS,
+  recordEcsLogLines
+} from '../test-helpers/ecs-log-lines.js'
 
 const ONE_MINUTE_MS = 60_000
 const ERROR = 'external.dependency.error'
@@ -123,18 +126,18 @@ describe('reportRedisConnectionEvents', () => {
     client.emit('close')
 
     expect(ecsLog.lines()).toEqual([
-      expect.objectContaining({
+      {
+        ...ECS_PLATFORM_FIELDS,
+        'log.level': AVAILABLE_LINE.level,
         message: AVAILABLE_LINE.message,
         event: clientEvent('redis/ready')
-      }),
-      expect.objectContaining({
+      },
+      {
+        ...ECS_PLATFORM_FIELDS,
+        'log.level': UNAVAILABLE_LINE.level,
         message: UNAVAILABLE_LINE.message,
         event: clientEvent('redis/close')
-      })
-    ])
-    expect(ecsLog.lines().map((line) => line.dependency)).toEqual([
-      undefined,
-      undefined
+      }
     ])
   })
 
