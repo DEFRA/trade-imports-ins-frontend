@@ -179,7 +179,10 @@ under the namespace `EMF_TEST_NAMESPACE` and reads them back:
 `availabilityOf(dependency)`, `onlyDocument()`, `externalCalls()` (each
 call's `dependency`, `operation` and `failure`), `onlyExternalCall()` and
 `publishMarkerAndAwaitEarlierPublishes()`, which waits for every earlier
-publish to be written. `ecs-log-lines.js` exports `recordEcsLogLines()`,
+publish to be written. `stub-metrics-flush.js` exports
+`stubMetricsFlush(flush)`, which replaces the cdp-metrics logger for the rest
+of the test with one whose flush runs `flush`, so a test can hold a publish
+unsettled or make it fail. `ecs-log-lines.js` exports `recordEcsLogLines()`,
 which keeps every line the module logger writes during each test as parsed
 ECS JSON: `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
 `linesBesideExternalCalls()`, `externalCallLines()`,

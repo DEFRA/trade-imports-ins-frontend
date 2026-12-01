@@ -1,5 +1,4 @@
-import { onTestFinished, vi } from 'vitest'
-import { Metrics } from '@defra/cdp-metrics'
+import { vi } from 'vitest'
 
 import {
   countEventInBackground,
@@ -10,6 +9,7 @@ import {
   recordEmfDocuments
 } from '../../test-helpers/emf-documents.js'
 import { recordEcsLogLines } from '../../test-helpers/ecs-log-lines.js'
+import { stubMetricsFlush } from '../../test-helpers/stub-metrics-flush.js'
 
 describe('publish metrics', () => {
   const ecsLog = recordEcsLogLines()
@@ -47,15 +47,7 @@ describe('publish metrics', () => {
   })
 
   test('a document that cannot be written is logged at warn with the error, its dimensions and the metric names', async () => {
-    const metricsLogger = {
-      setNamespace: vi.fn(() => metricsLogger),
-      putMetric: vi.fn(() => metricsLogger),
-      flush: vi.fn().mockRejectedValue(new Error('agent unavailable'))
-    }
-    const getMetricsLogger = vi
-      .spyOn(Metrics.prototype, 'getMetricsLogger')
-      .mockReturnValue(metricsLogger)
-    onTestFinished(() => getMetricsLogger.mockRestore())
+    stubMetricsFlush(() => Promise.reject(new Error('agent unavailable')))
 
     publishMetricsInBackground(
       { dependency: 'address-book', operation: 'list-addresses' },

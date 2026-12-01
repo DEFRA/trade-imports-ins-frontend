@@ -1,7 +1,6 @@
 import hapi from '@hapi/hapi'
 import Wreck from '@hapi/wreck'
 import { onTestFinished, vi } from 'vitest'
-import { Metrics } from '@defra/cdp-metrics'
 
 import {
   measureExternalCall,
@@ -15,6 +14,7 @@ import {
   recordEmfDocuments
 } from '../../test-helpers/emf-documents.js'
 import { recordEcsLogLines } from '../../test-helpers/ecs-log-lines.js'
+import { stubMetricsFlush } from '../../test-helpers/stub-metrics-flush.js'
 
 const JWKS_CALL = {
   dependency: 'defra-id',
@@ -134,15 +134,7 @@ describe('external call metrics', () => {
   })
 
   test('a measured call resolves before its publish settles', async () => {
-    const metricsLogger = {
-      setNamespace: vi.fn(() => metricsLogger),
-      putMetric: vi.fn(() => metricsLogger),
-      flush: vi.fn(() => new Promise(() => {}))
-    }
-    const getMetricsLogger = vi
-      .spyOn(Metrics.prototype, 'getMetricsLogger')
-      .mockReturnValue(metricsLogger)
-    onTestFinished(() => getMetricsLogger.mockRestore())
+    stubMetricsFlush(() => new Promise(() => {}))
 
     const result = await measureExternalCall(JWKS_CALL, async () => 'keys')
 
