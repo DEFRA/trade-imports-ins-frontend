@@ -60,7 +60,9 @@ const pointOf = (document, metricName) => {
  *   onlyDocument: () => Promise<object>,
  *   externalCalls: () => Array<{ dependency: string, operation: string, failure: number }>,
  *   onlyExternalCall: () => Promise<{ dependency: string, operation: string, failure: number }>,
- *   publishMarkerAndAwaitEarlierPublishes: () => Promise<void>
+ *   publishMarkerAndAwaitEarlierPublishes: () => Promise<void>,
+ *   externalCallsForOperation: (operation: string) => Promise<Array<{ dependency: string, operation: string, failure: number }>>,
+ *   externalCallsToDependency: (dependency: string) => Promise<Array<{ dependency: string, operation: string, failure: number }>>
  * }} readers of the documents captured so far, each in the order published
  */
 export const recordEmfDocuments = () => {
@@ -125,6 +127,21 @@ export const recordEmfDocuments = () => {
     await vi.waitFor(() => expect(flushMarkerCount()).toBe(markersBefore + 1))
   }
 
+  const externalCallsOnceEarlierPublishesAreWritten = async () => {
+    await publishMarkerAndAwaitEarlierPublishes()
+    return externalCalls()
+  }
+
+  const externalCallsForOperation = async (operation) =>
+    (await externalCallsOnceEarlierPublishesAreWritten()).filter(
+      (call) => call.operation === operation
+    )
+
+  const externalCallsToDependency = async (dependency) =>
+    (await externalCallsOnceEarlierPublishesAreWritten()).filter(
+      (call) => call.dependency === dependency
+    )
+
   return {
     documents,
     documentsWith,
@@ -134,6 +151,8 @@ export const recordEmfDocuments = () => {
     onlyDocument,
     externalCalls,
     onlyExternalCall,
-    publishMarkerAndAwaitEarlierPublishes
+    publishMarkerAndAwaitEarlierPublishes,
+    externalCallsForOperation,
+    externalCallsToDependency
   }
 }

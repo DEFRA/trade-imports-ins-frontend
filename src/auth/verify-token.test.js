@@ -44,11 +44,6 @@ describe('#verifyToken', () => {
   const emf = recordEmfDocuments()
   const ecsLog = recordEcsLogLines()
 
-  const jwksCalls = async () => {
-    await emf.publishMarkerAndAwaitEarlierPublishes()
-    return emf.externalCalls().filter(({ operation }) => operation === 'jwks')
-  }
-
   runAgainstServedOidcDiscovery(serviceDiscoveryDocument, {
     restoringConfigKeys: ['defraId.clientId', ...idmSettingKeys]
   })
@@ -107,7 +102,7 @@ describe('#verifyToken', () => {
         verifyToken(idmTokenSignedWith(signingKey), hiddenIdmSignInProvider)
       ).resolves.toBeUndefined()
 
-      expect(await jwksCalls()).toEqual([
+      expect(await emf.externalCallsForOperation('jwks')).toEqual([
         { dependency: 'idm', operation: 'jwks', failure: 0 }
       ])
     })
@@ -152,7 +147,7 @@ describe('#verifyToken', () => {
 
       await verifyToken(tokenSignedWith(signingKey), serviceSignInProvider)
 
-      expect(await jwksCalls()).toEqual([
+      expect(await emf.externalCallsForOperation('jwks')).toEqual([
         { dependency: 'defra-id', operation: 'jwks', failure: 0 }
       ])
       expect(ecsLog.externalCallLine('defra-id/jwks').message).toMatch(
@@ -218,7 +213,7 @@ describe('#verifyToken', () => {
         verifyToken(tokenSignedWith(signingKey), serviceSignInProvider)
       ).rejects.toThrow('jwks fetch failed')
 
-      expect(await jwksCalls()).toEqual([
+      expect(await emf.externalCallsForOperation('jwks')).toEqual([
         { dependency: 'defra-id', operation: 'jwks', failure: 1 }
       ])
       expect(ecsLog.externalCallLine('defra-id/jwks').event.outcome).toBe(

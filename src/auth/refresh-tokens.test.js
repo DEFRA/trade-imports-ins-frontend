@@ -30,13 +30,6 @@ describe('#refreshTokens', () => {
   const emf = recordEmfDocuments()
   const ecsLog = recordEcsLogLines()
 
-  const tokenRefreshCalls = async () => {
-    await emf.publishMarkerAndAwaitEarlierPublishes()
-    return emf
-      .externalCalls()
-      .filter(({ operation }) => operation === 'token-refresh')
-  }
-
   runAgainstServedOidcDiscovery(
     { token_endpoint: `${tokenOrigin}${tokenPath}` },
     {
@@ -97,7 +90,7 @@ describe('#refreshTokens', () => {
 
     await refreshTokens(refreshToken)
 
-    expect(await tokenRefreshCalls()).toEqual([
+    expect(await emf.externalCallsForOperation('token-refresh')).toEqual([
       { dependency: 'defra-id', operation: 'token-refresh', failure: 0 }
     ])
     expect(ecsLog.externalCallLine('defra-id/token-refresh').message).toMatch(
@@ -110,7 +103,7 @@ describe('#refreshTokens', () => {
 
     await expect(refreshTokens(refreshToken)).rejects.toThrow('post failed')
 
-    expect(await tokenRefreshCalls()).toEqual([
+    expect(await emf.externalCallsForOperation('token-refresh')).toEqual([
       { dependency: 'defra-id', operation: 'token-refresh', failure: 1 }
     ])
     expect(

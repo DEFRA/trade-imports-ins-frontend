@@ -77,13 +77,6 @@ describe('each address-book, ins-backend and reference-data call is recorded und
     }
   }
 
-  const recordedCallsTo = async (dependency) => {
-    await emf.publishMarkerAndAwaitEarlierPublishes()
-    return emf
-      .externalCalls()
-      .filter((recorded) => recorded.dependency === dependency)
-  }
-
   test.each(operationCatalogue)(
     '$dependency $operation is one successful call when it answers 200',
     async ({ dependency, api, operation, call }) => {
@@ -91,7 +84,7 @@ describe('each address-book, ins-backend and reference-data call is recorded und
 
       await call()
 
-      expect(await recordedCallsTo(dependency)).toEqual([
+      expect(await emf.externalCallsToDependency(dependency)).toEqual([
         { dependency, operation, failure: 0 }
       ])
     }
@@ -109,7 +102,7 @@ describe('each address-book, ins-backend and reference-data call is recorded und
         body: problem
       })
 
-      expect(await recordedCallsTo(dependency)).toEqual([
+      expect(await emf.externalCallsToDependency(dependency)).toEqual([
         { dependency, operation, failure: 1 }
       ])
     }

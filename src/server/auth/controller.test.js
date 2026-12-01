@@ -232,13 +232,6 @@ describe('#authController', () => {
     const emf = recordEmfDocuments()
     const tokenExchange = 'token-exchange'
 
-    const tokenExchanges = async () => {
-      await emf.publishMarkerAndAwaitEarlierPublishes()
-      return emf
-        .externalCalls()
-        .filter(({ operation }) => operation === tokenExchange)
-    }
-
     const defraIdTokenExchange = (failure) => ({
       dependency: 'defra-id',
       operation: tokenExchange,
@@ -260,7 +253,9 @@ describe('#authController', () => {
 
       expect(statusCode).toBe(HTTP_STATUS_FOUND)
       expect(headers.location).toBe('/')
-      expect(await tokenExchanges()).toEqual([defraIdTokenExchange(0)])
+      expect(await emf.externalCallsForOperation(tokenExchange)).toEqual([
+        defraIdTokenExchange(0)
+      ])
     })
 
     test('GET /auth/sign-in-oidc records the Defra ID token exchange as failed when sign-in is not authenticated', async () => {
@@ -272,7 +267,9 @@ describe('#authController', () => {
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(payload).toContain(sharedEn.unauthorised.heading)
-      expect(await tokenExchanges()).toEqual([defraIdTokenExchange(1)])
+      expect(await emf.externalCallsForOperation(tokenExchange)).toEqual([
+        defraIdTokenExchange(1)
+      ])
     })
   })
 })

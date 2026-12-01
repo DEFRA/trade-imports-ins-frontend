@@ -360,12 +360,7 @@ describe('IDM sign-in, with an IDM discovery URL', () => {
         scope: IDM_REQUESTED_SCOPE,
         'refresh token returned': 'Yes'
       })
-      await emf.publishMarkerAndAwaitEarlierPublishes()
-      expect(
-        emf
-          .externalCalls()
-          .filter(({ operation }) => operation === 'token-exchange')
-      ).toEqual([
+      expect(await emf.externalCallsForOperation('token-exchange')).toEqual([
         { dependency: 'idm', operation: 'token-exchange', failure: 0 }
       ])
     })
