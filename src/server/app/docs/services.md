@@ -175,10 +175,9 @@ that hostname is one of `from` or equal to `to`.
 
 [`services/http/request-dependency.js`](../services/http/request-dependency.js):
 `requestDependency({ dependency, operation }, url, init)` is the one place an
-HTTP dependency is called. It records the call as one external call (the
-`external.call.duration` and `external.call.failure` metrics, tagged
-`dependency` and `operation`, the dependency's availability, and one
-external-call log line) and returns only an ok response. A response that is
+HTTP dependency is called. It records the call as one external call
+([architecture.md](architecture.md#metrics-and-dependency-call-logs)) and
+returns only an ok response. A response that is
 not ok is thrown as a
 [`RefusedCallError`](../services/http/dependency-error.js), whose message is
 `<dependency> refused to <action>: <status> <status text>` and which carries
