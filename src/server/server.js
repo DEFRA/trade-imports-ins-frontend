@@ -21,7 +21,7 @@ import { getCacheEngine } from './common/helpers/session-cache/cache-engine.js'
 import { secureContext } from '@defra/hapi-secure-context'
 import { contentSecurityPolicy } from './common/helpers/content-security-policy.js'
 import { csrf } from '../plugins/csrf.js'
-import { metrics } from '@defra/cdp-metrics'
+import { requestMetrics } from './common/helpers/metrics/request-metrics.js'
 
 export async function createServer() {
   const authEnabled = config.get('auth.enabled')
@@ -64,7 +64,7 @@ export async function createServer() {
   await server.register([
     requestLogger,
     requestTracing,
-    metrics,
+    requestMetrics,
     secureContext,
     pulse,
     sessionCache,

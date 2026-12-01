@@ -1,10 +1,9 @@
 import { createPublicKey } from 'node:crypto'
 import Wreck from '@hapi/wreck'
 import Jwt from '@hapi/jwt'
-import { getTraceId } from '@defra/hapi-tracing'
 import { getOidcConfig, OIDC_DOCUMENT_TIMEOUT_MS } from './get-oidc-config.js'
-import { config } from '../config/config.js'
-import { measureExternalCall } from '../server/common/helpers/external-call-metrics.js'
+import { tracingHeaders } from '../server/common/helpers/dependency-headers.js'
+import { measureExternalCall } from '../server/common/helpers/metrics/external-call-metrics.js'
 import { providerSetting } from './identity-providers.js'
 
 async function verifyToken(token, provider) {
@@ -13,7 +12,7 @@ async function verifyToken(token, provider) {
 
   const { payload } = await measureExternalCall(provider.calls.jwks, () =>
     Wreck.get(uri, {
-      headers: { [config.get('tracing.header')]: getTraceId() ?? '' },
+      headers: tracingHeaders(),
       json: true,
       timeout: OIDC_DOCUMENT_TIMEOUT_MS
     })

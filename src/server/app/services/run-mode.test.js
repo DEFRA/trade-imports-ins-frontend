@@ -67,12 +67,14 @@ describe('countries service', () => {
       expect(scope.isDone()).toBe(true)
     })
 
-    test('Should throw with the status on a non-ok response', async () => {
+    test('Should throw the reference-data refusal with its status on a non-ok response', async () => {
       referenceData().get(COUNTRIES_PATH).reply(503)
       const { fetchCountries } = await import('./countries/client.js')
 
       await expect(fetchCountries()).rejects.toMatchObject({
-        message: 'Failed to get countries',
+        name: 'RefusedCallError',
+        message:
+          'reference-data refused to get countries: 503 Service Unavailable',
         status: 503
       })
     })

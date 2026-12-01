@@ -2,7 +2,8 @@ import { vi } from 'vitest'
 import nock from 'nock'
 import { config } from '../config/config.js'
 import { refreshTokens, TOKEN_ENDPOINT_TIMEOUT_MS } from './refresh-tokens.js'
-import { awaitEmfDocumentForOperation } from '../server/common/test-helpers/emf-documents.js'
+import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
+import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
 import { runAgainstServedOidcDiscovery } from '../server/common/test-helpers/serve-oidc-discovery.js'
 import { statusCodes } from '../server/common/constants/status-codes.js'
 import { replyAfter } from './reply-after.test-support.js'
@@ -26,7 +27,8 @@ describe('#refreshTokens', () => {
     refresh_token: 'NEW_REFRESH'
   }
 
-  let logSpy
+  const emf = recordEmfDocuments()
+  const ecsLog = recordEcsLogLines()
 
   runAgainstServedOidcDiscovery(
     { token_endpoint: `${tokenOrigin}${tokenPath}` },
@@ -48,11 +50,6 @@ describe('#refreshTokens', () => {
     config.set('defraId.clientId', clientId)
     config.set('defraId.clientSecret', clientSecret)
     config.set('defraId.redirectUrl', redirectUrl)
-    logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
-  })
-
-  afterEach(() => {
-    logSpy.mockRestore()
   })
 
   test('Should post the refresh grant to the token endpoint and return the issued tokens', async () => {
@@ -88,15 +85,17 @@ describe('#refreshTokens', () => {
     expect(scope.isDone()).toBe(true)
   })
 
-  test('Should measure the refresh as defra-id token-refresh', async () => {
+  test('Should measure the refresh as one successful defra-id token-refresh call, logged with interface id SYN-13', async () => {
     tokenEndpointRequest().reply(statusCodes.ok, issuedTokens)
 
     await refreshTokens(refreshToken)
 
-    const document = await awaitEmfDocumentForOperation(logSpy, 'token-refresh')
-    expect(document.Dependency).toBe('defra-id')
-    expect(document.Interface).toBe('SYN-13')
-    expect(document.ExternalCallFailure).toBe(0)
+    expect(await emf.externalCallsForOperation('token-refresh')).toEqual([
+      { dependency: 'defra-id', operation: 'token-refresh', failure: 0 }
+    ])
+    expect(ecsLog.externalCallLine('defra-id/token-refresh').message).toMatch(
+      /^External call defra-id\/token-refresh \(SYN-13\) success in \d+ ms$/
+    )
   })
 
   test('Should reject and measure a failure when the token endpoint fails', async () => {
@@ -104,10 +103,12 @@ describe('#refreshTokens', () => {
 
     await expect(refreshTokens(refreshToken)).rejects.toThrow('post failed')
 
-    const document = await awaitEmfDocumentForOperation(logSpy, 'token-refresh')
-    expect(document.Interface).toBe('SYN-13')
-    expect(document.ExternalCallFailure).toBe(1)
-    expect(document.Outcome).toBe('failure')
+    expect(await emf.externalCallsForOperation('token-refresh')).toEqual([
+      { dependency: 'defra-id', operation: 'token-refresh', failure: 1 }
+    ])
+    expect(
+      ecsLog.externalCallLine('defra-id/token-refresh').event.outcome
+    ).toBe('failure')
   })
 
   test(
