@@ -243,3 +243,125 @@ export const stubCitizenWithSeveralRoles = {
     }
   ]
 }
+
+const employeeOfTwoOrganisationsAccount = {
+  sub: 'c0a1b2c3-0005-4000-8000-000000000005',
+  email: 'ins-contract.employee-two-organisations@example.test',
+  firstName: 'Tom',
+  lastName: 'Employee',
+  contactId: 'c0a1b2c3-0005-4000-8000-0000000000c5',
+  loa: 1,
+  aal: 1,
+  amr: 'scp',
+  relationships: [
+    {
+      relationshipId: 'c0a1b2c3-0005-4000-8000-0000000000a5',
+      organisationId: 'c0a1b2c3-0005-4000-8000-0000000000b5',
+      organisationName: 'INS Contract Test Ltd',
+      organisationLoa: 1,
+      relationship: 'Employee',
+      relationshipLoa: 1,
+      roles: [
+        { serviceId: stubServiceId, roleName: 'Notifier', status: 3 },
+        { serviceId: stubServiceId, roleName: 'Reader', status: 3 }
+      ],
+      enrolmentRequestCount: 0
+    },
+    {
+      relationshipId: 'c0a1b2c3-0005-4000-8000-0000000000a6',
+      organisationId: 'c0a1b2c3-0005-4000-8000-0000000000b6',
+      organisationName: 'INS Contract Second Ltd',
+      organisationLoa: 1,
+      relationship: 'Employee',
+      relationshipLoa: 1,
+      roles: [{ serviceId: stubServiceId, roleName: 'Notifier', status: 3 }],
+      enrolmentRequestCount: 0
+    },
+    {
+      relationshipId: 'c0a1b2c3-0005-4000-8000-0000000000a7',
+      organisationId: 'c0a1b2c3-0005-4000-8000-0000000000b7',
+      organisationName: 'INS Contract Other Service Ltd',
+      organisationLoa: 1,
+      relationship: 'Employee',
+      relationshipLoa: 1,
+      roles: [
+        { serviceId: otherServiceId, roleName: 'Finance Officer', status: 3 }
+      ],
+      enrolmentRequestCount: 0
+    }
+  ]
+}
+
+/**
+ * A stub user who is an employee of two organisations with roles for the
+ * service, and of a third whose only role is for another service, with the
+ * claims, relationships and roles their tokens carry: when they sign in
+ * without choosing an organisation, and when they sign in for their second
+ * organisation (`chosenOrganisation`). `setUp` writes the account through
+ * the stub's Admin API.
+ */
+export const stubEmployeeOfTwoOrganisations = {
+  setUp: () => putStubAccount(employeeOfTwoOrganisationsAccount),
+  credentials: {
+    username: 'ins-contract.employee-two-organisations@example.test'
+  },
+  claims: {
+    sub: 'c0a1b2c3-0005-4000-8000-000000000005',
+    currentRelationshipId: 'c0a1b2c3-0005-4000-8000-0000000000a5'
+  },
+  relationships: [
+    {
+      relationshipId: 'c0a1b2c3-0005-4000-8000-0000000000a5',
+      organisationId: 'c0a1b2c3-0005-4000-8000-0000000000b5',
+      organisationName: 'INS Contract Test Ltd',
+      organisationLoa: '1',
+      relationship: 'Employee',
+      relationshipLoa: '1'
+    },
+    {
+      relationshipId: 'c0a1b2c3-0005-4000-8000-0000000000a6',
+      organisationId: 'c0a1b2c3-0005-4000-8000-0000000000b6',
+      organisationName: 'INS Contract Second Ltd',
+      organisationLoa: '1',
+      relationship: 'Employee',
+      relationshipLoa: '1'
+    }
+  ],
+  roles: [
+    {
+      relationshipId: 'c0a1b2c3-0005-4000-8000-0000000000a5',
+      roleName: 'Notifier',
+      status: '3'
+    },
+    {
+      relationshipId: 'c0a1b2c3-0005-4000-8000-0000000000a5',
+      roleName: 'Reader',
+      status: '3'
+    },
+    {
+      relationshipId: 'c0a1b2c3-0005-4000-8000-0000000000a6',
+      roleName: 'Notifier',
+      status: '3'
+    }
+  ],
+  chosenOrganisation: {
+    relationshipId: 'c0a1b2c3-0005-4000-8000-0000000000a6',
+    relationships: [
+      {
+        relationshipId: 'c0a1b2c3-0005-4000-8000-0000000000a6',
+        organisationId: 'c0a1b2c3-0005-4000-8000-0000000000b6',
+        organisationName: 'INS Contract Second Ltd',
+        organisationLoa: '1',
+        relationship: 'Employee',
+        relationshipLoa: '1'
+      }
+    ],
+    roles: [
+      {
+        relationshipId: 'c0a1b2c3-0005-4000-8000-0000000000a6',
+        roleName: 'Notifier',
+        status: '3'
+      }
+    ]
+  }
+}

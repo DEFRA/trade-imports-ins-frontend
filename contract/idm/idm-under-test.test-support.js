@@ -3,6 +3,7 @@ import {
   stubCitizen,
   stubCitizenWithSeveralRoles,
   stubEmployee,
+  stubEmployeeOfTwoOrganisations,
   stubEmployeeWithSeveralRoles,
   stubServiceId
 } from './stub-accounts.test-support.js'
@@ -22,7 +23,8 @@ const stubIdm = () => ({
     employee: stubEmployee,
     citizen: stubCitizen,
     employeeWithSeveralRoles: stubEmployeeWithSeveralRoles,
-    citizenWithSeveralRoles: stubCitizenWithSeveralRoles
+    citizenWithSeveralRoles: stubCitizenWithSeveralRoles,
+    employeeOfTwoOrganisations: stubEmployeeOfTwoOrganisations
   }
 })
 

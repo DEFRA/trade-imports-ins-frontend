@@ -25,6 +25,19 @@ from the repository root.
 - `idm/user-roles.contract.test.js`: for an employee and a citizen who each
   hold several roles, including one for another service, the id token
   returns exactly their roles for this service and counts them.
+- `idm/user-organisations.contract.test.js`: for an employee of two
+  organisations with roles for this service, and of a third with roles only
+  for another service:
+  - signing in without choosing an organisation returns the two
+    organisations and all their roles for this service, with the first
+    organisation as current;
+  - signing in with a `relationshipId` returns only that organisation and
+    its roles, as current.
+
+  Real IDM sends a user with several organisations to an organisation
+  picker during sign-in. These tests send `relationshipId` on the sign-in
+  request, which is how the stub chooses an organisation; how the picker
+  tells IDM which one was chosen is not yet known.
 
 Each IDM's test users, and the claims their tokens should carry, are in
 `idm/idm-under-test.test-support.js`. The stub's users are in
@@ -41,12 +54,13 @@ so:
 IDM sign-in against cdpdev for a citizen with several roles (skipped: cdpdev has no citizenWithSeveralRoles user)
 ```
 
-| Kind of user               | Stub | cdpdev  |
-| -------------------------- | ---- | ------- |
-| `employee`                 | yes  | yes     |
-| `citizen`                  | yes  | yes     |
-| `employeeWithSeveralRoles` | yes  | not yet |
-| `citizenWithSeveralRoles`  | yes  | not yet |
+| Kind of user                 | Stub | cdpdev  |
+| ---------------------------- | ---- | ------- |
+| `employee`                   | yes  | yes     |
+| `citizen`                    | yes  | yes     |
+| `employeeWithSeveralRoles`   | yes  | not yet |
+| `citizenWithSeveralRoles`    | yes  | not yet |
+| `employeeOfTwoOrganisations` | yes  | not yet |
 
 To run a group against cdpdev, give cdpdev a user of its kind:
 
