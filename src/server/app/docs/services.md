@@ -61,9 +61,9 @@ The [client](../services/address-book/client.js) sends the organisation as
 the `Trade-Imports-Organisation-Id` header and in the path (the address
 book runs no in-service authentication and trusts that header — it must
 always come from the session), the trace id under the header named by
-`tracing.header`, refuses a missing organisation rather than asking for
-`undefined`, raises a 400 as a validation failure with the problem body,
-and everything else through `throwOnError`. A list sends each of the
+`tracing.header`, and refuses a missing organisation rather than asking for
+`undefined`. A response that is not ok is thrown as described in
+[Shared HTTP helpers](#shared-http-helpers). A list sends each of the
 query's `roles` as a repeated `role` parameter (an address holding any of
 them is kept), and each of its `searchRoles` as a repeated `searchRole`.
 A save sends the address's `roles` and no address type.
@@ -94,8 +94,9 @@ re-exports `TRANSPORTER_TYPES` and `NORTHERN_IRELAND_COUNTRY_CODE` from
 `transporter-types.js`. The [client](../services/transporters/client.js)
 reads [`services/address-book-request.js`](../services/address-book-request.js)
 for what it shares with the addresses client — the organisation-scoped base
-URL and its missing-organisation refusal, the header set, and the raise that
-turns a 400 into a validation failure — and owns only its own `transporters`
+URL and its missing-organisation refusal, the header set, and the call
+through `requestAddressBook`, which throws a response that is not ok as
+described in [Shared HTTP helpers](#shared-http-helpers) — and owns only its own `transporters`
 resource segment and query parameters. The [stub](../services/transporters/stub.js)
 keeps a `Map` per organisation, seeded empty, matches a search term against a
 transporter's name, address lines, town, county, postcode and approval
@@ -139,8 +140,9 @@ every organisation except one whose id ends `-empty`, which has none.
 or with `find=`. A lookup that fails downstream — for example a hop
 answering 503 — or finds nothing comes back as a 200 whose `outcome`
 says so (`FAILED` with a `failureReason`, or `RESULTS` with no results).
-A non-2xx response from the INS backend itself, or a network failure,
-makes the client reject through `throwOnError`, and the spike controller
+A response from the INS backend itself that is not ok is thrown as
+described in [Shared HTTP helpers](#shared-http-helpers), a network
+failure rejects with fetch's error, and on either the spike controller
 renders its network-error state. The stub serves the same three
 SW1A 1AA addresses for every search. The service is used only by the
 temporary dev/local `address-lookup-spike` page.
