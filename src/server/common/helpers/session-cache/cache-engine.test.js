@@ -75,6 +75,10 @@ describe('#getCacheEngine', () => {
       engine = getCacheEngine()
     })
 
+    afterEach(() => {
+      config.reset('isProduction')
+    })
+
     test('Should log Production warning message', () => {
       expect(mockLoggerError).toHaveBeenCalledWith(
         'Catbox Memory is for local development only, it should not be used in production!'
