@@ -79,7 +79,7 @@ describe('reportRedisConnectionEvents', () => {
     ])
   })
 
-  test('a ready client that closes and then ends publishes 0 once, counts one lost connection, logs each change once and then the stop', async () => {
+  test('a ready client that closes and then ends publishes 0 once and counts one lost connection', async () => {
     client.emit('ready')
     client.emit('close')
     client.emit('end')
@@ -87,11 +87,6 @@ describe('reportRedisConnectionEvents', () => {
     await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(emf.valuesOf(DEPENDENCY_AVAILABLE)).toEqual([1, 0])
     expect(emf.valuesOf(CONNECTION_LOST)).toEqual([1])
-    expect(ecsLog.levelledMessages()).toEqual([
-      AVAILABLE_LINE,
-      UNAVAILABLE_LINE,
-      STOPPED_RECONNECTING_LINE
-    ])
   })
 
   test('a ready client that closes and becomes ready again publishes 1, 0, 1, logs each change and counts one lost connection', async () => {
@@ -109,21 +104,10 @@ describe('reportRedisConnectionEvents', () => {
     ])
   })
 
-  test('a client that stops reconnecting logs so once at error, with event.action redis/end', () => {
+  test('a ready client that closes and then ends logs each change once and Redis client stopped reconnecting once at error, each with event.category external-dependency, the client event as event.action and no dependency field', () => {
     client.emit('ready')
     client.emit('close')
     client.emit('end')
-
-    expect(
-      ecsLog
-        .linesWithMessage(STOPPED_RECONNECTING_LINE.message)
-        .map((line) => ({ level: line['log.level'], event: line.event }))
-    ).toEqual([{ level: 'error', event: clientEvent('redis/end') }])
-  })
-
-  test('each change is logged with event.category external-dependency and the client event as event.action, and with no dependency field', () => {
-    client.emit('ready')
-    client.emit('close')
 
     expect(ecsLog.lines()).toEqual([
       {
@@ -137,6 +121,12 @@ describe('reportRedisConnectionEvents', () => {
         'log.level': UNAVAILABLE_LINE.level,
         message: UNAVAILABLE_LINE.message,
         event: clientEvent('redis/close')
+      },
+      {
+        ...ECS_PLATFORM_FIELDS,
+        'log.level': STOPPED_RECONNECTING_LINE.level,
+        message: STOPPED_RECONNECTING_LINE.message,
+        event: clientEvent('redis/end')
       }
     ])
   })
