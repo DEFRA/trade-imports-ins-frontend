@@ -174,8 +174,8 @@ the same and also serves the given discovery document before each test.
 `emf-documents.js` exports `recordEmfDocuments()`, called inside a
 `describe`, which captures the EMF documents published during each test
 under the namespace `EMF_TEST_NAMESPACE` and reads them back:
-`documents()`, `documentsWith(name)`, `valuesOf(name)`, `publishesOf(name)`
-(each publish's `value`, `unit` and `dimensions`),
+`documents()`, `documentsWith(name)`, `valuesOf(name)`, `pointsOf(name)`
+(each metric point's `value`, `unit` and `dimensions`),
 `availabilityOf(dependency)`, `onlyDocument()`, `externalCalls()` (each
 call's `dependency`, `operation` and `failure`), `onlyExternalCall()` and
 `publishMarkerAndAwaitEarlierPublishes()`, which waits for every earlier

@@ -38,7 +38,7 @@ describe('HitCountingRedisEngine', () => {
 
     expect(cached.item).toEqual({ user: 'u-1' })
     await emf.publishMarkerAndAwaitEarlierPublishes()
-    expect(emf.publishesOf(CACHE_HIT)).toEqual([COUNTED_FOR_SESSION])
+    expect(emf.pointsOf(CACHE_HIT)).toEqual([COUNTED_FOR_SESSION])
     expect(emf.documentsWith(CACHE_MISS)).toEqual([])
   })
 
@@ -47,7 +47,7 @@ describe('HitCountingRedisEngine', () => {
 
     expect(cached).toBeNull()
     await emf.publishMarkerAndAwaitEarlierPublishes()
-    expect(emf.publishesOf(CACHE_MISS)).toEqual([COUNTED_FOR_SESSION])
+    expect(emf.pointsOf(CACHE_MISS)).toEqual([COUNTED_FOR_SESSION])
     expect(emf.documentsWith(CACHE_HIT)).toEqual([])
   })
 

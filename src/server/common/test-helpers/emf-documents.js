@@ -8,14 +8,14 @@ export const EMF_TEST_NAMESPACE = 'test-namespace'
 export const DEPENDENCY_AVAILABLE = 'external.dependency.available'
 
 /**
- * Builds the `external.dependency.available` publish a dependency's
- * availability makes.
+ * Builds the `external.dependency.available` metric point expected for a
+ * dependency's availability.
  *
  * @param {string} dependency - the dependency it is tagged with
  * @param {number} value - 1 when available, 0 when not
- * @returns {{ value: number, unit: string, dimensions: { dependency: string } }} the publish
+ * @returns {{ value: number, unit: string, dimensions: { dependency: string } }} the expected metric point
  */
-export const availabilityPublish = (dependency, value) => ({
+export const expectedAvailabilityPoint = (dependency, value) => ({
   value,
   unit: 'None',
   dimensions: { dependency }
@@ -32,7 +32,7 @@ const readEmfDocuments = (logSpy) =>
     .map((line) => JSON.parse(line))
     .filter(isEmfDocument)
 
-const publishOf = (document, metricName) => {
+const pointOf = (document, metricName) => {
   const [directive] = document._aws.CloudWatchMetrics
   const { Unit } = directive.Metrics.find(({ Name }) => Name === metricName)
   const dimensionNames = directive.Dimensions.flat()
@@ -55,7 +55,7 @@ const publishOf = (document, metricName) => {
  *   documents: () => object[],
  *   documentsWith: (metricName: string) => object[],
  *   valuesOf: (metricName: string) => number[],
- *   publishesOf: (metricName: string) => Array<{ value: number, unit: string, dimensions: Record<string, string> }>,
+ *   pointsOf: (metricName: string) => Array<{ value: number, unit: string, dimensions: Record<string, string> }>,
  *   availabilityOf: (dependency: string) => Array<{ value: number, unit: string, dimensions: Record<string, string> }>,
  *   onlyDocument: () => Promise<object>,
  *   externalCalls: () => Array<{ dependency: string, operation: string, failure: number }>,
@@ -94,11 +94,11 @@ export const recordEmfDocuments = () => {
   const valuesOf = (metricName) =>
     documentsWith(metricName).map((document) => document[metricName])
 
-  const publishesOf = (metricName) =>
-    documentsWith(metricName).map((document) => publishOf(document, metricName))
+  const pointsOf = (metricName) =>
+    documentsWith(metricName).map((document) => pointOf(document, metricName))
 
   const availabilityOf = (dependency) =>
-    publishesOf(DEPENDENCY_AVAILABLE).filter(
+    pointsOf(DEPENDENCY_AVAILABLE).filter(
       ({ dimensions }) => dimensions.dependency === dependency
     )
 
@@ -129,7 +129,7 @@ export const recordEmfDocuments = () => {
     documents,
     documentsWith,
     valuesOf,
-    publishesOf,
+    pointsOf,
     availabilityOf,
     onlyDocument,
     externalCalls,

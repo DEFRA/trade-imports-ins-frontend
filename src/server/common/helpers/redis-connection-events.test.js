@@ -5,7 +5,7 @@ import { reportRedisConnectionEvents } from './redis-connection-events.js'
 import { forgetRecordedDependencyAvailability } from './metrics/dependency-availability.js'
 import {
   DEPENDENCY_AVAILABLE,
-  availabilityPublish,
+  expectedAvailabilityPoint,
   recordEmfDocuments
 } from '../test-helpers/emf-documents.js'
 import {
@@ -74,8 +74,8 @@ describe('reportRedisConnectionEvents', () => {
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(emf.availabilityOf('redis')).toEqual([
-      availabilityPublish('redis', 1),
-      availabilityPublish('redis', 1)
+      expectedAvailabilityPoint('redis', 1),
+      expectedAvailabilityPoint('redis', 1)
     ])
   })
 
@@ -144,10 +144,7 @@ describe('reportRedisConnectionEvents', () => {
     client.emit('error', new Error('ECONNREFUSED'))
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
-    expect(emf.publishesOf(ERROR)).toEqual([
-      COUNTED_FOR_REDIS,
-      COUNTED_FOR_REDIS
-    ])
+    expect(emf.pointsOf(ERROR)).toEqual([COUNTED_FOR_REDIS, COUNTED_FOR_REDIS])
     const refusedLine = {
       level: 'error',
       event: clientEvent('redis/error'),
@@ -160,7 +157,7 @@ describe('reportRedisConnectionEvents', () => {
     client.emit('node error', new Error('ECONNREFUSED'), '10.0.0.1:6379')
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
-    expect(emf.publishesOf(ERROR)).toEqual([COUNTED_FOR_REDIS])
+    expect(emf.pointsOf(ERROR)).toEqual([COUNTED_FOR_REDIS])
     expect(connectionErrorLines()).toEqual([
       {
         level: 'error',
