@@ -77,52 +77,54 @@ const isCookieBannerForm = (form) => form.action.includes('cookie')
  * app's JavaScript check, chooses Government Gateway, submits its login
  * form once and passes B2C's steps after login.
  *
+ * @param {object} browser - from `openBrowserSession`
+ * @param {object} landing - where the authorize request landed
  * @param {{ userId: string, password: string }} credentials - the Government Gateway account
- * @returns {(browser: object, landing: object) => Promise<object>} the step, which takes the session and where authorize landed and returns where the login landed
+ * @returns {Promise<object>} where the login landed
  */
-export const logInThroughGovernmentGateway =
-  ({ userId, password }) =>
-  async (browser, landing) => {
-    let current = landing
-    let loginSubmitted = false
-    for (let step = 0; step < 12 && !current.callbackUrl; step++) {
-      const { page } = current
-      if (page.status !== 200) {
-        throw unexpectedPage(page, 'Sign-in stopped')
-      }
-      const selfAssertedStep = selfAssertedStepOf(page)
-      if (selfAssertedStep) {
-        current = await submitSelfAsserted(browser, page, selfAssertedStep)
-        continue
-      }
-      const forms = formsOf(page.html).filter(
-        (form) => !isCookieBannerForm(form)
-      )
-      const loginForm = forms.find((form) => form.id === 'loginForm')
-      if (loginForm && loginSubmitted) {
-        throw unexpectedPage(page, 'Government Gateway refused the login')
-      }
-      if (loginForm) {
-        loginSubmitted = true
-        current = await browser.submitForm(page.url, loginForm, {
-          user_id: userId,
-          password
-        })
-        continue
-      }
-      const hiddenOnlyForm = forms.find(
-        (form) => form.inputs.length > 0 && !form.asksTheUser
-      )
-      if (!hiddenOnlyForm) {
-        throw unexpectedPage(
-          page,
-          'A page asks for something this login step cannot give'
-        )
-      }
-      current = await browser.submitForm(page.url, hiddenOnlyForm)
+export const logInThroughGovernmentGateway = async (
+  browser,
+  landing,
+  { userId, password }
+) => {
+  let current = landing
+  let loginSubmitted = false
+  for (let step = 0; step < 12 && !current.callbackUrl; step++) {
+    const { page } = current
+    if (page.status !== 200) {
+      throw unexpectedPage(page, 'Sign-in stopped')
     }
-    if (!current.callbackUrl) {
-      throw new Error('Sign-in did not reach the callback within 12 steps')
+    const selfAssertedStep = selfAssertedStepOf(page)
+    if (selfAssertedStep) {
+      current = await submitSelfAsserted(browser, page, selfAssertedStep)
+      continue
     }
-    return current
+    const forms = formsOf(page.html).filter((form) => !isCookieBannerForm(form))
+    const loginForm = forms.find((form) => form.id === 'loginForm')
+    if (loginForm && loginSubmitted) {
+      throw unexpectedPage(page, 'Government Gateway refused the login')
+    }
+    if (loginForm) {
+      loginSubmitted = true
+      current = await browser.submitForm(page.url, loginForm, {
+        user_id: userId,
+        password
+      })
+      continue
+    }
+    const hiddenOnlyForm = forms.find(
+      (form) => form.inputs.length > 0 && !form.asksTheUser
+    )
+    if (!hiddenOnlyForm) {
+      throw unexpectedPage(
+        page,
+        'A page asks for something this login step cannot give'
+      )
+    }
+    current = await browser.submitForm(page.url, hiddenOnlyForm)
   }
+  if (!current.callbackUrl) {
+    throw new Error('Sign-in did not reach the callback within 12 steps')
+  }
+  return current
+}

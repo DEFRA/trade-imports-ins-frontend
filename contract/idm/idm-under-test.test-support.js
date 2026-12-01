@@ -1,4 +1,9 @@
 import { logInThroughGovernmentGateway } from './government-gateway-login.test-support.js'
+import {
+  stubCitizen,
+  stubOrganisationUser,
+  stubServiceId
+} from './stub-accounts.test-support.js'
 import { logInToStub } from './stub-login.test-support.js'
 
 const stubIdm = () => ({
@@ -8,15 +13,21 @@ const stubIdm = () => ({
   policy: 'b2c_1a_signupsignin',
   clientId: 'ins-frontend-contract',
   clientSecret: 'ins-frontend-contract-secret',
-  serviceId: 'b6f7b9be-4b3e-4b1a-9c3a-111111111111',
+  serviceId: stubServiceId,
   redirectUrl: 'http://localhost:3002/auth/callback',
-  logIn: logInToStub('alice.standard@example.com'),
-  expectedUserClaims: {
-    sub: 'a1b2c3d4-0001-0001-0001-000000000001',
-    contactId: 'a1b2c3d4-0001-0001-0001-aabbccdd0001',
-    email: 'alice.standard@example.com',
-    amr: 'scp'
-  }
+  logIn: logInToStub,
+  users: { organisationUser: stubOrganisationUser, citizen: stubCitizen }
+})
+
+const cdpdevUser = (envPrefix, { relationship }) => ({
+  setUp: async () => {},
+  credentials: {
+    userId: process.env[`${envPrefix}_GOVERNMENT_GATEWAY_USER_ID`],
+    password: process.env[`${envPrefix}_GOVERNMENT_GATEWAY_PASSWORD`]
+  },
+  claims: { amr: 'scp' },
+  relationships: [{ relationship }],
+  roles: [{ roleName: 'Applicant' }]
 })
 
 const cdpdevIdm = () => ({
@@ -29,11 +40,13 @@ const cdpdevIdm = () => ({
   serviceId: process.env.IDM_SERVICE_ID,
   redirectUrl:
     'https://trade-imports-ins-frontend.dev.cdp-int.defra.cloud/auth/callback',
-  logIn: logInThroughGovernmentGateway({
-    userId: process.env.IDM_GOVERNMENT_GATEWAY_USER_ID,
-    password: process.env.IDM_GOVERNMENT_GATEWAY_PASSWORD
-  }),
-  expectedUserClaims: { amr: 'scp' }
+  logIn: logInThroughGovernmentGateway,
+  users: {
+    organisationUser: cdpdevUser('IDM_ORGANISATION', {
+      relationship: 'Employee'
+    }),
+    citizen: cdpdevUser('IDM_CITIZEN', { relationship: 'Citizen' })
+  }
 })
 
 const idms = { stub: stubIdm, cdpdev: cdpdevIdm }
@@ -41,7 +54,7 @@ const idms = { stub: stubIdm, cdpdev: cdpdevIdm }
 /**
  * The IDM the contract suite signs in against, chosen by `IDM_UNDER_TEST`.
  *
- * @returns {object} the IDM's discovery URL, client, service, policy, login step and the claims its test user's tokens carry
+ * @returns {object} the IDM's discovery URL, client, service, policy and login step, and its test users by kind, each with a set-up step and the claims, relationships and roles their tokens carry
  */
 export const idmUnderTest = () => {
   const name = process.env.IDM_UNDER_TEST ?? 'stub'

@@ -3,10 +3,12 @@ import { formsOf, textOf } from './html-page.test-support.js'
 /**
  * The stub's login step: it posts a username, with no password.
  *
- * @param {string} username - an email or CRN the stub holds an account for
- * @returns {(browser: object, landing: object) => Promise<object>} the step, which takes the session and where authorize landed and returns where the login landed
+ * @param {object} browser - from `openBrowserSession`
+ * @param {object} landing - where the authorize request landed
+ * @param {{ username: string }} credentials - an email or CRN the stub holds an account for
+ * @returns {Promise<object>} where the login landed
  */
-export const logInToStub = (username) => async (browser, landing) => {
+export const logInToStub = async (browser, landing, { username }) => {
   if (landing.callbackUrl) {
     return landing
   }

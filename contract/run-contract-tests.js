@@ -7,12 +7,20 @@ const cdpdevSettings = [
   { env: 'IDM_CLIENT_SECRET', label: 'IDM client secret' },
   { env: 'IDM_SERVICE_ID', label: 'IDM service ID' },
   {
-    env: 'IDM_GOVERNMENT_GATEWAY_USER_ID',
-    label: 'Government Gateway user ID'
+    env: 'IDM_ORGANISATION_GOVERNMENT_GATEWAY_USER_ID',
+    label: 'Organisation user: Government Gateway user ID'
   },
   {
-    env: 'IDM_GOVERNMENT_GATEWAY_PASSWORD',
-    label: 'Government Gateway password'
+    env: 'IDM_ORGANISATION_GOVERNMENT_GATEWAY_PASSWORD',
+    label: 'Organisation user: Government Gateway password'
+  },
+  {
+    env: 'IDM_CITIZEN_GOVERNMENT_GATEWAY_USER_ID',
+    label: 'Citizen: Government Gateway user ID'
+  },
+  {
+    env: 'IDM_CITIZEN_GOVERNMENT_GATEWAY_PASSWORD',
+    label: 'Citizen: Government Gateway password'
   }
 ]
 

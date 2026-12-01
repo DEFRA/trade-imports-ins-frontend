@@ -59,14 +59,15 @@ export const fetchOidcDiscoveryDocument = async (idm) => {
 }
 
 /**
- * Signs the IDM's test user in, the way a browser would, and returns the
- * callback IDM redirects to.
+ * Signs a test user in, the way a browser would, and returns the callback
+ * IDM redirects to.
  *
  * @param {object} idm - from `idmUnderTest()`
  * @param {object} discoveryDocument - from `fetchOidcDiscoveryDocument(idm)`
+ * @param {{ credentials: object }} user - one of the IDM's test users
  * @returns {Promise<{ callbackUrl: URL, state: string, nonce: string, codeVerifier: string }>} the callback, the values sent to be echoed back and the PKCE verifier
  */
-export const signIn = async (idm, discoveryDocument) => {
+export const signIn = async (idm, discoveryDocument, user) => {
   const browser = openBrowserSession(idm)
   const state = randomUUID()
   const nonce = randomUUID()
@@ -75,7 +76,11 @@ export const signIn = async (idm, discoveryDocument) => {
   const authorizeLanding = await browser.visit(
     authorizeUrl(idm, discoveryDocument, { state, nonce, codeVerifier })
   )
-  const loginLanding = await idm.logIn(browser, authorizeLanding)
+  const loginLanding = await idm.logIn(
+    browser,
+    authorizeLanding,
+    user.credentials
+  )
 
   return {
     callbackUrl: callbackUrlOf(loginLanding),
@@ -108,10 +113,27 @@ export const exchangeCode = (idm, discoveryDocument, { code, codeVerifier }) =>
   })
 
 /**
- * Reads a JWT's payload without verifying its signature.
+ * Signs a test user in and exchanges the code for tokens.
  *
- * @param {string} token - a JWT
- * @returns {object} the token's claims
+ * @param {object} idm - from `idmUnderTest()`
+ * @param {{ credentials: object }} user - one of the IDM's test users
+ * @returns {Promise<{ discoveryDocument: object, nonce: string, tokenResponse: Response, tokens: object }>} the discovery document, the nonce sent, the token endpoint's response and its body
  */
-export const claimsOf = (token) =>
-  JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf-8'))
+export const signInForTokens = async (idm, user) => {
+  const discoveryDocument = await fetchOidcDiscoveryDocument(idm)
+  const { callbackUrl, nonce, codeVerifier } = await signIn(
+    idm,
+    discoveryDocument,
+    user
+  )
+  const tokenResponse = await exchangeCode(idm, discoveryDocument, {
+    code: callbackUrl.searchParams.get('code'),
+    codeVerifier
+  })
+  return {
+    discoveryDocument,
+    nonce,
+    tokenResponse,
+    tokens: await tokenResponse.json()
+  }
+}

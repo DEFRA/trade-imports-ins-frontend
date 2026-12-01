@@ -1,18 +1,21 @@
-import { idmUnderTest } from './idm-under-test.test-support.js'
+import { claimsOf } from './idm-claims.test-support.js'
 import {
-  claimsOf,
-  exchangeCode,
   fetchOidcDiscoveryDocument,
-  signIn
+  signIn,
+  signInForTokens
 } from './idm-sign-in.test-support.js'
+import { idmUnderTest } from './idm-under-test.test-support.js'
 
 const idm = idmUnderTest()
+const user = idm.users.organisationUser
 
 describe(`IDM sign-in against ${idm.name}`, () => {
+  beforeAll(() => user.setUp())
+
   test('signing in redirects to the callback with a code and the state sent', async () => {
     const discoveryDocument = await fetchOidcDiscoveryDocument(idm)
 
-    const { callbackUrl, state } = await signIn(idm, discoveryDocument)
+    const { callbackUrl, state } = await signIn(idm, discoveryDocument, user)
 
     expect(callbackUrl.origin + callbackUrl.pathname).toBe(idm.redirectUrl)
     expect(callbackUrl.searchParams.get('state')).toBe(state)
@@ -20,17 +23,8 @@ describe(`IDM sign-in against ${idm.name}`, () => {
   })
 
   test('exchanges the code for tokens whose id token names the signed-in user and the service', async () => {
-    const discoveryDocument = await fetchOidcDiscoveryDocument(idm)
-    const { callbackUrl, nonce, codeVerifier } = await signIn(
-      idm,
-      discoveryDocument
-    )
-
-    const tokenResponse = await exchangeCode(idm, discoveryDocument, {
-      code: callbackUrl.searchParams.get('code'),
-      codeVerifier
-    })
-    const tokens = await tokenResponse.json()
+    const { discoveryDocument, nonce, tokenResponse, tokens } =
+      await signInForTokens(idm, user)
 
     expect(tokenResponse.status).toBe(200)
     expect(tokens).toMatchObject({
@@ -48,7 +42,7 @@ describe(`IDM sign-in against ${idm.name}`, () => {
       sub: expect.any(String),
       contactId: expect.any(String),
       email: expect.any(String),
-      ...idm.expectedUserClaims
+      ...user.claims
     })
   })
 })
