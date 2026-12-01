@@ -9,7 +9,6 @@ import {
   recordExternalCallInBackground
 } from './external-call-metrics.js'
 import { requestTracing } from '../request-tracing.js'
-import { RefusedCallError } from '../../../app/services/http/dependency-error.js'
 import { config } from '../../../../config/config.js'
 import {
   EMF_TEST_NAMESPACE,
@@ -186,69 +185,6 @@ describe('the status a dependency answers with', () => {
     }
   )
 
-  test.each([
-    {
-      status: 404,
-      outcome: 'success',
-      failure: 0,
-      level: 'info',
-      errorLogged: 'no error'
-    },
-    {
-      status: 503,
-      outcome: 'failure',
-      failure: 1,
-      level: 'warn',
-      errorLogged: 'the error type, message and stack trace',
-      error: {
-        type: 'RefusedCallError',
-        message: 'address-book refused to list addresses: 503 Refused',
-        stack_trace: expect.stringMatching(
-          /^RefusedCallError: address-book refused to list addresses: 503 Refused\n/
-        )
-      }
-    }
-  ])(
-    'a call that throws an error with status $status rethrows it, is a $outcome and is logged with its status code and $errorLogged',
-    async ({ status, outcome, failure, level, error }) => {
-      const refusal = new RefusedCallError(
-        LIST_ADDRESSES,
-        new Response(null, { status, statusText: 'Refused' })
-      )
-
-      await expect(
-        measureExternalCall(LIST_ADDRESSES, async () => {
-          throw refusal
-        })
-      ).rejects.toBe(refusal)
-
-      expect((await emf.onlyDocument())['external.call.failure']).toBe(failure)
-      const line = ecsLog.onlyExternalCallLine()
-      expect(line['log.level']).toBe(level)
-      expect(line.event.outcome).toBe(outcome)
-      expect(line.http).toEqual({ response: { status_code: status } })
-      expect(line.error).toEqual(error)
-    }
-  )
-
-  test('a refusal with no status text is logged with the reason its problem body gives', async () => {
-    const refusal = new RefusedCallError(
-      LIST_ADDRESSES,
-      new Response(null, { status: 503 }),
-      { title: 'Service Unavailable', detail: 'Database unreachable' }
-    )
-
-    await expect(
-      measureExternalCall(LIST_ADDRESSES, async () => {
-        throw refusal
-      })
-    ).rejects.toBe(refusal)
-
-    expect(ecsLog.onlyExternalCallLine().error.message).toBe(
-      'address-book refused to list addresses: 503 - Database unreachable'
-    )
-  })
-
   describe('through Wreck', () => {
     let dependency
 
@@ -279,11 +215,30 @@ describe('the status a dependency answers with', () => {
     })
 
     test.each([
-      { status: 400, outcome: 'success', failure: 0 },
-      { status: 502, outcome: 'failure', failure: 1 }
+      {
+        status: 400,
+        outcome: 'success',
+        failure: 0,
+        level: 'info',
+        errorLogged: 'no error'
+      },
+      {
+        status: 502,
+        outcome: 'failure',
+        failure: 1,
+        level: 'warn',
+        errorLogged: 'the error type, message and stack trace',
+        error: {
+          type: 'Error',
+          message: 'Response Error: 502 Bad Gateway',
+          stack_trace: expect.stringMatching(
+            /^Error: Response Error: 502 Bad Gateway\n/
+          )
+        }
+      }
     ])(
-      'a $status response Wreck rejects is a $outcome, logged with its status code, and still rethrown',
-      async ({ status, outcome, failure }) => {
+      'a $status response Wreck rejects is a $outcome, still rethrown, and logged with its status code and $errorLogged',
+      async ({ status, outcome, failure, level, error }) => {
         await expect(
           measureExternalCall(JWKS_CALL, () => wreckGet(`/status/${status}`))
         ).rejects.toMatchObject({ output: { statusCode: status } })
@@ -292,8 +247,10 @@ describe('the status a dependency answers with', () => {
           failure
         )
         const line = ecsLog.onlyExternalCallLine()
+        expect(line['log.level']).toBe(level)
         expect(line.event.outcome).toBe(outcome)
         expect(line.http).toEqual({ response: { status_code: status } })
+        expect(line.error).toEqual(error)
       }
     )
 

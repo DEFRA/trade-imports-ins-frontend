@@ -90,7 +90,7 @@ const outcomeOfStatus = (statusCode) => {
 }
 
 const statusAnsweredWith = (error) =>
-  error?.data?.isResponseError ? error.data.res.statusCode : error?.status
+  error?.data?.isResponseError ? error.data.res.statusCode : undefined
 
 const outcomeOfThrown = (error) => {
   const statusCode = statusAnsweredWith(error)
@@ -121,10 +121,10 @@ const measure = async (externalCall, call, outcomeOf) => {
 
 /**
  * Runs a call to a dependency, records it, and returns its result. A call that
- * throws an error carrying the HTTP status the dependency answered with
- * (`error.status`, or a Wreck response error) is judged by that status as
- * {@link measureExternalResponse} judges a response, and logged with it; any
- * other throw is a failure. A thrown error is always rethrown.
+ * throws a Wreck response error is judged by the HTTP status the dependency
+ * answered with, as {@link measureExternalResponse} judges a response, and
+ * logged with it; any other throw is a failure. A thrown error is always
+ * rethrown.
  *
  * @template T
  * @param {ExternalCall} externalCall - the call
