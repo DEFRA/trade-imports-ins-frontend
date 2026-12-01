@@ -22,12 +22,12 @@ describe(`IDM sign-in against ${idm.name} for an organisation user`, () => {
     claims = await idTokenClaimsFor(organisationUser)
   })
 
-  test('returns one relationship, not a Citizen one, that names their organisation', () => {
+  test('returns one Employee or Agent relationship that names their organisation', () => {
     const relationships = relationshipsOf(claims)
 
     expect(relationships).toEqual([
       expect.objectContaining({
-        relationship: expect.not.stringMatching(/^Citizen$/),
+        relationship: expect.stringMatching(/^(Employee|Agent)$/),
         organisationId: expect.stringMatching(/.+/),
         organisationName: expect.stringMatching(/.+/)
       })
