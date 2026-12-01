@@ -122,9 +122,11 @@ path on this service.
 
 ### Metrics and dependency call logs
 
-Every metric is one EMF document written through `@defra/cdp-metrics`, in
-the namespace `metrics.namespace`, named in dot case.
-[`common/helpers/metrics/`](../../common/helpers/metrics/) holds them:
+Every publish is one EMF document, written by
+[`common/helpers/metrics/publish-metrics.js`](../../common/helpers/metrics/publish-metrics.js)
+through `@defra/cdp-metrics` in the namespace `metrics.namespace`. A
+document can hold several metrics that share its dimensions. Metric names
+are in dot case. The modules beside it publish:
 
 - `external-call-metrics.js`: each call to an HTTP dependency
   (`requestDependency`, [services.md](services.md#shared-http-helpers)) and to
@@ -142,7 +144,8 @@ the namespace `metrics.namespace`, named in dot case.
 
 The Redis client reports its connection events
 ([`redis-connection-events.js`](../../common/helpers/redis-connection-events.js)):
-`external.dependency.available` `{dependency=redis}` on each change,
+`external.dependency.available` `{dependency=redis}` on each change and
+every minute with the other dependencies,
 `external.dependency.connection.lost` and `external.dependency.error`. The
 session cache engine
 ([`hit-counting-redis-engine.js`](../../common/helpers/session-cache/hit-counting-redis-engine.js))
