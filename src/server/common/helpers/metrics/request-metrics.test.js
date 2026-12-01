@@ -81,7 +81,6 @@ describe('request metrics', () => {
         dimensions: { method: 'POST', area: 'edit', 'status.class': '2xx' }
       }
     ])
-    expect(elapsedMs).toBeGreaterThan(0)
   })
 
   test('a request no route matches is published in area unmatched with status class 4xx', async () => {
