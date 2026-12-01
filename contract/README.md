@@ -1,0 +1,174 @@
+# IDM contract tests
+
+These tests sign a user in to IDM (Defra Customer Identity) over plain
+HTTP, the way a browser would, and check what IDM sends back: the callback,
+the tokens and the claims in them. They record how IDM behaves, so we can
+trust our sign-in and know what a stub of IDM must copy.
+
+The suite runs against one of two IDMs:
+
+| `IDM_UNDER_TEST`     | IDM                                                                                                               | Needs                                                                |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `stub` (the default) | the [IDM stub](https://github.com/DEFRA/customer-identity-performance-stub/tree/develop), running on your machine | Docker                                                               |
+| `cdpdev`             | IDM in cdpdev, signing in through Government Gateway                                                              | the VPN, IDM client secrets and two Government Gateway test accounts |
+
+`npm test` does not run these tests. Run them with `npm run test:contract`
+from the repository root.
+
+## What the tests check
+
+- `idm/sign-in.contract.test.js`: signing in redirects to the callback with
+  a code and the state sent, and the code exchanges for tokens whose id
+  token names the user and the service.
+- `idm/user-relationships.contract.test.js`: for an organisation user and a
+  citizen, the id token's relationships, roles and identity claims.
+
+Each IDM's test users, and the claims their tokens should carry, are in
+`idm/idm-under-test.test-support.js`.
+
+## Run against the stub
+
+### Start the stub
+
+You need Docker. The stub listens on port 3200, so it does not clash with
+the workspace stack.
+
+1. Clone the stub's `develop` branch into a folder of your choice:
+
+   ```bash
+   git clone --branch develop https://github.com/DEFRA/customer-identity-performance-stub.git
+   cd customer-identity-performance-stub
+   ```
+
+2. Create `.env` in that folder:
+
+   ```env
+   PORT=3200
+   PUBLIC_URL=http://localhost:3200
+   ADMIN_API_KEY=contract-test-admin-key
+   MONGO_URL=mongodb://mongoadmin:secret@db:27017/?authSource=admin
+   OIDC_CLIENTS=[{"client_id":"ins-frontend-contract","client_secret":"ins-frontend-contract-secret","redirect_uris":["http://localhost:3002/auth/callback"]}]
+   ```
+
+   These are local test values, not secrets. The tests expect exactly
+   these: the client ID and secret, the callback URL and the Admin API key.
+
+3. Create `docker-compose.ins-contract.yaml` in the same folder:
+
+   ```yaml
+   name: cidm-stub
+   services:
+     db:
+       # mongo:8, the stub's default, does not start on some Docker Desktop kernels
+       image: mongo:7.0
+       container_name: cidm-stub-contract-db
+       # the workspace stack already publishes 27017
+       ports: !reset []
+     cidm-stub:
+       container_name: cidm-stub-contract
+   ```
+
+4. Start it:
+
+   ```bash
+   docker compose -f docker-compose.yaml -f docker-compose.ins-contract.yaml up -d --wait
+   ```
+
+   It is ready when both containers report healthy.
+
+The stub loads its own example accounts when it starts. The tests do not
+use them: each test user's set-up writes its own account through the
+stub's Admin API before it signs in.
+
+### Run the tests
+
+From this repository's root:
+
+```bash
+npm run test:contract
+```
+
+### Stop or reset the stub
+
+From the stub's folder:
+
+- Stop it, keeping its data:
+
+  ```bash
+  docker compose -f docker-compose.yaml -f docker-compose.ins-contract.yaml down
+  ```
+
+- Stop it and delete its data, so it starts again from its example accounts:
+
+  ```bash
+  docker compose -f docker-compose.yaml -f docker-compose.ins-contract.yaml down -v
+  ```
+
+## Run against IDM in cdpdev
+
+### Before you start
+
+- Connect to the VPN. IDM's sign-in pages in cdpdev are not reachable
+  without it.
+- Have these seven values to hand:
+
+  | Value                                           | Environment variable                           | Where it comes from                                |
+  | ----------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
+  | IDM client ID                                   | `IDM_CLIENT_ID`                                | this service's CDP secrets for the dev environment |
+  | IDM client secret                               | `IDM_CLIENT_SECRET`                            | this service's CDP secrets for the dev environment |
+  | IDM service ID                                  | `IDM_SERVICE_ID`                               | this service's CDP secrets for the dev environment |
+  | Organisation user's Government Gateway user ID  | `IDM_ORGANISATION_GOVERNMENT_GATEWAY_USER_ID`  | the team's cdpdev test accounts                    |
+  | Organisation user's Government Gateway password | `IDM_ORGANISATION_GOVERNMENT_GATEWAY_PASSWORD` | the team's cdpdev test accounts                    |
+  | Citizen's Government Gateway user ID            | `IDM_CITIZEN_GOVERNMENT_GATEWAY_USER_ID`       | the team's cdpdev test accounts                    |
+  | Citizen's Government Gateway password           | `IDM_CITIZEN_GOVERNMENT_GATEWAY_PASSWORD`      | the team's cdpdev test accounts                    |
+
+  Both accounts must sign in through Government Gateway with no second
+  factor, and hold the `Applicant` role for this service. The organisation
+  user must act for an organisation; the citizen must not.
+
+Never write these values to a file in this repository.
+
+### Run the tests
+
+From this repository's root:
+
+```bash
+IDM_UNDER_TEST=cdpdev npm run test:contract
+```
+
+The command asks for each value that is not already set in the
+environment. What you type is not shown. The values are kept in memory
+for the run only.
+
+To set them in your shell instead, without them showing on screen or in
+your shell history, use `read -s` (zsh, the macOS default):
+
+```bash
+read -rs "IDM_CLIENT_ID?IDM client ID: " && echo && export IDM_CLIENT_ID
+```
+
+Repeat for each variable, then run the command above. In bash, use
+`read -rsp "IDM client ID: " IDM_CLIENT_ID` instead.
+
+Where there is no terminal to type into, such as in CI, the command stops
+and lists any value that is not set.
+
+A run signs in to Government Gateway four times.
+
+## When a test fails
+
+- **"Sign-in ended at … instead of the callback"** or **"A page asks for
+  something this login step cannot give"**: a page in the sign-in journey
+  was not the one the tests expect. The message gives the page's address
+  and the start of its text.
+- **"Government Gateway refused the login"**: the user ID or password was
+  wrong. The tests do not try again, so a refused login costs one attempt
+  on the account.
+- **"IDM returned an error to the callback"**: IDM refused the sign-in
+  request. The message gives IDM's error and its description.
+- **"The stub's Admin API answered …"**: the stub is not running, or was
+  started without the `.env` above.
+- **A claim, relationship or role does not match**: IDM sent back
+  something different from what the test user should have. The failure
+  shows the real values from the token, which for cdpdev are the test
+  account's details. Check them before you share the output.
