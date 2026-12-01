@@ -285,7 +285,8 @@ describe('against the real address book', () => {
         })
       ).rejects.toMatchObject({
         name: 'RefusedCallError',
-        message: 'address-book refused to list addresses: 404 Not Found',
+        message:
+          'address-book refused to list addresses: 404 Not Found - No static resource organisation/5900001/addresses.',
         status: 404,
         body: problem
       })

@@ -180,8 +180,12 @@ HTTP dependency is called. It records the call as one external call
 returns only an ok response. A response that is
 not ok is thrown as a
 [`RefusedCallError`](../services/http/dependency-error.js). Its message is
-`<dependency> refused to <operation, hyphens as spaces>: <status> <status text>`,
-such as `address-book refused to get address: 503 Service Unavailable`. It
+`<dependency> refused to <operation, hyphens as spaces>: <status> <status text> - <reason>`,
+such as `address-book refused to get address: 404 - Address not found`. The
+status text is left out when the answer has none, which is usual from a
+Spring Boot dependency, and the reason is the problem body's `detail`, else
+its `message`, else its `title`, left out with its dash when the body gives
+none or gives only the status text again. It
 carries `dependency`, `operation`, `status`, `statusText` and the problem
 `body`. The operation is a fixed name
 the client passes, never taken from the URL:

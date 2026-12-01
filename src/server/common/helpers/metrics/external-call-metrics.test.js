@@ -231,6 +231,24 @@ describe('the status a dependency answers with', () => {
     }
   )
 
+  test('a refusal with no status text is logged with the reason its problem body gives', async () => {
+    const refusal = new RefusedCallError(
+      LIST_ADDRESSES,
+      new Response(null, { status: 503 }),
+      { title: 'Service Unavailable', detail: 'Database unreachable' }
+    )
+
+    await expect(
+      measureExternalCall(LIST_ADDRESSES, async () => {
+        throw refusal
+      })
+    ).rejects.toBe(refusal)
+
+    expect(ecsLog.onlyExternalCallLine().error.message).toBe(
+      'address-book refused to list addresses: 503 - Database unreachable'
+    )
+  })
+
   describe('through Wreck', () => {
     let dependency
 
