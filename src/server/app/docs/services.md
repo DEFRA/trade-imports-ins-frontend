@@ -179,9 +179,11 @@ HTTP dependency is called. It records the call as one external call
 ([architecture.md](architecture.md#metrics-and-dependency-call-logs)) and
 returns only an ok response. A response that is
 not ok is thrown as a
-[`RefusedCallError`](../services/http/dependency-error.js), whose message is
-`<dependency> refused to <action>: <status> <status text>` and which carries
-`status`, `statusText` and the problem `body`. The operation is a fixed name
+[`RefusedCallError`](../services/http/dependency-error.js). Its message is
+`<dependency> refused to <operation, hyphens as spaces>: <status> <status text>`,
+such as `address-book refused to get address: 503 Service Unavailable`. It
+carries `dependency`, `operation`, `status`, `statusText` and the problem
+`body`. The operation is a fixed name
 the client passes, never taken from the URL:
 
 | Dependency       | Client                                                                                                        | Operations                                                                                                                                                                                      |
