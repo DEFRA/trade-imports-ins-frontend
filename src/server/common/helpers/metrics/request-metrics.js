@@ -1,5 +1,5 @@
-import { config } from '../../../../config/config.js'
 import { MILLISECONDS, publishMetricsInBackground } from './publish-metrics.js'
+import { isPageRequest } from '../page-request.js'
 
 const isPathParameter = (segment) => segment.startsWith('{')
 
@@ -71,13 +71,8 @@ export const requestMetrics = {
   plugin: {
     name: 'request-metrics',
     register(server) {
-      const notPageRequestPaths = new Set([
-        '/health',
-        '/favicon.ico',
-        `${config.get('assetPath')}/{param*}`
-      ])
       server.events.on('response', (request) => {
-        if (!notPageRequestPaths.has(request.route.path)) {
+        if (isPageRequest(request)) {
           recordRequestTimeInBackground(request)
         }
       })
