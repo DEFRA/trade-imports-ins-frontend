@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 
 import { openBrowserSession } from './browser-session.test-support.js'
+import { claimsOf } from './idm-claims.test-support.js'
 import { textOf } from './html-page.test-support.js'
 
 const authorizeUrl = (
@@ -136,4 +137,18 @@ export const signInForTokens = async (idm, user) => {
     tokenResponse,
     tokens: await tokenResponse.json()
   }
+}
+
+/**
+ * Sets a test user up, signs them in and reads the claims of the id token
+ * they are issued.
+ *
+ * @param {object} idm - from `idmUnderTest()`
+ * @param {{ setUp: Function, credentials: object }} user - one of the IDM's test users
+ * @returns {Promise<object>} the id token's claims
+ */
+export const signInForIdTokenClaims = async (idm, user) => {
+  await user.setUp()
+  const { tokens } = await signInForTokens(idm, user)
+  return claimsOf(tokens.id_token)
 }

@@ -134,3 +134,112 @@ export const stubCitizen = {
     }
   ]
 }
+
+const otherServiceId = 'b6f7b9be-4b3e-4b1a-9c3a-222222222222'
+
+const employeeWithSeveralRolesAccount = {
+  sub: 'c0a1b2c3-0003-4000-8000-000000000003',
+  email: 'ins-contract.employee-several-roles@example.test',
+  firstName: 'Sam',
+  lastName: 'Employee',
+  contactId: 'c0a1b2c3-0003-4000-8000-0000000000c3',
+  loa: 1,
+  aal: 1,
+  amr: 'scp',
+  relationships: [
+    {
+      relationshipId: 'c0a1b2c3-0003-4000-8000-0000000000a3',
+      organisationId: 'c0a1b2c3-0003-4000-8000-0000000000b3',
+      organisationName: 'INS Contract Test Ltd',
+      organisationLoa: 1,
+      relationship: 'Employee',
+      relationshipLoa: 1,
+      roles: [
+        { serviceId: stubServiceId, roleName: 'Notifier', status: 3 },
+        { serviceId: stubServiceId, roleName: 'Reader', status: 3 },
+        { serviceId: otherServiceId, roleName: 'Finance Officer', status: 3 }
+      ],
+      enrolmentRequestCount: 0
+    }
+  ]
+}
+
+const citizenWithSeveralRolesAccount = {
+  sub: 'c0a1b2c3-0004-4000-8000-000000000004',
+  email: 'ins-contract.citizen-several-roles@example.test',
+  firstName: 'Sol',
+  lastName: 'Citizen',
+  contactId: 'c0a1b2c3-0004-4000-8000-0000000000c4',
+  loa: 1,
+  aal: 1,
+  amr: 'scp',
+  relationships: [
+    {
+      relationshipId: 'c0a1b2c3-0004-4000-8000-0000000000a4',
+      relationship: 'Citizen',
+      relationshipLoa: 0,
+      roles: [
+        { serviceId: stubServiceId, roleName: 'Notifier', status: 3 },
+        { serviceId: stubServiceId, roleName: 'Reader', status: 3 },
+        { serviceId: otherServiceId, roleName: 'Finance Officer', status: 3 }
+      ],
+      enrolmentRequestCount: 0
+    }
+  ]
+}
+
+/**
+ * A stub user who is an employee of an organisation and holds the
+ * `Notifier` and `Reader` roles for the service, and `Finance Officer` for
+ * another service, with the claims and roles their tokens carry. `setUp`
+ * writes the account through the stub's Admin API.
+ */
+export const stubEmployeeWithSeveralRoles = {
+  setUp: () => putStubAccount(employeeWithSeveralRolesAccount),
+  credentials: { username: 'ins-contract.employee-several-roles@example.test' },
+  claims: {
+    sub: 'c0a1b2c3-0003-4000-8000-000000000003',
+    currentRelationshipId: 'c0a1b2c3-0003-4000-8000-0000000000a3',
+    enrolmentCount: 2
+  },
+  roles: [
+    {
+      relationshipId: 'c0a1b2c3-0003-4000-8000-0000000000a3',
+      roleName: 'Notifier',
+      status: '3'
+    },
+    {
+      relationshipId: 'c0a1b2c3-0003-4000-8000-0000000000a3',
+      roleName: 'Reader',
+      status: '3'
+    }
+  ]
+}
+
+/**
+ * A stub user who is a citizen, with no organisation, and holds the
+ * `Notifier` and `Reader` roles for the service, and `Finance Officer` for
+ * another service, with the claims and roles their tokens carry. `setUp`
+ * writes the account through the stub's Admin API.
+ */
+export const stubCitizenWithSeveralRoles = {
+  setUp: () => putStubAccount(citizenWithSeveralRolesAccount),
+  credentials: { username: 'ins-contract.citizen-several-roles@example.test' },
+  claims: {
+    sub: 'c0a1b2c3-0004-4000-8000-000000000004',
+    currentRelationshipId: 'c0a1b2c3-0004-4000-8000-0000000000a4',
+    enrolmentCount: 2
+  },
+  roles: [
+    {
+      relationshipId: 'c0a1b2c3-0004-4000-8000-0000000000a4',
+      roleName: 'Notifier',
+      status: '3'
+    },
+    {
+      relationshipId: 'c0a1b2c3-0004-4000-8000-0000000000a4',
+      roleName: 'Reader',
+      status: '3'
+    }
+  ]
+}

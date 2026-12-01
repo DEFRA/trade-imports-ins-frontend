@@ -1,7 +1,9 @@
 import { logInThroughGovernmentGateway } from './government-gateway-login.test-support.js'
 import {
   stubCitizen,
+  stubCitizenWithSeveralRoles,
   stubEmployee,
+  stubEmployeeWithSeveralRoles,
   stubServiceId
 } from './stub-accounts.test-support.js'
 import { logInToStub } from './stub-login.test-support.js'
@@ -16,7 +18,12 @@ const stubIdm = () => ({
   serviceId: stubServiceId,
   redirectUrl: 'http://localhost:3002/auth/callback',
   logIn: logInToStub,
-  users: { employee: stubEmployee, citizen: stubCitizen }
+  users: {
+    employee: stubEmployee,
+    citizen: stubCitizen,
+    employeeWithSeveralRoles: stubEmployeeWithSeveralRoles,
+    citizenWithSeveralRoles: stubCitizenWithSeveralRoles
+  }
 })
 
 const cdpdevUser = (envPrefix, { relationship }) => ({
@@ -65,4 +72,24 @@ export const idmUnderTest = () => {
     )
   }
   return idm()
+}
+
+/**
+ * Declares a group of tests that needs one kind of test user. The group runs
+ * when the IDM under test has a user of that kind, and is skipped when it
+ * does not, so tests written for a stub user run against another IDM once
+ * that IDM has a user of the same kind.
+ *
+ * @param {object} idm - from `idmUnderTest()`
+ * @param {string} kind - the kind of user, a key of `idm.users`
+ * @param {string} title - who the user is, such as "an employee"
+ * @param {(user: object) => void} tests - declares the group's tests for the user
+ */
+export const describeForUser = (idm, kind, title, tests) => {
+  const user = idm.users[kind]
+  const skippedNote = user ? '' : ` (skipped: ${idm.name} has no ${kind} user)`
+  describe.runIf(user)(
+    `IDM sign-in against ${idm.name} for ${title}${skippedNote}`,
+    () => tests(user)
+  )
 }

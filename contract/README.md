@@ -22,9 +22,41 @@ from the repository root.
   token names the user and the service.
 - `idm/user-relationships.contract.test.js`: for an employee of an organisation and a
   citizen, the id token's relationships, roles and identity claims.
+- `idm/user-roles.contract.test.js`: for an employee and a citizen who each
+  hold several roles, including one for another service, the id token
+  returns exactly their roles for this service and counts them.
 
 Each IDM's test users, and the claims their tokens should carry, are in
-`idm/idm-under-test.test-support.js`.
+`idm/idm-under-test.test-support.js`. The stub's users are in
+`idm/stub-accounts.test-support.js`.
+
+## Tests that only run against the stub
+
+Each group of tests asks for a kind of user, such as `employee` or
+`citizenWithSeveralRoles`. A group runs against an IDM that has a user of
+that kind, and is skipped against one that does not, with its title saying
+so:
+
+```text
+IDM sign-in against cdpdev for a citizen with several roles (skipped: cdpdev has no citizenWithSeveralRoles user)
+```
+
+| Kind of user               | Stub | cdpdev  |
+| -------------------------- | ---- | ------- |
+| `employee`                 | yes  | yes     |
+| `citizen`                  | yes  | yes     |
+| `employeeWithSeveralRoles` | yes  | not yet |
+| `citizenWithSeveralRoles`  | yes  | not yet |
+
+To run a group against cdpdev, give cdpdev a user of its kind:
+
+1. Set up a Government Gateway test account in cdpdev with the relationship
+   and roles the stub's user has.
+2. Add the user to `users` in `cdpdevIdm` in
+   `idm/idm-under-test.test-support.js`, with the claims, relationships and
+   roles its tokens should carry.
+3. Add its user ID and password variables to `cdpdevSettings` in
+   `run-contract-tests.js`, and to the table below.
 
 ## Run against the stub
 

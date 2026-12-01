@@ -1,25 +1,14 @@
-import {
-  claimsOf,
-  relationshipsOf,
-  rolesOf
-} from './idm-claims.test-support.js'
-import { signInForTokens } from './idm-sign-in.test-support.js'
-import { idmUnderTest } from './idm-under-test.test-support.js'
+import { relationshipsOf, rolesOf } from './idm-claims.test-support.js'
+import { signInForIdTokenClaims } from './idm-sign-in.test-support.js'
+import { describeForUser, idmUnderTest } from './idm-under-test.test-support.js'
 
 const idm = idmUnderTest()
-const { employee, citizen } = idm.users
 
-const idTokenClaimsFor = async (user) => {
-  await user.setUp()
-  const { tokens } = await signInForTokens(idm, user)
-  return claimsOf(tokens.id_token)
-}
-
-describe(`IDM sign-in against ${idm.name} for an employee`, () => {
+describeForUser(idm, 'employee', 'an employee', (employee) => {
   let claims
 
   beforeAll(async () => {
-    claims = await idTokenClaimsFor(employee)
+    claims = await signInForIdTokenClaims(idm, employee)
   })
 
   test('returns one Employee relationship that names their organisation', () => {
@@ -49,11 +38,11 @@ describe(`IDM sign-in against ${idm.name} for an employee`, () => {
   })
 })
 
-describe(`IDM sign-in against ${idm.name} for a citizen`, () => {
+describeForUser(idm, 'citizen', 'a citizen', (citizen) => {
   let claims
 
   beforeAll(async () => {
-    claims = await idTokenClaimsFor(citizen)
+    claims = await signInForIdTokenClaims(idm, citizen)
   })
 
   test('returns one Citizen relationship with no organisation', () => {
