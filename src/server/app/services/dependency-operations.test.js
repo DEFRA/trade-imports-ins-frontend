@@ -1,4 +1,5 @@
 import { recordEmfDocuments } from '../../common/test-helpers/emf-documents.js'
+import { recordModuleLoggerWarn } from '../../common/test-helpers/module-logger-lines.js'
 import {
   addressBookApi,
   insBackendApi,
@@ -113,4 +114,34 @@ describe('each address-book, ins-backend and reference-data call is recorded und
       ])
     }
   )
+})
+
+describe('a refusal whose body is not JSON', () => {
+  refuseOutboundHttp()
+  const warnLines = recordModuleLoggerWarn()
+
+  test('is refused with an empty body and logs one warn line naming the call and its status', async () => {
+    referenceDataApi()
+      .get(() => true)
+      .reply(502, '<html>Bad gateway</html>', { 'Content-Type': 'text/html' })
+
+    await expect(fetchCountries()).rejects.toMatchObject({
+      name: 'RefusedCallError',
+      status: 502,
+      body: {}
+    })
+
+    const message =
+      'Refusal body from reference-data/get-countries with status 502 was not JSON'
+    expect(warnLines.entriesWith(message)).toEqual([
+      {
+        fields: {
+          err: expect.any(SyntaxError),
+          event: { action: 'reference-data/get-countries' },
+          http: { response: { status_code: 502 } }
+        },
+        message
+      }
+    ])
+  })
 })
