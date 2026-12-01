@@ -1,7 +1,7 @@
 import { logInThroughGovernmentGateway } from './government-gateway-login.test-support.js'
 import {
   stubCitizen,
-  stubOrganisationUser,
+  stubEmployee,
   stubServiceId
 } from './stub-accounts.test-support.js'
 import { logInToStub } from './stub-login.test-support.js'
@@ -16,7 +16,7 @@ const stubIdm = () => ({
   serviceId: stubServiceId,
   redirectUrl: 'http://localhost:3002/auth/callback',
   logIn: logInToStub,
-  users: { organisationUser: stubOrganisationUser, citizen: stubCitizen }
+  users: { employee: stubEmployee, citizen: stubCitizen }
 })
 
 const cdpdevUser = (envPrefix, { relationship }) => ({
@@ -42,7 +42,7 @@ const cdpdevIdm = () => ({
     'https://trade-imports-ins-frontend.dev.cdp-int.defra.cloud/auth/callback',
   logIn: logInThroughGovernmentGateway,
   users: {
-    organisationUser: cdpdevUser('IDM_ORGANISATION', {
+    employee: cdpdevUser('IDM_EMPLOYEE', {
       relationship: 'Employee'
     }),
     citizen: cdpdevUser('IDM_CITIZEN', { relationship: 'Citizen' })

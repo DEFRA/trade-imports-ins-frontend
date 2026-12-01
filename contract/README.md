@@ -20,7 +20,7 @@ from the repository root.
 - `idm/sign-in.contract.test.js`: signing in redirects to the callback with
   a code and the state sent, and the code exchanges for tokens whose id
   token names the user and the service.
-- `idm/user-relationships.contract.test.js`: for an organisation user and a
+- `idm/user-relationships.contract.test.js`: for an employee of an organisation and a
   citizen, the id token's relationships, roles and identity claims.
 
 Each IDM's test users, and the claims their tokens should carry, are in
@@ -112,19 +112,19 @@ From the stub's folder:
   without it.
 - Have these seven values to hand:
 
-  | Value                                           | Environment variable                           | Where it comes from                                |
-  | ----------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
-  | IDM client ID                                   | `IDM_CLIENT_ID`                                | this service's CDP secrets for the dev environment |
-  | IDM client secret                               | `IDM_CLIENT_SECRET`                            | this service's CDP secrets for the dev environment |
-  | IDM service ID                                  | `IDM_SERVICE_ID`                               | this service's CDP secrets for the dev environment |
-  | Organisation user's Government Gateway user ID  | `IDM_ORGANISATION_GOVERNMENT_GATEWAY_USER_ID`  | the team's cdpdev test accounts                    |
-  | Organisation user's Government Gateway password | `IDM_ORGANISATION_GOVERNMENT_GATEWAY_PASSWORD` | the team's cdpdev test accounts                    |
-  | Citizen's Government Gateway user ID            | `IDM_CITIZEN_GOVERNMENT_GATEWAY_USER_ID`       | the team's cdpdev test accounts                    |
-  | Citizen's Government Gateway password           | `IDM_CITIZEN_GOVERNMENT_GATEWAY_PASSWORD`      | the team's cdpdev test accounts                    |
+  | Value                                  | Environment variable                       | Where it comes from                                |
+  | -------------------------------------- | ------------------------------------------ | -------------------------------------------------- |
+  | IDM client ID                          | `IDM_CLIENT_ID`                            | this service's CDP secrets for the dev environment |
+  | IDM client secret                      | `IDM_CLIENT_SECRET`                        | this service's CDP secrets for the dev environment |
+  | IDM service ID                         | `IDM_SERVICE_ID`                           | this service's CDP secrets for the dev environment |
+  | Employee's Government Gateway user ID  | `IDM_EMPLOYEE_GOVERNMENT_GATEWAY_USER_ID`  | the team's cdpdev test accounts                    |
+  | Employee's Government Gateway password | `IDM_EMPLOYEE_GOVERNMENT_GATEWAY_PASSWORD` | the team's cdpdev test accounts                    |
+  | Citizen's Government Gateway user ID   | `IDM_CITIZEN_GOVERNMENT_GATEWAY_USER_ID`   | the team's cdpdev test accounts                    |
+  | Citizen's Government Gateway password  | `IDM_CITIZEN_GOVERNMENT_GATEWAY_PASSWORD`  | the team's cdpdev test accounts                    |
 
   Both accounts must sign in through Government Gateway with no second
-  factor, and hold the `Notifier` role for this service. The organisation
-  user must act for an organisation; the citizen must not.
+  factor, and hold the `Notifier` role for this service. The employee
+  must have an `Employee` relationship with an organisation; the citizen must have a `Citizen` relationship.
 
 Never write these values to a file in this repository.
 

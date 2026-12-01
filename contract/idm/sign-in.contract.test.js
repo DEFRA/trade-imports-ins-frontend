@@ -7,7 +7,7 @@ import {
 import { idmUnderTest } from './idm-under-test.test-support.js'
 
 const idm = idmUnderTest()
-const user = idm.users.organisationUser
+const user = idm.users.employee
 
 describe(`IDM sign-in against ${idm.name}`, () => {
   beforeAll(() => user.setUp())

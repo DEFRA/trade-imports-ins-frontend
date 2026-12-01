@@ -7,7 +7,7 @@ import { signInForTokens } from './idm-sign-in.test-support.js'
 import { idmUnderTest } from './idm-under-test.test-support.js'
 
 const idm = idmUnderTest()
-const { organisationUser, citizen } = idm.users
+const { employee, citizen } = idm.users
 
 const idTokenClaimsFor = async (user) => {
   await user.setUp()
@@ -15,24 +15,24 @@ const idTokenClaimsFor = async (user) => {
   return claimsOf(tokens.id_token)
 }
 
-describe(`IDM sign-in against ${idm.name} for an organisation user`, () => {
+describe(`IDM sign-in against ${idm.name} for an employee`, () => {
   let claims
 
   beforeAll(async () => {
-    claims = await idTokenClaimsFor(organisationUser)
+    claims = await idTokenClaimsFor(employee)
   })
 
-  test('returns one Employee or Agent relationship that names their organisation', () => {
+  test('returns one Employee relationship that names their organisation', () => {
     const relationships = relationshipsOf(claims)
 
     expect(relationships).toEqual([
       expect.objectContaining({
-        relationship: expect.stringMatching(/^(Employee|Agent)$/),
+        relationship: 'Employee',
         organisationId: expect.stringMatching(/.+/),
         organisationName: expect.stringMatching(/.+/)
       })
     ])
-    expect(relationships).toMatchObject(organisationUser.relationships)
+    expect(relationships).toMatchObject(employee.relationships)
   })
 
   test('returns their Notifier role for the service on their current relationship', () => {
@@ -41,11 +41,11 @@ describe(`IDM sign-in against ${idm.name} for an organisation user`, () => {
     expect(roles.map((role) => role.relationshipId)).toEqual(
       roles.map(() => claims.currentRelationshipId)
     )
-    expect(roles).toMatchObject(organisationUser.roles)
+    expect(roles).toMatchObject(employee.roles)
   })
 
-  test('names the organisation user, their current relationship and their enrolment counts', () => {
-    expect(claims).toMatchObject(organisationUser.claims)
+  test('names the employee, their current relationship and their enrolment counts', () => {
+    expect(claims).toMatchObject(employee.claims)
   })
 })
 

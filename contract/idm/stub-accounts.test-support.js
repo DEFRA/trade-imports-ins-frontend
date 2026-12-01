@@ -19,11 +19,11 @@ const putStubAccount = async (account) => {
   }
 }
 
-const organisationUserAccount = {
+const employeeAccount = {
   sub: 'c0a1b2c3-0001-4000-8000-000000000001',
-  email: 'ins-contract.organisation@example.test',
-  firstName: 'Olivia',
-  lastName: 'Organisation',
+  email: 'ins-contract.employee@example.test',
+  firstName: 'Eve',
+  lastName: 'Employee',
   contactId: 'c0a1b2c3-0001-4000-8000-0000000000c1',
   loa: 1,
   aal: 1,
@@ -63,17 +63,17 @@ const citizenAccount = {
 }
 
 /**
- * A stub user who acts for an organisation and holds the `Notifier` role
+ * A stub user who is an employee of an organisation and holds the `Notifier` role
  * for the service, with the claims, relationships and roles their tokens
  * carry. `setUp` writes the account through the stub's Admin API.
  */
-export const stubOrganisationUser = {
-  setUp: () => putStubAccount(organisationUserAccount),
-  credentials: { username: 'ins-contract.organisation@example.test' },
+export const stubEmployee = {
+  setUp: () => putStubAccount(employeeAccount),
+  credentials: { username: 'ins-contract.employee@example.test' },
   claims: {
     sub: 'c0a1b2c3-0001-4000-8000-000000000001',
     contactId: 'c0a1b2c3-0001-4000-8000-0000000000c1',
-    email: 'ins-contract.organisation@example.test',
+    email: 'ins-contract.employee@example.test',
     amr: 'scp',
     currentRelationshipId: 'c0a1b2c3-0001-4000-8000-0000000000a1',
     enrolmentCount: 1,
