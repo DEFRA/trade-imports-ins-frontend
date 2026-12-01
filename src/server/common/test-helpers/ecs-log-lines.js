@@ -17,34 +17,6 @@ export const ECS_PLATFORM_FIELDS = {
 }
 
 /**
- * The warn line written when the backend refuses a request: its message names
- * each of `namedIds` as `<name> <id>`, and its error is a `BackendRequestError`
- * whose fields `error` sets. Any other field, such as `event`, is added as given.
- *
- * @param {object} line
- * @param {Record<string, string>} [line.namedIds] the ids the message names
- * @param {object} line.error the error fields, such as `message` and `code`
- * @returns {object} the expected line
- */
-export const backendRefusalLine = ({ namedIds = {}, error, ...fields }) => {
-  const named = Object.entries(namedIds).map(([name, id]) => `${name} ${id}`)
-  return {
-    ...ECS_PLATFORM_FIELDS,
-    'log.level': 'warn',
-    message:
-      named.length === 0
-        ? 'Backend refused request'
-        : `Backend refused request for ${named.join(', ')}`,
-    ...fields,
-    error: {
-      type: 'BackendRequestError',
-      stack_trace: expect.stringMatching(/^BackendRequestError: /),
-      ...error
-    }
-  }
-}
-
-/**
  * Keeps, parsed, every line the module logger and its child loggers write at
  * the configured log level during each test of the enclosing `describe`, in
  * place of the logger's output. Needs `LOG_FORMAT` `ecs`. Puts back the logger's
@@ -53,19 +25,14 @@ export const backendRefusalLine = ({ namedIds = {}, error, ...fields }) => {
  * @returns {{
  *   lines: () => object[],
  *   linesWithMessage: (message: string) => object[],
- *   linesAtLevel: (level: string) => object[],
  *   levelledMessages: () => Array<{ level: string, message: string }>,
- *   linesBesideExternalCalls: () => object[],
- *   externalCallLines: () => object[],
  *   externalCallLine: (action: string) => object | undefined,
  *   onlyExternalCallLine: () => object
  * }} readers of the parsed lines, each in the order written: every line; those
- *   with the given message; those at the given `log.level`; every line as its
- *   `{ level, message }`; every line but the external-call ones; only the
- *   external-call ones; the first external-call line with the given
- *   `event.action`, such as `defra-id/jwks`; and `onlyExternalCallLine`, which
- *   fails the test unless exactly one external-call line was written, and
- *   returns it
+ *   with the given message; every line as its `{ level, message }`; the first
+ *   external-call line with the given `event.action`, such as `defra-id/jwks`;
+ *   and `onlyExternalCallLine`, which fails the test unless exactly one
+ *   external-call line was written, and returns it
  */
 export const recordEcsLogLines = () => {
   const logger = createLogger()
@@ -92,14 +59,8 @@ export const recordEcsLogLines = () => {
   const linesWithMessage = (message) =>
     lines.filter((line) => line.message === message)
 
-  const linesAtLevel = (level) =>
-    lines.filter((line) => line['log.level'] === level)
-
   const levelledMessages = () =>
     lines.map((line) => ({ level: line['log.level'], message: line.message }))
-
-  const linesBesideExternalCalls = () =>
-    lines.filter((line) => !isExternalCallLine(line))
 
   const externalCallLines = () => lines.filter(isExternalCallLine)
 
@@ -115,10 +76,7 @@ export const recordEcsLogLines = () => {
   return {
     lines: () => [...lines],
     linesWithMessage,
-    linesAtLevel,
     levelledMessages,
-    linesBesideExternalCalls,
-    externalCallLines,
     externalCallLine,
     onlyExternalCallLine
   }

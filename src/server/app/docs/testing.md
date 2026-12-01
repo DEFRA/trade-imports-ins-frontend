@@ -174,22 +174,25 @@ the same and also serves the given discovery document before each test.
 `emf-documents.js` exports `recordEmfDocuments()`, called inside a
 `describe`, which captures the EMF documents published during each test
 under the namespace `EMF_TEST_NAMESPACE` and reads them back:
-`documents()`, `documentsWith(name)`, `valuesOf(name)`, `pointsOf(name)`
+`documentsWith(name)`, `valuesOf(name)`, `pointsOf(name)`
 (each metric point's `value`, `unit` and `dimensions`),
 `availabilityOf(dependency)`, `onlyDocument()`, `externalCalls()` (each
 call's `dependency`, `operation` and `failure`), `onlyExternalCall()` and
 `publishMarkerAndAwaitEarlierPublishes()`, which waits for every earlier
 publish to be written. `externalCallsForOperation(operation)` and
 `externalCallsToDependency(dependency)` wait the same way, then return the
-external calls recorded for that operation or that dependency.
+external calls recorded for that operation or that dependency. The file also
+exports `DEPENDENCY_AVAILABLE`, the availability metric's name, and
+`expectedAvailabilityPoint(dependency, value)`, the point expected for it.
 `stub-metrics-flush.js` exports
 `stubMetricsFlush(flush)`, which replaces the cdp-metrics logger for the rest
 of the test with one whose flush runs `flush`, so a test can hold a publish
 unsettled or make it fail. `ecs-log-lines.js` exports `recordEcsLogLines()`,
 which keeps every line the module logger writes during each test as parsed
 ECS JSON: `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
-`linesBesideExternalCalls()`, `externalCallLines()`,
-`externalCallLine(action)` and `onlyExternalCallLine()`. The repo's
+`externalCallLine(action)` and `onlyExternalCallLine()`. It also exports
+`ECS_PLATFORM_FIELDS`, the fields the ECS format writes on every line, to
+spread into an expected line. The repo's
 `vitest.config.js` sets `LOG_FORMAT` to `ecs`, so the lines are the deployed
 format. A test of the fields and message code passes to one logger level uses
 `module-logger-lines.js`; a test of the line as written, such as its ECS

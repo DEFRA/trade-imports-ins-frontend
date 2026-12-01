@@ -52,7 +52,6 @@ const pointOf = (document, metricName) => {
  * afterwards.
  *
  * @returns {{
- *   documents: () => object[],
  *   documentsWith: (metricName: string) => object[],
  *   valuesOf: (metricName: string) => number[],
  *   pointsOf: (metricName: string) => Array<{ value: number, unit: string, dimensions: Record<string, string> }>,
@@ -143,7 +142,6 @@ export const recordEmfDocuments = () => {
     )
 
   return {
-    documents,
     documentsWith,
     valuesOf,
     pointsOf,
