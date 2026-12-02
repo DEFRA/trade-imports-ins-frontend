@@ -45,6 +45,10 @@ Each IDM's test users, and the claims their tokens should carry, are in
 `idm/idm-under-test.test-support.js`. The stub's users are in
 `idm/stub-accounts.test-support.js`.
 
+[`stub-signed-in-example.md`](stub-signed-in-example.md) shows the tokens
+the stub returns for its employee of two organisations, set out the way
+`/auth/idm/signed-in` shows a sign-in.
+
 ## Tests that only run against the stub
 
 Each group of tests asks for a kind of user, such as `employee` or
