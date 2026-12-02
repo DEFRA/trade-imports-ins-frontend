@@ -1,4 +1,4 @@
-import { formsOf, textOf } from './html-page.test-support.js'
+import { addressOf, formsOf, textOf } from './html-page.test-support.js'
 
 /**
  * The stub's login step: it posts a username, with no password.
@@ -18,7 +18,7 @@ export const logInToStub = async (browser, landing, { username }) => {
   )
   if (!loginForm) {
     throw new Error(
-      `Expected the stub's login page at ${page.url}, got ${page.status}: ${textOf(page.html).slice(0, 200)}`
+      `Expected the stub's login page at ${addressOf(page.url)}, got ${page.status}: ${textOf(page.html).slice(0, 200)}`
     )
   }
   return browser.submitForm(page.url, loginForm, { username })

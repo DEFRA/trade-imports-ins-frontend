@@ -54,6 +54,7 @@ export const textOf = (html) =>
   decodeEntities(
     html
       .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
       .replace(/<[^>]+>/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
@@ -72,4 +73,16 @@ export const scriptObjectOf = (html, variableName) => {
     new RegExp(`var ${variableName}\\s*=\\s*(\\{[\\s\\S]*?\\});\\s*\\n`)
   )?.[1]
   return json === undefined ? undefined : JSON.parse(json)
+}
+
+/**
+ * A page's address without its query string, which can hold the client ID
+ * and service ID, for error messages.
+ *
+ * @param {string} url - the page's full address
+ * @returns {string} the address's origin and path
+ */
+export const addressOf = (url) => {
+  const { origin, pathname } = new URL(url)
+  return `${origin}${pathname}`
 }

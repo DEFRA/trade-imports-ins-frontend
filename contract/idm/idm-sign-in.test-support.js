@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 
 import { openBrowserSession } from './browser-session.test-support.js'
 import { claimsOf } from './idm-claims.test-support.js'
-import { textOf } from './html-page.test-support.js'
+import { addressOf, textOf } from './html-page.test-support.js'
 
 const authorizeUrl = (
   idm,
@@ -34,7 +34,7 @@ const callbackUrlOf = (landing) => {
   if (!landing.callbackUrl) {
     const { page } = landing
     throw new Error(
-      `Sign-in ended at ${page.url} (${page.status}) instead of the callback: ${textOf(page.html).slice(0, 300)}`
+      `Sign-in ended at ${addressOf(page.url)} (${page.status}) instead of the callback: ${textOf(page.html).slice(0, 300)}`
     )
   }
   const error = landing.callbackUrl.searchParams.get('error')

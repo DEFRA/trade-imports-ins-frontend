@@ -85,7 +85,7 @@ export const idmUnderTest = () => {
  * @param {object} idm - from `idmUnderTest()`
  * @param {string} kind - the kind of user, a key of `idm.users`
  * @param {string} title - who the user is, such as "an employee"
- * @param {(user: object) => void} tests - declares the group's tests for the user
+ * @param {(user: object|undefined) => void} tests - declares the group's tests for the user. Vitest calls it even when the group is skipped, with `user` undefined, so it reads `user` only inside hooks and tests
  */
 export const describeForUser = (idm, kind, title, tests) => {
   const user = idm.users[kind]

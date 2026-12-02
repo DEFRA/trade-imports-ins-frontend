@@ -1,4 +1,9 @@
-import { formsOf, scriptObjectOf, textOf } from './html-page.test-support.js'
+import {
+  addressOf,
+  formsOf,
+  scriptObjectOf,
+  textOf
+} from './html-page.test-support.js'
 
 const governmentGatewayMethod = 'scp'
 
@@ -9,7 +14,7 @@ const selfAssertedValuesFor = {
 
 const unexpectedPage = (page, reason) =>
   new Error(
-    `${reason} at ${page.url} (${page.status}): ${textOf(page.html).slice(0, 300)}`
+    `${reason} at ${addressOf(page.url)} (${page.status}): ${textOf(page.html).slice(0, 300)}`
   )
 
 const selfAssertedStepOf = (page) => {

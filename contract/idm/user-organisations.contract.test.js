@@ -33,28 +33,27 @@ describeForUser(
     })
 
     describe('signing in for one of their organisations', () => {
-      const { chosenOrganisation } = employee
       let claims
 
       beforeAll(async () => {
         claims = await signInForIdTokenClaims(idm, employee, {
-          relationshipId: chosenOrganisation.relationshipId
+          relationshipId: employee.chosenOrganisation.relationshipId
         })
       })
 
       test('returns only that organisation', () => {
         expect(relationshipsOf(claims)).toMatchObject(
-          chosenOrganisation.relationships
+          employee.chosenOrganisation.relationships
         )
       })
 
       test('returns only their roles in that organisation', () => {
-        expect(rolesOf(claims)).toMatchObject(chosenOrganisation.roles)
+        expect(rolesOf(claims)).toMatchObject(employee.chosenOrganisation.roles)
       })
 
       test('makes that organisation their current relationship', () => {
         expect(claims.currentRelationshipId).toBe(
-          chosenOrganisation.relationshipId
+          employee.chosenOrganisation.relationshipId
         )
       })
     })
