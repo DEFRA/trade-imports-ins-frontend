@@ -5,7 +5,14 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     clearMocks: true,
-    env: { STUB_MODE: 'true', TZ: 'UTC', AWS_EMF_ENVIRONMENT: 'Local' },
+    // AWS_EMF_ENVIRONMENT: write metric documents to stdout, with no agent.
+    // LOG_FORMAT: write log lines as ECS JSON, the deployed format.
+    env: {
+      STUB_MODE: 'true',
+      TZ: 'UTC',
+      AWS_EMF_ENVIRONMENT: 'Local',
+      LOG_FORMAT: 'ecs'
+    },
     exclude: [
       ...configDefaults.exclude,
       'fit/**',

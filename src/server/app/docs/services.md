@@ -61,9 +61,9 @@ The [client](../services/address-book/client.js) sends the organisation as
 the `Trade-Imports-Organisation-Id` header and in the path (the address
 book runs no in-service authentication and trusts that header — it must
 always come from the session), the trace id under the header named by
-`tracing.header`, refuses a missing organisation rather than asking for
-`undefined`, raises a 400 as a validation failure with the problem body,
-and everything else through `throwOnError`. A list sends each of the
+`tracing.header`, and refuses a missing organisation rather than asking for
+`undefined`. A response that is not ok is thrown as described in
+[Shared HTTP helpers](#shared-http-helpers). A list sends each of the
 query's `roles` as a repeated `role` parameter (an address holding any of
 them is kept), and each of its `searchRoles` as a repeated `searchRole`.
 A save sends the address's `roles` and no address type.
@@ -91,12 +91,17 @@ returns it.
 listQuery)`, `createTransporter(organisationId, transporter)` and
 `getTransporter(organisationId, transporterId)`, and
 re-exports `TRANSPORTER_TYPES` and `NORTHERN_IRELAND_COUNTRY_CODE` from
-`transporter-types.js`. The [client](../services/transporters/client.js)
-reads [`services/address-book-request.js`](../services/address-book-request.js)
-for what it shares with the addresses client — the organisation-scoped base
-URL and its missing-organisation refusal, the header set, and the raise that
-turns a 400 into a validation failure — and owns only its own `transporters`
-resource segment and query parameters. The [stub](../services/transporters/stub.js)
+`transporter-types.js`. The [client](../services/transporters/client.js),
+like the addresses client, is built by `addressBookResourceClient` in
+[`services/address-book-request.js`](../services/address-book-request.js),
+which owns the organisation-scoped URL and its missing-organisation refusal,
+the header set, the list query (`page`, `pageSize`, `q` and repeated
+`countryCode`), the list, get, create, update and delete calls and their
+operation names, and throws a response that is not ok as described in
+[Shared HTTP helpers](#shared-http-helpers). The client names only its
+`transporters` resource, its `transporter` record and its filter keys: each
+of the query's `types` is sent as a repeated `type` parameter and each of
+its `searchTypes` as a repeated `searchType`. The [stub](../services/transporters/stub.js)
 keeps a `Map` per organisation, seeded empty, matches a search term against a
 transporter's name, address lines, town, county, postcode and approval
 number, narrows by country code and type, and refuses a create the way the
@@ -139,8 +144,9 @@ every organisation except one whose id ends `-empty`, which has none.
 or with `find=`. A lookup that fails downstream — for example a hop
 answering 503 — or finds nothing comes back as a 200 whose `outcome`
 says so (`FAILED` with a `failureReason`, or `RESULTS` with no results).
-A non-2xx response from the INS backend itself, or a network failure,
-makes the client reject through `throwOnError`, and the spike controller
+A response from the INS backend itself that is not ok is thrown as
+described in [Shared HTTP helpers](#shared-http-helpers), a network
+failure rejects with fetch's error, and on either the spike controller
 renders its network-error state. The stub serves the same three
 SW1A 1AA addresses for every search. The service is used only by the
 temporary dev/local `address-lookup-spike` page.
@@ -173,11 +179,40 @@ that hostname is one of `from` or equal to `to`.
 
 ## Shared HTTP helpers
 
-[`lib/http-client.js`](../lib/http-client.js): `throwOnError(response)`
-(attaches `status`, `statusText`, `body`; the message comes from
-`detail`/`message`/`title`/status text), `parseProblemBody`,
-`errorMessageFromBody`. [`lib/http-status.js`](../lib/http-status.js): the
-three constants controllers use.
+[`services/http/request-dependency.js`](../services/http/request-dependency.js):
+`requestDependency({ dependency, operation }, url, init)` is the one place an
+HTTP dependency is called. It records the call as one external call
+([architecture.md](architecture.md#metrics-and-dependency-call-logs)) and
+returns only an ok response. A response that is
+not ok is thrown as a
+[`RefusedCallError`](../services/http/dependency-error.js). Its message is
+`<dependency> refused to <operation, hyphens as spaces>: <status> <status text> - <reason>`,
+such as `address-book refused to get address: 404 - Address not found`. The
+status text is left out when the answer has none, which is usual from a
+Spring Boot dependency, and the reason is the problem body's `detail`, else
+its `message`, else its `title`, left out with its dash when the body gives
+none or gives only the status text again. It
+carries `dependency`, `operation`, `status`, `statusText` and the problem
+`body`. The operation is a fixed name
+the client passes, never taken from the URL:
+
+| Dependency       | Client                                                                                                               | Operations                                                                                                                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `address-book`   | `address-book/client.js`, `transporters/client.js`, through `addressBookResourceClient` in `address-book-request.js` | `list-addresses`, `get-address`, `create-address`, `update-address`, `delete-address`, `list-transporters`, `get-transporter`, `create-transporter`, `update-transporter`, `delete-transporter` |
+| `ins-backend`    | `ins-backend/client.js`, `address-lookup/client.js`                                                                  | `list-notifications`, `lookup-address`                                                                                                                                                          |
+| `reference-data` | `countries/client.js`                                                                                                | `get-countries`                                                                                                                                                                                 |
+
+A 4xx answer is the dependency answering, so it is recorded as a success; a
+5xx answer, or no answer, is a failure.
+`dependency-operations.test.js` proves each operation.
+[`common/helpers/dependency-headers.js`](../../common/helpers/dependency-headers.js)
+builds every outbound call's headers: `tracingHeaders()` sends the trace id
+under the header named by `tracing.header` (empty when the request has
+none), and `jsonDependencyHeaders()` adds a JSON `Content-Type`.
+`organisationScopedHeaders` adds only the organisation id to them, and the
+sign-in calls take `tracingHeaders()`.
+[`lib/http-status.js`](../lib/http-status.js): the three constants
+controllers use.
 
 ## Testing a service
 

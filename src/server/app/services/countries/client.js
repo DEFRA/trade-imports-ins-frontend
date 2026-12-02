@@ -1,9 +1,8 @@
-import { getTraceId } from '@defra/hapi-tracing'
-
 import { config } from '../../../../config/config.js'
+import { jsonDependencyHeaders } from '../../../common/helpers/dependency-headers.js'
+import { requestDependency } from '../http/request-dependency.js'
 
 const referenceDataUrl = config.get('tradeImportsReferenceDataApi.baseUrl')
-const tracingHeader = config.get('tracing.header')
 
 export const fetchCountries = async (blocks) => {
   const url = new URL(`${referenceDataUrl}/countries`)
@@ -14,20 +13,10 @@ export const fetchCountries = async (blocks) => {
     }
   }
 
-  const response = await fetch(url.toString(), {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      [tracingHeader]: getTraceId() ?? ''
-    }
-  })
-
-  if (!response.ok) {
-    throw Object.assign(new Error('Failed to get countries'), {
-      status: response.status,
-      statusText: response.statusText
-    })
-  }
-
+  const response = await requestDependency(
+    { dependency: 'reference-data', operation: 'get-countries' },
+    url.toString(),
+    { method: 'GET', headers: jsonDependencyHeaders() }
+  )
   return response.json()
 }
