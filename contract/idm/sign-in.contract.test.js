@@ -4,7 +4,10 @@ import {
   signIn,
   signInForTokens
 } from './idm-sign-in.test-support.js'
-import { idmUnderTest } from './idm-under-test.test-support.js'
+import {
+  idmUnderTest,
+  testUnlessKnownDifference
+} from './idm-under-test.test-support.js'
 
 const idm = idmUnderTest()
 const user = idm.users.employee
@@ -45,4 +48,20 @@ describe(`IDM sign-in against ${idm.name}`, () => {
       ...user.claims
     })
   })
+
+  testUnlessKnownDifference(
+    idm,
+    'access token is not a JWT',
+    'issues an access token that is a JWT for the client, the service and the signed-in user',
+    async () => {
+      const { tokens } = await signInForTokens(idm, user)
+
+      expect(tokens.access_token.split('.')).toHaveLength(3)
+      expect(claimsOf(tokens.access_token)).toMatchObject({
+        aud: idm.clientId,
+        serviceId: idm.serviceId,
+        sub: claimsOf(tokens.id_token).sub
+      })
+    }
+  )
 })

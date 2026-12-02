@@ -78,6 +78,26 @@ To run a group against cdpdev, give cdpdev a user of its kind:
 3. Add its user ID and password variables to `cdpdevSettings` in
    `run-contract-tests.js`, and to the table below.
 
+## Known differences
+
+Where the stub is known to behave differently from IDM, the stub lists the
+difference in `knownDifferences` in `idm/idm-under-test.test-support.js`,
+with the question to the IDM team that covers it. A test of that behaviour
+is then expected to fail against the stub, and its title says so:
+
+```text
+issues an access token that is a JWT for the client, the service and the signed-in user (known difference: access token is not a JWT, IDM questions Q5)
+```
+
+Vitest reports it as an expected fail, so the run stays green. If the stub
+changes to match IDM, the test passes, Vitest fails the run, and the
+difference can come out of `knownDifferences`. Against IDM in cdpdev the
+test is an ordinary test.
+
+| Known difference          | Question                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------- |
+| access token is not a JWT | Q5 in the workspace's `workareas/shared/EUDPA-855-idm-contract-tests/questions.md` |
+
 ## Run against the stub
 
 ### Start the stub

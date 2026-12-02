@@ -19,6 +19,9 @@ const stubIdm = () => ({
   serviceId: stubServiceId,
   redirectUrl: 'http://localhost:3002/auth/callback',
   logIn: logInToStub,
+  knownDifferences: {
+    'access token is not a JWT': 'IDM questions Q5'
+  },
   users: {
     employee: stubEmployee,
     citizen: stubCitizen,
@@ -94,4 +97,24 @@ export const describeForUser = (idm, kind, title, tests) => {
     `IDM sign-in against ${idm.name} for ${title}${skippedNote}`,
     () => tests(user)
   )
+}
+
+/**
+ * Declares a test of behaviour that an IDM may differ on. Against an IDM
+ * that lists the difference in `knownDifferences`, the test is expected to
+ * fail, and fails the run if it passes, so a fix to that IDM shows up.
+ * Against any other IDM it is an ordinary test.
+ *
+ * @param {object} idm - from `idmUnderTest()`
+ * @param {string} difference - the behaviour the IDM may differ on, a key of `idm.knownDifferences`
+ * @param {string} title - what the test proves
+ * @param {() => Promise<void>} body - the test
+ */
+export const testUnlessKnownDifference = (idm, difference, title, body) => {
+  const reference = idm.knownDifferences?.[difference]
+  if (reference) {
+    test.fails(`${title} (known difference: ${difference}, ${reference})`, body)
+    return
+  }
+  test(title, body)
 }
