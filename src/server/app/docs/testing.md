@@ -412,6 +412,14 @@ pull request. It runs only the `ins` domain's specs. `check-pull-request.yml`'s
 two jobs — `pr-validator` and `FIT Tests` — remain the source for unit,
 format, lint, coverage and the FIT suite.
 
+## IDM contract tests
+
+`npm run test:contract` signs a user in to IDM over plain HTTP and checks
+what IDM sends back. It runs against the IDM stub on your machine, or
+against IDM in cdpdev with `IDM_UNDER_TEST=cdpdev`. `npm test` does not run
+it. [`contract/README.md`](../../../../contract/README.md) explains how to
+run it in both modes.
+
 ## Architecture and formatting
 
 `npm run lint` runs JavaScript, stylesheet and Dependency Cruiser

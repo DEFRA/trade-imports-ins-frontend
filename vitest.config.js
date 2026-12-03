@@ -13,7 +13,12 @@ export default defineConfig({
       AWS_EMF_ENVIRONMENT: 'Local',
       LOG_FORMAT: 'ecs'
     },
-    exclude: [...configDefaults.exclude, 'fit/**', '**/*.fit.spec.js'],
+    exclude: [
+      ...configDefaults.exclude,
+      'fit/**',
+      '**/*.fit.spec.js',
+      'contract/**'
+    ],
     coverage: {
       provider: 'v8',
       reportsDirectory: './coverage',

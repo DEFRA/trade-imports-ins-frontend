@@ -105,7 +105,9 @@ describe('request metrics', () => {
     await server.start()
     const serverResponded = server.events.once('response')
 
-    const clientRequest = get(`${server.info.uri}/address-book/a-1/slow`)
+    const clientRequest = get(
+      `http://localhost:${server.info.port}/address-book/a-1/slow`
+    )
     const clientHangUp = once(clientRequest, 'error')
     await handlerReached
     clientRequest.destroy()
