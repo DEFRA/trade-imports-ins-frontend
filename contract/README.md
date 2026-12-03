@@ -257,7 +257,9 @@ that change.
 
 They check the assumptions `trade-imports-ins-frontend` makes about IDM,
 so they sit with it, as contract tests usually sit with the consumer.
-Running them on pull requests finds a wrong assumption before a deployment
+Running them on pull requests that change the tests or the stub pin checks
+that change before it merges. A daily run against IDM in cdpdev, still to
+come, will find IDM changes and wrong assumptions before a deployment
 does. They need only the stub, not the workspace stack, and no CDP test
 suite. Pact-style tests would need the IDM team to run them, and we do not
 control IDM.
