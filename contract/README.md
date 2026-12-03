@@ -246,6 +246,14 @@ and against IDM in cpdev, in two jobs.
 `IDM contract tests` reports on every pull request, so it can be a
 required check.
 
+Other pull requests skip both jobs on purpose. The suite runs none of this
+service's code: its result depends only on the tests, the stub pin and IDM.
+A pull request that changes anything else cannot change that result, so a
+run there would only repeat the last one, or fail for a reason outside the
+pull request, such as IDM in cpdev being down or a test account lapsing.
+It would also spend the shared test accounts' Government Gateway sign-ins.
+The daily run is what finds changes in IDM.
+
 The stub job checks the stub out at `IDM_STUB_COMMIT`, starts it with the
 `.env` and override above, and runs `npm run test:contract`. It needs no
 secrets. The stub has no releases yet, so the pin is a commit; bump it in a
