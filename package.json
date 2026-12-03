@@ -42,6 +42,7 @@
     "lighthouse": "run-s lighthouse:targets lighthouse:run",
     "lighthouse:targets": "node scripts/lighthouse/seed-audit-targets.js",
     "lighthouse:run": "node scripts/lighthouse/run-audit.js",
+    "test:contract": "node contract/run-contract-tests.js",
     "test:watch": "vitest",
     "security-audit": "audit-ci --config audit-ci.jsonc",
     "server:watch": "nodemon --inspect=0.0.0.0 --ext js,json --legacy-watch --watch ./src/server --watch ./src/config --env-file-if-exists=.env ./src",
