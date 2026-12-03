@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import readline from 'node:readline/promises'
 import { Writable } from 'node:stream'
 
-const cdpdevSettings = [
+const cpdevSettings = [
   { env: 'IDM_CLIENT_ID', label: 'IDM client ID' },
   { env: 'IDM_CLIENT_SECRET', label: 'IDM client secret' },
   { env: 'IDM_SERVICE_ID', label: 'IDM service ID' },
@@ -50,14 +50,14 @@ const askHidden = async (labels) => {
   return answers
 }
 
-const askForMissingCdpdevSettings = async () => {
-  const missing = cdpdevSettings.filter(({ env }) => !process.env[env])
+const askForMissingCpdevSettings = async () => {
+  const missing = cpdevSettings.filter(({ env }) => !process.env[env])
   if (missing.length === 0) {
     return {}
   }
   if (!process.stdin.isTTY) {
     throw new Error(
-      `IDM_UNDER_TEST=cdpdev needs ${missing.map(({ env }) => env).join(', ')}`
+      `IDM_UNDER_TEST=cpdev needs ${missing.map(({ env }) => env).join(', ')}`
     )
   }
   const answers = await askHidden(missing.map(({ label }) => label))
@@ -67,8 +67,8 @@ const askForMissingCdpdevSettings = async () => {
 }
 
 const askedSettings =
-  process.env.IDM_UNDER_TEST === 'cdpdev'
-    ? await askForMissingCdpdevSettings()
+  process.env.IDM_UNDER_TEST === 'cpdev'
+    ? await askForMissingCpdevSettings()
     : {}
 
 const vitest = spawn(

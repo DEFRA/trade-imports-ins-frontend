@@ -7,13 +7,14 @@ trust our sign-in and know what a stub of IDM must copy.
 
 The suite runs against one of two IDMs:
 
-| `IDM_UNDER_TEST`     | IDM                                                                                                               | Needs                                                                |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `stub` (the default) | the [IDM stub](https://github.com/DEFRA/customer-identity-performance-stub/tree/develop), running on your machine | Docker                                                               |
-| `cdpdev`             | IDM in cdpdev, signing in through Government Gateway                                                              | the VPN, IDM client secrets and two Government Gateway test accounts |
+| `IDM_UNDER_TEST`     | IDM                                                                                                               | Needs                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `stub` (the default) | the [IDM stub](https://github.com/DEFRA/customer-identity-performance-stub/tree/develop), running on your machine | Docker                                                      |
+| `cpdev`              | IDM in cpdev, signing in through Government Gateway                                                               | IDM client secrets and two Government Gateway test accounts |
 
 `npm test` does not run these tests. Run them with `npm run test:contract`
-from the repository root.
+from the repository root. GitHub Actions runs them too: see
+[In GitHub Actions](#in-github-actions).
 
 ## What the tests check
 
@@ -57,10 +58,10 @@ that kind, and is skipped against one that does not, with its title saying
 so:
 
 ```text
-IDM sign-in against cdpdev for a citizen with several roles (skipped: cdpdev has no citizenWithSeveralRoles user)
+IDM sign-in against cpdev for a citizen with several roles (skipped: cpdev has no citizenWithSeveralRoles user)
 ```
 
-| Kind of user                 | Stub | cdpdev  |
+| Kind of user                 | Stub | cpdev   |
 | ---------------------------- | ---- | ------- |
 | `employee`                   | yes  | yes     |
 | `citizen`                    | yes  | yes     |
@@ -68,14 +69,14 @@ IDM sign-in against cdpdev for a citizen with several roles (skipped: cdpdev has
 | `citizenWithSeveralRoles`    | yes  | not yet |
 | `employeeOfTwoOrganisations` | yes  | not yet |
 
-To run a group against cdpdev, give cdpdev a user of its kind:
+To run a group against cpdev, give cpdev a user of its kind:
 
-1. Set up a Government Gateway test account in cdpdev with the relationship
+1. Set up a Government Gateway test account in cpdev with the relationship
    and roles the stub's user has.
-2. Add the user to `users` in `cdpdevIdm` in
+2. Add the user to `users` in `cpdevIdm` in
    `idm/idm-under-test.test-support.js`, with the claims, relationships and
    roles its tokens should carry.
-3. Add its user ID and password variables to `cdpdevSettings` in
+3. Add its user ID and password variables to `cpdevSettings` in
    `run-contract-tests.js`, and to the table below.
 
 ## Known differences
@@ -91,7 +92,7 @@ issues an access token that is a JWT for the client, the service and the signed-
 
 Vitest reports it as an expected fail, so the run stays green. If the stub
 changes to match IDM, the test passes, Vitest fails the run, and the
-difference can come out of `knownDifferences`. Against IDM in cdpdev the
+difference can come out of `knownDifferences`. Against IDM in cpdev the
 test is an ordinary test.
 
 | Known difference          | Question                                                                           |
@@ -105,11 +106,14 @@ test is an ordinary test.
 You need Docker. The stub listens on port 3200, so it does not clash with
 the workspace stack.
 
-1. Clone the stub's `develop` branch into a folder of your choice:
+1. Clone the stub into a folder of your choice, and check out the commit
+   the suite is pinned to. The pin is `IDM_STUB_COMMIT` in
+   `.github/workflows/idm-contract-tests.yml`:
 
    ```bash
-   git clone --branch develop https://github.com/DEFRA/customer-identity-performance-stub.git
+   git clone https://github.com/DEFRA/customer-identity-performance-stub.git
    cd customer-identity-performance-stub
+   git checkout <IDM_STUB_COMMIT>
    ```
 
 2. Create `.env` in that folder:
@@ -176,12 +180,12 @@ From the stub's folder:
   docker compose -f docker-compose.yaml -f docker-compose.ins-contract.yaml down -v
   ```
 
-## Run against IDM in cdpdev
+## Run against IDM in cpdev
 
 ### Before you start
 
-- Connect to the VPN. IDM's sign-in pages in cdpdev are not reachable
-  without it.
+IDM in cpdev is reachable over the internet, so you do not need the VPN.
+
 - Have these seven values to hand:
 
   | Value                                  | Environment variable                       | Where it comes from                                |
@@ -189,10 +193,10 @@ From the stub's folder:
   | IDM client ID                          | `IDM_CLIENT_ID`                            | this service's CDP secrets for the dev environment |
   | IDM client secret                      | `IDM_CLIENT_SECRET`                        | this service's CDP secrets for the dev environment |
   | IDM service ID                         | `IDM_SERVICE_ID`                           | this service's CDP secrets for the dev environment |
-  | Employee's Government Gateway user ID  | `IDM_EMPLOYEE_GOVERNMENT_GATEWAY_USER_ID`  | the team's cdpdev test accounts                    |
-  | Employee's Government Gateway password | `IDM_EMPLOYEE_GOVERNMENT_GATEWAY_PASSWORD` | the team's cdpdev test accounts                    |
-  | Citizen's Government Gateway user ID   | `IDM_CITIZEN_GOVERNMENT_GATEWAY_USER_ID`   | the team's cdpdev test accounts                    |
-  | Citizen's Government Gateway password  | `IDM_CITIZEN_GOVERNMENT_GATEWAY_PASSWORD`  | the team's cdpdev test accounts                    |
+  | Employee's Government Gateway user ID  | `IDM_EMPLOYEE_GOVERNMENT_GATEWAY_USER_ID`  | the team's cpdev test accounts                     |
+  | Employee's Government Gateway password | `IDM_EMPLOYEE_GOVERNMENT_GATEWAY_PASSWORD` | the team's cpdev test accounts                     |
+  | Citizen's Government Gateway user ID   | `IDM_CITIZEN_GOVERNMENT_GATEWAY_USER_ID`   | the team's cpdev test accounts                     |
+  | Citizen's Government Gateway password  | `IDM_CITIZEN_GOVERNMENT_GATEWAY_PASSWORD`  | the team's cpdev test accounts                     |
 
   Both accounts must sign in through Government Gateway with no second
   factor, and hold the `Notifier` role for this service. The employee
@@ -205,7 +209,7 @@ Never write these values to a file in this repository.
 From this repository's root:
 
 ```bash
-IDM_UNDER_TEST=cdpdev npm run test:contract
+IDM_UNDER_TEST=cpdev npm run test:contract
 ```
 
 The command asks for each value that is not already set in the
@@ -225,7 +229,40 @@ Repeat for each variable, then run the command above. In bash, use
 Where there is no terminal to type into, such as in CI, the command stops
 and lists any value that is not set.
 
-A run signs in to Government Gateway four times.
+A run signs in to Government Gateway five times.
+
+## In GitHub Actions
+
+`.github/workflows/idm-contract-tests.yml` runs the suite against the stub.
+It does not yet run against IDM in cpdev.
+
+| When                                                                                                           | Runs against the stub | A failure                                           |
+| -------------------------------------------------------------------------------------------------------------- | --------------------- | --------------------------------------------------- |
+| A pull request that changes `contract/`, `vitest.contract.config.js` or the workflow, which holds the stub pin | yes                   | fails the pull request's `IDM contract tests` check |
+| Any other pull request                                                                                         | no                    | `IDM contract tests` passes                         |
+| On demand, from the Actions tab                                                                                | yes                   | fails the run                                       |
+
+`IDM contract tests` reports on every pull request, so it can be a
+required check.
+
+The stub job checks the stub out at `IDM_STUB_COMMIT`, starts it with the
+`.env` and override above, and runs `npm run test:contract`. It needs no
+secrets. The stub has no releases yet, so the pin is a commit; bump it in a
+pull request, which runs the suite against the new stub.
+
+A pull request that only changes the tests most likely failed because of
+that change.
+
+### Why the tests live here
+
+They check the assumptions `trade-imports-ins-frontend` makes about IDM,
+so they sit with it, as contract tests usually sit with the consumer.
+Running them on pull requests that change the tests or the stub pin checks
+that change before it merges. A daily run against IDM in cpdev, still to
+come, will find IDM changes and wrong assumptions before a deployment
+does. They need only the stub, not the workspace stack, and no CDP test
+suite. Pact-style tests would need the IDM team to run them, and we do not
+control IDM.
 
 ## When a test fails
 
@@ -242,5 +279,5 @@ A run signs in to Government Gateway four times.
   started without the `.env` above.
 - **A claim, relationship or role does not match**: IDM sent back
   something different from what the test user should have. The failure
-  shows the real values from the token, which for cdpdev are the test
+  shows the real values from the token, which for cpdev are the test
   account's details. Check them before you share the output.

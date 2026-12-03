@@ -77,7 +77,7 @@ const submitSelfAsserted = async (browser, page, { settings, fields }) => {
 const isCookieBannerForm = (form) => form.action.includes('cookie')
 
 /**
- * The login step for IDM in cdpdev, signing in through Government Gateway
+ * The login step for IDM in cpdev, signing in through Government Gateway
  * with an account that has no second factor. It passes the registration
  * app's JavaScript check, chooses Government Gateway, submits its login
  * form once and passes B2C's steps after login.
