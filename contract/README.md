@@ -7,13 +7,14 @@ trust our sign-in and know what a stub of IDM must copy.
 
 The suite runs against one of two IDMs:
 
-| `IDM_UNDER_TEST`     | IDM                                                                                                               | Needs                                                                |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `stub` (the default) | the [IDM stub](https://github.com/DEFRA/customer-identity-performance-stub/tree/develop), running on your machine | Docker                                                               |
-| `cdpdev`             | IDM in cdpdev, signing in through Government Gateway                                                              | the VPN, IDM client secrets and two Government Gateway test accounts |
+| `IDM_UNDER_TEST`     | IDM                                                                                                               | Needs                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `stub` (the default) | the [IDM stub](https://github.com/DEFRA/customer-identity-performance-stub/tree/develop), running on your machine | Docker                                                      |
+| `cdpdev`             | IDM in cdpdev, signing in through Government Gateway                                                              | IDM client secrets and two Government Gateway test accounts |
 
 `npm test` does not run these tests. Run them with `npm run test:contract`
-from the repository root.
+from the repository root. GitHub Actions runs them too: see
+[In GitHub Actions](#in-github-actions).
 
 ## What the tests check
 
@@ -105,11 +106,14 @@ test is an ordinary test.
 You need Docker. The stub listens on port 3200, so it does not clash with
 the workspace stack.
 
-1. Clone the stub's `develop` branch into a folder of your choice:
+1. Clone the stub into a folder of your choice, and check out the commit
+   the suite is pinned to. The pin is `IDM_STUB_COMMIT` in
+   `.github/workflows/idm-contract-tests.yml`:
 
    ```bash
-   git clone --branch develop https://github.com/DEFRA/customer-identity-performance-stub.git
+   git clone https://github.com/DEFRA/customer-identity-performance-stub.git
    cd customer-identity-performance-stub
+   git checkout <IDM_STUB_COMMIT>
    ```
 
 2. Create `.env` in that folder:
@@ -180,8 +184,8 @@ From the stub's folder:
 
 ### Before you start
 
-- Connect to the VPN. IDM's sign-in pages in cdpdev are not reachable
-  without it.
+IDM in cdpdev is reachable over the internet, so you do not need the VPN.
+
 - Have these seven values to hand:
 
   | Value                                  | Environment variable                       | Where it comes from                                |
@@ -225,7 +229,38 @@ Repeat for each variable, then run the command above. In bash, use
 Where there is no terminal to type into, such as in CI, the command stops
 and lists any value that is not set.
 
-A run signs in to Government Gateway four times.
+A run signs in to Government Gateway five times.
+
+## In GitHub Actions
+
+`.github/workflows/idm-contract-tests.yml` runs the suite against the stub.
+It does not yet run against IDM in cdpdev.
+
+| When                                                                                                           | Runs against the stub | A failure                                           |
+| -------------------------------------------------------------------------------------------------------------- | --------------------- | --------------------------------------------------- |
+| A pull request that changes `contract/`, `vitest.contract.config.js` or the workflow, which holds the stub pin | yes                   | fails the pull request's `IDM contract tests` check |
+| Any other pull request                                                                                         | no                    | `IDM contract tests` passes                         |
+| On demand, from the Actions tab                                                                                | yes                   | fails the run                                       |
+
+`IDM contract tests` reports on every pull request, so it can be a
+required check.
+
+The stub job checks the stub out at `IDM_STUB_COMMIT`, starts it with the
+`.env` and override above, and runs `npm run test:contract`. It needs no
+secrets. The stub has no releases yet, so the pin is a commit; bump it in a
+pull request, which runs the suite against the new stub.
+
+A pull request that only changes the tests most likely failed because of
+that change.
+
+### Why the tests live here
+
+They check the assumptions `trade-imports-ins-frontend` makes about IDM,
+so they sit with it, as contract tests usually sit with the consumer.
+Running them on pull requests finds a wrong assumption before a deployment
+does. They need only the stub, not the workspace stack, and no CDP test
+suite. Pact-style tests would need the IDM team to run them, and we do not
+control IDM.
 
 ## When a test fails
 
