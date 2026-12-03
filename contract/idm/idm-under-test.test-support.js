@@ -31,7 +31,7 @@ const stubIdm = () => ({
   }
 })
 
-const cdpdevUser = (envPrefix, { relationship }) => ({
+const cpdevUser = (envPrefix, { relationship }) => ({
   setUp: async () => {},
   credentials: {
     userId: process.env[`${envPrefix}_GOVERNMENT_GATEWAY_USER_ID`],
@@ -42,8 +42,8 @@ const cdpdevUser = (envPrefix, { relationship }) => ({
   roles: [{ roleName: 'Notifier' }]
 })
 
-const cdpdevIdm = () => ({
-  name: 'cdpdev',
+const cpdevIdm = () => ({
+  name: 'cpdev',
   discoveryUrl:
     'https://your-account.cpdev.cui.defra.gov.uk/idphub/b2c/b2c_1a_cui_cpdev_signupsignin/.well-known/openid-configuration',
   policy: 'b2c_1a_cui_cpdev_signupsignin',
@@ -54,14 +54,14 @@ const cdpdevIdm = () => ({
     'https://trade-imports-ins-frontend.dev.cdp-int.defra.cloud/auth/callback',
   logIn: logInThroughGovernmentGateway,
   users: {
-    employee: cdpdevUser('IDM_EMPLOYEE', {
+    employee: cpdevUser('IDM_EMPLOYEE', {
       relationship: 'Employee'
     }),
-    citizen: cdpdevUser('IDM_CITIZEN', { relationship: 'Citizen' })
+    citizen: cpdevUser('IDM_CITIZEN', { relationship: 'Citizen' })
   }
 })
 
-const idms = { stub: stubIdm, cdpdev: cdpdevIdm }
+const idms = { stub: stubIdm, cpdev: cpdevIdm }
 
 /**
  * The IDM the contract suite signs in against, chosen by `IDM_UNDER_TEST`.
