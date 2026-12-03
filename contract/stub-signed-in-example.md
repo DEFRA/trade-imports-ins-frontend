@@ -55,7 +55,7 @@ organisations the user picks. See the IDM contract tests'
 ### Access token claims
 
 The stub's access token is not a JWT, so it has no claims to show. IDM in
-cdpdev issues a JWT access token.
+cpdev issues a JWT access token.
 
 ### Token response
 
@@ -113,9 +113,9 @@ The stub's access token is not a JWT, so it has no claims to show.
 | scope                  | openid offline_access |
 | refresh token returned | Yes                   |
 
-## Where this differs from IDM in cdpdev
+## Where this differs from IDM in cpdev
 
-From a sign-in to IDM in cdpdev with a Government Gateway test account:
+From a sign-in to IDM in cpdev with a Government Gateway test account:
 
 - IDM's access token is a JWT, with claims; the stub's is not.
 - IDM's id token also carries `nbf`, `ver` and `at_hash`.
