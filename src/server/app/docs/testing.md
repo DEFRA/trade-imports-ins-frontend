@@ -416,7 +416,7 @@ format, lint, coverage and the FIT suite.
 
 `npm run test:contract` signs a user in to IDM over plain HTTP and checks
 what IDM sends back. It runs against the IDM stub on your machine, or
-against IDM in cdpdev with `IDM_UNDER_TEST=cdpdev`. `npm test` does not run
+against IDM in cpdev with `IDM_UNDER_TEST=cpdev`. `npm test` does not run
 it. [`contract/README.md`](../../../../contract/README.md) explains how to
 run it in both modes.
 
