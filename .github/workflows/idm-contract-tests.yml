@@ -115,7 +115,7 @@ jobs:
   cpdev:
     name: Against IDM in cpdev
     needs: changes
-    if: needs.changes.outputs.run == 'true'
+    if: github.event_name != 'pull_request' && needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -185,4 +185,4 @@ jobs:
           webhook: ${{ env.SLACK_WEBHOOK_URL }}
           webhook-type: incoming-webhook
           payload: |
-            text: "The daily IDM contract tests failed (against the stub: ${{ needs.stub.result }}, against IDM in cpdev: ${{ needs.cpdev.result }}). IDM in cpdev may have changed or be unavailable, or a test account may have lapsed. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            text: "The daily IDM contract tests failed (against the stub: ${{ needs.stub.result }}, against IDM in cpdev: ${{ needs.cpdev.result }}). IDM in cpdev may have changed or be unavailable, a test account may have lapsed, or a merged change may not match real IDM. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
