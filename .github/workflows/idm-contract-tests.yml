@@ -1,6 +1,8 @@
 name: IDM Contract Tests
 
 on:
+  schedule:
+    - cron: '0 6 * * *'
   workflow_dispatch:
   pull_request:
     branches:
@@ -110,9 +112,40 @@ jobs:
         working-directory: idm-stub
         run: docker compose -f docker-compose.yaml -f docker-compose.ins-contract.yaml logs
 
+  cpdev:
+    name: Against IDM in cpdev
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run the contract tests against IDM in cpdev
+        env:
+          IDM_UNDER_TEST: cpdev
+          IDM_CLIENT_ID: ${{ secrets.IDM_CLIENT_ID }}
+          IDM_CLIENT_SECRET: ${{ secrets.IDM_CLIENT_SECRET }}
+          IDM_SERVICE_ID: ${{ secrets.IDM_SERVICE_ID }}
+          IDM_EMPLOYEE_GOVERNMENT_GATEWAY_USER_ID: ${{ secrets.IDM_EMPLOYEE_GOVERNMENT_GATEWAY_USER_ID }}
+          IDM_EMPLOYEE_GOVERNMENT_GATEWAY_PASSWORD: ${{ secrets.IDM_EMPLOYEE_GOVERNMENT_GATEWAY_PASSWORD }}
+          IDM_CITIZEN_GOVERNMENT_GATEWAY_USER_ID: ${{ secrets.IDM_CITIZEN_GOVERNMENT_GATEWAY_USER_ID }}
+          IDM_CITIZEN_GOVERNMENT_GATEWAY_PASSWORD: ${{ secrets.IDM_CITIZEN_GOVERNMENT_GATEWAY_PASSWORD }}
+        run: npm run test:contract
+
   result:
     name: IDM contract tests
-    needs: [changes, stub]
+    needs: [changes, stub, cpdev]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -120,11 +153,36 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           STUB: ${{ needs.stub.result }}
+          CPDEV: ${{ needs.cpdev.result }}
         run: |
-          echo "Contract test changes: $CHANGES, against the stub: $STUB"
-          for result in "$CHANGES" "$STUB"; do
+          echo "Contract test changes: $CHANGES, against the stub: $STUB, against IDM in cpdev: $CPDEV"
+          for result in "$CHANGES" "$STUB" "$CPDEV"; do
             case "$result" in
               success | skipped) ;;
               *) exit 1 ;;
             esac
           done
+
+  notify:
+    name: Tell the team about a failed daily run
+    needs: [stub, cpdev]
+    if: >
+      always() &&
+      github.event_name == 'schedule' &&
+      (needs.stub.result != 'success' || needs.cpdev.result != 'success')
+    runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.IDM_CONTRACT_TESTS_SLACK_WEBHOOK_URL }}
+    steps:
+      - name: Warn that no Slack webhook is set
+        if: env.SLACK_WEBHOOK_URL == ''
+        run: echo "::warning title=No Slack webhook::IDM_CONTRACT_TESTS_SLACK_WEBHOOK_URL is not set, so the failed daily run was not posted to Slack"
+
+      - name: Post to Slack
+        if: env.SLACK_WEBHOOK_URL != ''
+        uses: slackapi/slack-github-action@v4
+        with:
+          webhook: ${{ env.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          payload: |
+            text: "The daily IDM contract tests failed (against the stub: ${{ needs.stub.result }}, against IDM in cpdev: ${{ needs.cpdev.result }}). IDM in cpdev may have changed or be unavailable, or a test account may have lapsed. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
