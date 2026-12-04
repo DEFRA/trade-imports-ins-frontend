@@ -5,6 +5,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['contract/**/*.contract.test.js'],
-    testTimeout: 60000
+    testTimeout: 60000,
+    hookTimeout: 60000
   }
 })
