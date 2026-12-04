@@ -333,6 +333,20 @@ export const config = convict({
       format: STRICT_BOOLEAN,
       default: true,
       env: 'AUTH_ENABLED'
+    },
+    mode: {
+      doc: "Who signs the user in. 'service': this service runs the Defra ID (or stub) sign-in and keeps the session. 'proxy': the routing proxy signs the user in and forwards each request with the user's Defra ID access token as a Bearer token, which this service verifies against the Defra ID keys.",
+      format: ['service', 'proxy'],
+      default: 'service',
+      env: 'AUTH_MODE'
+    },
+    proxy: {
+      expectedAudience: {
+        doc: "Proxy mode: the aud the Bearer token must carry, the routing proxy's Defra ID client ID. Empty skips the check, for the Defra ID stub, which issues a random audience.",
+        format: String,
+        default: '',
+        env: 'AUTH_PROXY_EXPECTED_AUDIENCE'
+      }
     }
   },
   redis: {
