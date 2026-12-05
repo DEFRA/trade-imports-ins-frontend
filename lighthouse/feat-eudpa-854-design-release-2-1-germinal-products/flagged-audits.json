@@ -1,0 +1,55 @@
+{
+  "generatedAt": "2026-12-04T22:23:24.495Z",
+  "pages": [
+    {
+      "pageUrl": "/",
+      "requestedUrl": "http://localhost:3002/",
+      "audits": []
+    },
+    {
+      "pageUrl": "/notification-type",
+      "requestedUrl": "http://localhost:3002/notification-type",
+      "audits": []
+    },
+    {
+      "pageUrl": "/address-book",
+      "requestedUrl": "http://localhost:3002/address-book",
+      "audits": []
+    },
+    {
+      "pageUrl": "/address-book/add",
+      "requestedUrl": "http://localhost:3002/address-book/add",
+      "audits": []
+    },
+    {
+      "pageUrl": "/address-book/add/address-type",
+      "requestedUrl": "http://localhost:3002/address-book/add/address-type",
+      "audits": []
+    },
+    {
+      "pageUrl": "/address-book/6b133ceb2c5ce20efd94e11c",
+      "requestedUrl": "http://localhost:3002/address-book/6b133ceb2c5ce20efd94e11c",
+      "audits": []
+    },
+    {
+      "pageUrl": "/address-book/6b133ceb2c5ce20efd94e11c/edit",
+      "requestedUrl": "http://localhost:3002/address-book/6b133ceb2c5ce20efd94e11c/edit",
+      "audits": []
+    },
+    {
+      "pageUrl": "/address-book/6b133ceb2c5ce20efd94e11c/delete",
+      "requestedUrl": "http://localhost:3002/address-book/6b133ceb2c5ce20efd94e11c/delete",
+      "audits": []
+    },
+    {
+      "pageUrl": "/address-book/add/transporter",
+      "requestedUrl": "http://localhost:3002/address-book/add/transporter",
+      "audits": []
+    },
+    {
+      "pageUrl": "/address-book/add/transporter/commercial",
+      "requestedUrl": "http://localhost:3002/address-book/add/transporter/commercial",
+      "audits": []
+    }
+  ]
+}
