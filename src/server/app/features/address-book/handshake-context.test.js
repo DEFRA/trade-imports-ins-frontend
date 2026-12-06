@@ -7,7 +7,10 @@ import {
   UNREGISTERED_JOURNEY_TYPE,
   handshakeContextOf
 } from '../../../common/test-helpers/journey-handshake.js'
-import { recordModuleLoggerWarn } from '../../../common/test-helpers/module-logger-lines.js'
+import {
+  ecsLine,
+  recordEcsLogLines
+} from '../../../common/test-helpers/ecs-log-lines.js'
 import {
   loadHandshakeContext,
   readHandshakePayload,
@@ -30,7 +33,7 @@ const UNLISTED_FULFILMENT_ID = 'not-a-fulfilment-id'
 const SESSION_DISCARDED_MESSAGE =
   'Session journey handshake discarded, the journey type or fulfilment id is not listed'
 
-const { entriesWith: warnedWith } = recordModuleLoggerWarn()
+const { lines } = recordEcsLogLines()
 
 const validContext = handshakeContextOf(CONSIGNOR_HANDSHAKE)
 
@@ -231,15 +234,17 @@ describe('resolveHandshakeContext', () => {
 
       expect(resolveHandshakeContext(request)).toBeNull()
       expect(loadHandshakeContext(request)).toBeNull()
-      expect(warnedWith(SESSION_DISCARDED_MESSAGE)).toEqual([
-        {
+      expect(lines()).toEqual([
+        ecsLine({
+          level: 'warn',
+          message: SESSION_DISCARDED_MESSAGE,
           fields: {
-            journeyType: sessionContext.journeyType,
-            notificationId: sessionContext.notificationId,
-            fulfilmentId: sessionContext.fulfilmentId
-          },
-          message: SESSION_DISCARDED_MESSAGE
-        }
+            event: { reference: sessionContext.notificationId },
+            tenant: {
+              message: `journeyType ${sessionContext.journeyType}, fulfilmentId ${sessionContext.fulfilmentId}`
+            }
+          }
+        })
       ])
     }
   )
@@ -253,15 +258,16 @@ describe('resolveHandshakeContext', () => {
     expect(() => resolveHandshakeContext(request)).toThrow(
       Boom.badRequest(INCOMPLETE_HANDSHAKE_ERROR)
     )
-    expect(warnedWith(INCOMPLETE_HANDSHAKE_WARNING)).toEqual([
-      {
+    expect(lines()).toEqual([
+      ecsLine({
+        level: 'warn',
+        message: INCOMPLETE_HANDSHAKE_WARNING,
         fields: {
-          journeyType: CONSIGNOR_HANDSHAKE['journey-type'],
-          notificationId: '',
-          fulfilmentId: ''
-        },
-        message: INCOMPLETE_HANDSHAKE_WARNING
-      }
+          tenant: {
+            message: `journeyType ${CONSIGNOR_HANDSHAKE['journey-type']}`
+          }
+        }
+      })
     ])
   })
 })

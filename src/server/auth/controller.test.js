@@ -7,7 +7,11 @@ import { copy as sharedEn } from '../app/shared/copy.en.js'
 import { statusCodes } from '../common/constants/status-codes.js'
 import { recordEmfDocuments } from '../common/test-helpers/emf-documents.js'
 import { mockOidcConfig } from '../common/test-helpers/mock-oidc-config.js'
-import { recordRequestLoggerError } from '../common/test-helpers/module-logger-lines.js'
+import {
+  ECS_PLATFORM_FIELDS,
+  ecsRequestFields,
+  recordEcsLogLines
+} from '../common/test-helpers/ecs-log-lines.js'
 import { textOf } from '../common/test-helpers/rendered-text.js'
 import {
   keysRequest,
@@ -69,7 +73,16 @@ describe('#authController', () => {
   const getServer = startRealModeServer()
 
   runAgainstServedOidcDiscovery(mockOidcConfig)
-  const { entriesWith: errorLogs } = recordRequestLoggerError(getServer)
+  const ecsLog = recordEcsLogLines()
+  const errorLogs = (message) => ecsLog.linesWithMessage(message)
+  const signInRefusal = (message, fields) => ({
+    ...ECS_PLATFORM_FIELDS,
+    'log.level': 'error',
+    message,
+    url: { path: SIGN_IN_OIDC_URL },
+    ...ecsRequestFields(),
+    ...fields
+  })
 
   const signInOidc = (profile) =>
     getServer().inject({
@@ -172,10 +185,7 @@ describe('#authController', () => {
     expect(keys.isDone()).toBe(false)
     expect(await getServer().app.cache.get(sessionId)).toBeNull()
     expect(errorLogs(missingOrganisation)).toEqual([
-      {
-        fields: { crn: 'CRN123', organisationId: null },
-        message: missingOrganisation
-      }
+      signInRefusal(missingOrganisation, { user: { id: 'CRN123' } })
     ])
   })
 
@@ -199,18 +209,15 @@ describe('#authController', () => {
     )
     expect(await getServer().app.cache.get(sessionId)).toBeNull()
     expect(errorLogs(tokenRefused)).toEqual([
-      {
-        fields: {
-          err: expect.any(Error),
-          crn: 'CRN123',
-          organisationId: 'org-1'
-        },
-        message: tokenRefused
-      }
+      signInRefusal(tokenRefused, {
+        user: { id: 'CRN123' },
+        tenant: { id: 'org-1' },
+        error: expect.objectContaining({ message: expect.any(String) })
+      })
     ])
   })
 
-  test('GET /auth/sign-in-oidc renders unauthorised and logs the Bell error in full, with the state, when Bell cannot authenticate the callback', async () => {
+  test('GET /auth/sign-in-oidc renders unauthorised and logs the Bell error in full, with no state, when Bell cannot authenticate the callback', async () => {
     const bellFailed = 'Bell auth failed for /auth/sign-in-oidc'
 
     const { statusCode, payload } = await getServer().inject({
@@ -221,10 +228,9 @@ describe('#authController', () => {
     expect(statusCode).toBe(statusCodes.ok)
     expect(payload).toContain(sharedEn.unauthorised.heading)
     expect(errorLogs(bellFailed)).toEqual([
-      {
-        fields: { err: expect.any(Error), state: 'unmatched' },
-        message: bellFailed
-      }
+      signInRefusal(bellFailed, {
+        error: expect.objectContaining({ message: expect.any(String) })
+      })
     ])
   })
 

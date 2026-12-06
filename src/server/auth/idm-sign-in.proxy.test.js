@@ -13,7 +13,10 @@ import {
   configureIdm,
   idmDiscoveryDocument
 } from '../common/test-helpers/idm-sign-in-settings.js'
-import { recordModuleLoggerInfo } from '../common/test-helpers/module-logger-lines.js'
+import {
+  ECS_PLATFORM_FIELDS,
+  recordEcsLogLines
+} from '../common/test-helpers/ecs-log-lines.js'
 import { listenAsRefusingProxy } from '../common/test-helpers/refusing-proxy.js'
 import { restoreConfigAfterEach } from '../common/test-helpers/restore-config-after-each.js'
 import {
@@ -55,7 +58,14 @@ const listenAsIdmDiscovery = async () => {
 describe('IDM sign-in, behind an HTTP proxy', () => {
   configureIdm()
   restoreConfigAfterEach(['httpProxy'])
-  const { entriesWith: infoLogs } = recordModuleLoggerInfo()
+  const ecsLog = recordEcsLogLines()
+  const infoLogs = (message) => ecsLog.linesWithMessage(message)
+  const proxiedLine = (hostnames) => ({
+    ...ECS_PLATFORM_FIELDS,
+    'log.level': 'info',
+    message: PROXIED,
+    tenant: { message: `hostnames ${hostnames.join(',')}` }
+  })
   const idmDiscoveryUrlKey = providerSettingKey(
     hiddenIdmSignInProvider,
     'oidcDiscoveryUrl'
@@ -92,9 +102,7 @@ describe('IDM sign-in, behind an HTTP proxy', () => {
     expect(requestLines).toEqual(
       Array(DISCOVERY_ATTEMPTS).fill('CONNECT idm.example.test:443 HTTP/1.1')
     )
-    expect(infoLogs(PROXIED)).toEqual([
-      { fields: { hostnames: ['idm.example.test'] }, message: PROXIED }
-    ])
+    expect(infoLogs(PROXIED)).toEqual([proxiedLine(['idm.example.test'])])
     const idmSignIn = await server.inject({
       method: 'GET',
       url: idmPaths.signIn
@@ -115,11 +123,8 @@ describe('IDM sign-in, behind an HTTP proxy', () => {
       `CONNECT ${IDM_KEYS_HOST}:443 HTTP/1.1`
     ])
     expect(infoLogs(PROXIED)).toEqual([
-      { fields: { hostnames: ['127.0.0.1'] }, message: PROXIED },
-      {
-        fields: { hostnames: ['127.0.0.1', IDM_TOKEN_HOST, IDM_KEYS_HOST] },
-        message: PROXIED
-      }
+      proxiedLine(['127.0.0.1']),
+      proxiedLine(['127.0.0.1', IDM_TOKEN_HOST, IDM_KEYS_HOST])
     ])
     const idmSignIn = await server.inject({
       method: 'GET',

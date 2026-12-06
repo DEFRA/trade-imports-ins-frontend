@@ -24,6 +24,10 @@ import {
 } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
 import {
+  eventFields,
+  tenantFields
+} from '../../../../common/helpers/logging/log-fields.js'
+import {
   storedChosenAddressType,
   clearAddInProgress,
   storeEnteredAddress,
@@ -97,6 +101,11 @@ const addLogContextOf = ({ organisationId, handshakeContext, addressType }) =>
         fulfilmentId: handshakeContext.fulfilmentId
       }
     : { organisationId, addressType }
+
+const addLogFields = ({ notificationId, ...values }) => ({
+  ...eventFields({ notificationReference: notificationId }),
+  ...tenantFields(values)
+})
 
 const cancelUrlFor = (addMode, handshakeContext) =>
   addMode === ADD_MODES.ADDRESS_BOOK
@@ -193,9 +202,11 @@ const handBackAddress = (
 ) => {
   logger.info(
     {
-      ...addLogContextOf({ organisationId, handshakeContext }),
-      addressId,
-      landing
+      ...addLogFields({
+        ...addLogContextOf({ organisationId, handshakeContext }),
+        addressId,
+        landing
+      })
     },
     'Address handed back to the journey'
   )
@@ -210,7 +221,7 @@ const redirectAfterCancel = (
 ) => {
   if (addMode !== ADD_MODES.ADDRESS_BOOK) {
     logger.info(
-      addLogContextOf({ organisationId, handshakeContext }),
+      addLogFields(addLogContextOf({ organisationId, handshakeContext })),
       'Cancel handed back to the journey'
     )
   }
@@ -227,9 +238,11 @@ const redirectIfNoAddressTypeChosen = (request, toolkit, addMode) => {
   }
   logger.info(
     {
-      organisationId: kit.requireOrganisationId(request),
-      path: request.path,
-      storedAddressType
+      url: { path: request.path },
+      ...tenantFields({
+        organisationId: kit.requireOrganisationId(request),
+        storedAddressType
+      })
     },
     'No address type chosen that this form serves, sending the user to choose one'
   )
@@ -275,7 +288,7 @@ const logDiscardedRoles = ({ logContext, postedRoles, savedRoles }) => {
   )
   if (discardedRoles.length > 0) {
     logger.info(
-      { ...logContext, discardedRoles },
+      addLogFields({ ...logContext, discardedRoles }),
       'Posted roles the address page does not offer were not saved'
     )
   }
@@ -300,7 +313,7 @@ const finishAddressBookAdd = (
   { organisationId, createdAddress, addressType }
 ) => {
   logger.info(
-    { organisationId, addressId: createdAddress.id, addressType },
+    tenantFields({ organisationId, addressId: createdAddress.id, addressType }),
     'Address added from the address book'
   )
   clearAddInProgress(request)
@@ -313,12 +326,15 @@ const rerenderAfterCreateFailure = (err, { logContext, rerender }) => {
     throw err
   }
   if (isValidationFailure(err)) {
-    logger.warn({ err, ...logContext }, 'Address book refused the new address')
+    logger.warn(
+      { err, ...addLogFields(logContext) },
+      'Address book refused the new address'
+    )
     return rerender({ errors: mapApiErrorsToFormErrors(err.body) }).code(
       HTTP_STATUS_BAD_REQUEST
     )
   }
-  logger.error({ err, ...logContext }, 'Failed to create address')
+  logger.error({ err, ...addLogFields(logContext) }, 'Failed to create address')
   return rerender({ recoverableError: true }).code(
     HTTP_STATUS_INTERNAL_SERVER_ERROR
   )

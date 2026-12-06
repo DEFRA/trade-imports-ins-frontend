@@ -5,6 +5,11 @@ import { notificationTypePage } from './page.js'
 import { copyFor } from '../../shared/copy.js'
 import { dashboardPath, notificationTypePath } from '../../shared/paths.js'
 import { createLogger } from '../../../common/helpers/logging/logger.js'
+import {
+  eventFields,
+  tenantFields,
+  userFields
+} from '../../../common/helpers/logging/log-fields.js'
 import { trimmedField } from '../../../common/helpers/trimmed-field.js'
 import {
   NOTIFICATION_TYPES,
@@ -39,9 +44,11 @@ const readReturningNotification = (
   if (!takesNotificationBack(type)) {
     logger.warn(
       {
-        organisationId: kit.requireOrganisationId(request),
-        notificationReference: reference,
-        currentNotificationType: type
+        ...eventFields({ notificationReference: reference }),
+        ...tenantFields({
+          organisationId: kit.requireOrganisationId(request),
+          currentNotificationType: type
+        })
       },
       unrecognisedMessage
     )
@@ -84,12 +91,19 @@ const get = (request, h) => {
   })
 }
 
-const logDestination = (request, fields, message) =>
+const logDestination = (
+  request,
+  { notificationReference, ...values },
+  message
+) =>
   logger.info(
     {
-      organisationId: kit.requireOrganisationId(request),
-      crn: request.auth.credentials.crn,
-      ...fields
+      ...eventFields({ notificationReference }),
+      ...userFields({ userId: request.auth.credentials.crn }),
+      ...tenantFields({
+        organisationId: kit.requireOrganisationId(request),
+        ...values
+      })
     },
     message
   )

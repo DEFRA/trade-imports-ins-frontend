@@ -87,9 +87,9 @@ describe('#getOidcConfig', () => {
       operation: 'openid-configuration',
       failure: 0
     })
-    expect(ecsLog.onlyExternalCallLine().message).toMatch(
-      /^External call defra-id\/openid-configuration success in \d+ ms$/
-    )
+    const line = ecsLog.onlyExternalCallLine()
+    expect(line.message).toBe('External call completed')
+    expect(line).not.toHaveProperty('tenant')
   })
 
   test('Should return the hidden IDM sign-in discovery document from its own URL, measured as idm openid-configuration', async () => {

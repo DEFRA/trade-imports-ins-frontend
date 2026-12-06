@@ -1,5 +1,8 @@
 import { recordEmfDocuments } from '../../common/test-helpers/emf-documents.js'
-import { recordModuleLoggerWarn } from '../../common/test-helpers/module-logger-lines.js'
+import {
+  ECS_PLATFORM_FIELDS,
+  recordEcsLogLines
+} from '../../common/test-helpers/ecs-log-lines.js'
 import {
   addressBookApi,
   insBackendApi,
@@ -111,7 +114,7 @@ describe('each address-book, ins-backend and reference-data call is recorded und
 
 describe('a refusal whose body is not JSON', () => {
   refuseOutboundHttp()
-  const warnLines = recordModuleLoggerWarn()
+  const ecsLog = recordEcsLogLines()
 
   test('is refused with an empty body and logs one warn line naming the call and its status', async () => {
     referenceDataApi()
@@ -124,17 +127,23 @@ describe('a refusal whose body is not JSON', () => {
       body: {}
     })
 
-    const message =
-      'Refusal body from reference-data/get-countries with status 502 was not JSON'
-    expect(warnLines.entriesWith(message)).toEqual([
+    const lines = ecsLog.linesWithMessage('Refusal body was not JSON')
+    expect(lines).toEqual([
       {
-        fields: {
-          err: expect.any(SyntaxError),
-          event: { action: 'reference-data/get-countries' },
-          http: { response: { status_code: 502 } }
-        },
-        message
+        ...ECS_PLATFORM_FIELDS,
+        'log.level': 'warn',
+        message: 'Refusal body was not JSON',
+        tenant: { message: 'action reference-data/get-countries' },
+        http: { response: { status_code: 502 } },
+        error: {
+          type: 'SyntaxError',
+          message: 'Input could not be parsed',
+          stack_trace: expect.stringMatching(
+            /^SyntaxError: Input could not be parsed\n\s+at /
+          )
+        }
       }
     ])
+    expect(JSON.stringify(lines)).not.toContain('Bad gateway')
   })
 })

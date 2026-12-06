@@ -19,6 +19,7 @@ import {
   transporterPath
 } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import {
   getAddressFormCountries,
   countryCodesMatching
@@ -155,13 +156,13 @@ const loadPage = async (
   }
 
   logger.info(
-    {
+    tenantFields({
       organisationId,
       ...listFilters,
       searchTermLength: searchTerm?.length ?? 0,
       requestedPage: page,
       servedPage
-    },
+    }),
     'Address book page is past the last page, serving the last page'
   )
   return listFn(organisationId, {
@@ -179,11 +180,11 @@ const selectTab = (organisationId, requestedAddressType) => {
   }
   if (requestedAddressType) {
     logger.info(
-      {
+      tenantFields({
         organisationId,
         requestedAddressType,
         addressType: DEFAULT_ADDRESS_BOOK_TAB.addressType
-      },
+      }),
       'Address book list ignored an address type it does not offer'
     )
   }
@@ -251,12 +252,12 @@ const selectTypeFilterValue = (organisationId, selectedTab, request) => {
   )
   if (requestedTypeFilterValue && !typeFilterValue) {
     logger.info(
-      {
+      tenantFields({
         organisationId,
         addressType,
         typeFilterParam: typeFilter.param,
         requestedTypeFilterValue
-      },
+      }),
       'Address book list ignored a filter value the tab does not offer'
     )
   }
@@ -373,9 +374,11 @@ const get = async (request, toolkit) => {
     logger.error(
       {
         err,
-        organisationId,
-        addressType: selectedTab.addressType,
-        typeFilterValue
+        ...tenantFields({
+          organisationId,
+          addressType: selectedTab.addressType,
+          typeFilterValue
+        })
       },
       'Failed to load address book'
     )

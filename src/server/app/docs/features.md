@@ -125,9 +125,10 @@ root:
   a line break splits the `Location` header. An INS path is resolved against a
   stand-in origin and kept only when that origin survives, then given back
   percent-encoded so it is safe in a `Location` header. A refused, non-empty
-  `return` is logged at info with the request path, the refused value and the
-  reason; an animals frontend return refused in stub mode has a reason of its
-  own, logged with the animals frontend URL it would have gone to.
+  `return` is logged at info with the request path in `url.path`, the refused
+  value in `tenant.message` and the reason in `event.reason`; an animals
+  frontend return refused in stub mode has a reason of its own, logged with the
+  animals frontend URL it would have gone to.
 - [`stored-address.js`](../features/address-book/stored-address.js) —
   `findLiveAddress` resolves an unknown or deleted address to `undefined`;
   `findLiveAddressWithCountryLabel` adds the country's label to a live one;
@@ -238,7 +239,8 @@ The shape every ins controller takes, citing
 - `HTTP_STATUS_*` constants from [`lib/http-status.js`](../lib/http-status.js).
 - POST reads `request.payload`, honours `cancel`, validates, calls the
   service, sets the success banner and redirects. A service failure logs
-  once (`logger.error({ err, organisationId }, '…')`) and re-renders with
+  once (`logger.error({ err, ...tenantFields({ organisationId }) }, '…')`)
+  and re-renders with
   `recoverableError: true` and status 500 — the layout renders the banner.
   A 400 from the address book re-renders with
   `mapApiErrorsToFormErrors(err.body)`.
@@ -282,7 +284,8 @@ adds to that shape for a journey:
   ticked roles stay ticked when the page is shown again with errors, and the
   save carries `rolesToSaveForParty`: the party's own role and the
   ticked roles the party's page offers (logging any it discards at info, with
-  the journey type, the notification and the fulfilment ids).
+  the notification in `event.reference` and the journey type and the
+  fulfilment id in `tenant.message`).
 - `cancelUrlFor(addMode, handshakeContext)` is the one owner of where Cancel
   goes: the address book or a role's journey with the `cancel` landing.
 - `add.njk` renders Cancel by `addMode` and picks each label: from the address
@@ -297,7 +300,8 @@ adds to that shape for a journey:
 The view and delete GETs load through `findLiveAddressWithCountryLabel`, and
 the edit GET through `findLiveAddress`. When either finds nothing, the GET
 redirects via `returnDestinationOf` (an honoured return, else the list),
-logging the redirect at info with `{ organisationId, addressId }`; the delete
+logging the redirect at info with the organisation in `tenant.id` and the
+address in `tenant.message`; the delete
 POST treats a 404 from `deleteAddress` the same way. Anything else in a GET
 or the delete POST throws `boomFor(err, () => logger.error(...))`.
 

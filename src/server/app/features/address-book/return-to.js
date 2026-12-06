@@ -5,6 +5,10 @@ import {
 import { isStubMode } from '../../../common/services/mode.js'
 import { buildSetBaseUrl } from '../../../common/helpers/set-base-url.js'
 import { createLogger } from '../../../common/helpers/logging/logger.js'
+import {
+  eventFields,
+  tenantFields
+} from '../../../common/helpers/logging/log-fields.js'
 import { addressBookPath, addressPath } from '../../shared/paths.js'
 
 const logger = createLogger()
@@ -58,7 +62,11 @@ const animalsFrontendHrefOf = (pathOrUrl) => {
 
 const refuseReturn = (request, requestedReturn, reason) => {
   logger.info(
-    { path: request.path, requestedReturn, reason },
+    {
+      url: { path: request.path },
+      ...tenantFields({ requestedReturn }),
+      ...eventFields({ reason })
+    },
     'Return query refused, ignoring it'
   )
   return null

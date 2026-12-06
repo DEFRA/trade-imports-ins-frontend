@@ -1,3 +1,4 @@
+import { tenantFields } from '../server/common/helpers/logging/log-fields.js'
 import { getOidcConfig } from './get-oidc-config.js'
 import { providerSetting } from './identity-providers.js'
 
@@ -21,7 +22,7 @@ async function getOidcConfigWithRetry(logger, provider) {
         )
       }
       logger.warn(
-        { err, discoveryUrl, attempt },
+        { err, url: { full: discoveryUrl }, ...tenantFields({ attempt }) },
         'OIDC discovery failed, retrying'
       )
       await wait(delayMs)

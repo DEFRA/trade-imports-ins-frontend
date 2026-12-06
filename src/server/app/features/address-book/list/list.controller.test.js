@@ -7,9 +7,10 @@ import {
   pageOf
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
-  recordModuleLoggerError,
-  recordModuleLoggerInfo
-} from '../../../../common/test-helpers/module-logger-lines.js'
+  ANY_ECS_ERROR,
+  ecsLine,
+  recordEcsLogLines
+} from '../../../../common/test-helpers/ecs-log-lines.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
 import { DEFAULT_ADDRESS_BOOK_TAB } from '../address-book-tabs.js'
@@ -38,7 +39,7 @@ const LOAD_FAILED_MESSAGE = 'Failed to load address book'
 
 describe('#addressBookListController', () => {
   const readPage = startServerWithPageReader()
-  const { entriesWith: infoLogs } = recordModuleLoggerInfo()
+  const { linesWithMessage: infoLogs } = recordEcsLogLines()
 
   test("renders the results count, column headings, and each address's View link and country label", async () => {
     stubAddressPage({ page: '1' }, pageOf([highlandAddress, parisDepotAddress]))
@@ -140,18 +141,16 @@ describe('#addressBookListController', () => {
     expect(bodyRowCountOf($)).toBe(2)
     expect(textOf($, '.govuk-pagination__item--current')).toBe('2')
     expect(infoLogs(PAST_LAST_PAGE_MESSAGE)).toEqual([
-      {
+      ecsLine({
+        level: 'info',
+        message: PAST_LAST_PAGE_MESSAGE,
         fields: {
-          organisationId: ORGANISATION_ID,
-          searchTermLength: 0,
-          countryCodes: [],
-          searchRoles: [],
-          roles: DEFAULT_ADDRESS_BOOK_TAB.roles,
-          requestedPage: 99,
-          servedPage: 2
-        },
-        message: PAST_LAST_PAGE_MESSAGE
-      }
+          tenant: {
+            id: ORGANISATION_ID,
+            message: `roles ${DEFAULT_ADDRESS_BOOK_TAB.roles.join(',')}, searchTermLength 0, requestedPage 99, servedPage 2`
+          }
+        }
+      })
     ])
   })
 
@@ -254,7 +253,7 @@ describe('#addressBookListController', () => {
 
 describe('#addressBookListController — search term privacy', () => {
   const readPage = startServerWithPageReader()
-  const { entriesWith: infoLogs } = recordModuleLoggerInfo()
+  const { linesWithMessage: infoLogs } = recordEcsLogLines()
 
   test('logs no trace of a typed search term when falling back past the last page', async () => {
     const SEARCH_TERM = 'confidential-trader-name'
@@ -274,14 +273,16 @@ describe('#addressBookListController — search term privacy', () => {
 
     expect(statusCode).toBe(statusCodes.ok)
     const [logged] = infoLogs(PAST_LAST_PAGE_MESSAGE)
-    expect(JSON.stringify(logged.fields)).not.toContain(SEARCH_TERM)
-    expect(logged.fields.searchTermLength).toBe(SEARCH_TERM.length)
+    expect(JSON.stringify(logged)).not.toContain(SEARCH_TERM)
+    expect(logged.tenant.message).toContain(
+      `searchTermLength ${SEARCH_TERM.length}`
+    )
   })
 })
 
 describe('#addressBookListController — the Transporter tab', () => {
   const readPage = startServerWithPageReader()
-  const { entriesWith: infoLogs } = recordModuleLoggerInfo()
+  const { linesWithMessage: infoLogs } = recordEcsLogLines()
 
   const stubTransporterPastLastPage = (query = {}) => ({
     pastLastPage: stubTransporterPage(
@@ -294,21 +295,21 @@ describe('#addressBookListController — the Transporter tab', () => {
     )
   })
 
-  const expectTransporterPastLastPageLogged = (types) =>
+  const expectTransporterPastLastPageLogged = (types) => {
+    const typesText = types.length > 0 ? `types ${types.join(',')}, ` : ''
     expect(infoLogs(PAST_LAST_PAGE_MESSAGE)).toEqual([
-      {
+      ecsLine({
+        level: 'info',
+        message: PAST_LAST_PAGE_MESSAGE,
         fields: {
-          organisationId: ORGANISATION_ID,
-          searchTermLength: 0,
-          countryCodes: [],
-          searchTypes: [],
-          types,
-          requestedPage: 99,
-          servedPage: 1
-        },
-        message: PAST_LAST_PAGE_MESSAGE
-      }
+          tenant: {
+            id: ORGANISATION_ID,
+            message: `${typesText}searchTermLength 0, requestedPage 99, servedPage 1`
+          }
+        }
+      })
     ])
+  }
 
   test("renders a transporter's View link at its own transporter URL, carrying the Transporter tab as its return", async () => {
     stubTransporterPage(
@@ -363,7 +364,7 @@ describe('#addressBookListController — the Transporter tab', () => {
 
 describe('#addressBookListController when the address book cannot be reached', () => {
   const readPage = startServerWithPageReader()
-  const { entriesWith: errorLogs } = recordModuleLoggerError()
+  const { linesWithMessage: errorLogs } = recordEcsLogLines()
 
   test('returns 500 with the heading, intro, Add button and filter but no results line or table, and logs the failure once', async () => {
     stubAddressBookUnavailable()
@@ -392,14 +393,17 @@ describe('#addressBookListController when the address book cannot be reached', (
     expect(resultsLineOf($)).toBe('')
     expect(tableHeadingsOf($)).toEqual([])
     expect(errorLogs(LOAD_FAILED_MESSAGE)).toEqual([
-      {
+      ecsLine({
+        level: 'error',
+        message: LOAD_FAILED_MESSAGE,
         fields: {
-          err: expect.any(Error),
-          organisationId: ORGANISATION_ID,
-          addressType: DEFAULT_ADDRESS_BOOK_TAB.addressType
-        },
-        message: LOAD_FAILED_MESSAGE
-      }
+          error: ANY_ECS_ERROR,
+          tenant: {
+            id: ORGANISATION_ID,
+            message: `addressType ${DEFAULT_ADDRESS_BOOK_TAB.addressType}`
+          }
+        }
+      })
     ])
   })
 })

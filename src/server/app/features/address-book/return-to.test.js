@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test } from 'vitest'
 
 import { config } from '../../../../config/config.js'
 import {
@@ -9,6 +9,10 @@ import {
   addressEditPath,
   MALFORMED_ADDRESS_ID
 } from '../../../common/test-helpers/address-book-requests.js'
+import {
+  ecsLine,
+  recordEcsLogLines
+} from '../../../common/test-helpers/ecs-log-lines.js'
 import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
 import {
   deadLinkDestination,
@@ -18,14 +22,6 @@ import {
   returnDestinationOf,
   pathWithReturn
 } from './return-to.js'
-
-const mockLoggerInfo = vi.fn()
-
-vi.mock('../../../common/helpers/logging/logger.js', () => ({
-  createLogger: () => ({
-    info: (...args) => mockLoggerInfo(...args)
-  })
-}))
 
 const OTHER_ADDRESS_ID = '111111111111111111111111'
 const ANIMALS_FRONTEND_ORIGIN = new URL(
@@ -45,9 +41,10 @@ const requestWithReturn = (returnQuery) => ({ query: { return: returnQuery } })
 
 restoreConfigAfterEach(['stubMode'])
 
+const { lines } = recordEcsLogLines()
+
 beforeEach(() => {
   config.set('stubMode', false)
-  mockLoggerInfo.mockClear()
 })
 
 describe('#honouredReturnOf', () => {
@@ -140,6 +137,17 @@ describe('#honouredReturnOf', () => {
 describe('#honouredReturnOf refusal log', () => {
   const REQUEST_PATH = '/address-book/x'
 
+  const refusalLine = ({ requestedReturn, reason }) =>
+    ecsLine({
+      level: 'info',
+      message: 'Return query refused, ignoring it',
+      fields: {
+        url: { path: REQUEST_PATH },
+        event: { reason },
+        tenant: { message: `requestedReturn ${requestedReturn}` }
+      }
+    })
+
   const refuse = (requestedReturn) =>
     honouredReturnOf({
       path: REQUEST_PATH,
@@ -158,10 +166,12 @@ describe('#honouredReturnOf refusal log', () => {
     (reason, requestedReturn) => {
       refuse(requestedReturn)
 
-      expect(mockLoggerInfo).toHaveBeenCalledExactlyOnceWith(
-        { path: REQUEST_PATH, requestedReturn, reason },
-        'Return query refused, ignoring it'
-      )
+      expect(lines()).toEqual([
+        refusalLine({
+          requestedReturn: [requestedReturn].flat().join(','),
+          reason
+        })
+      ])
     }
   )
 
@@ -175,22 +185,20 @@ describe('#honouredReturnOf refusal log', () => {
 
       refuse(requestedReturn)
 
-      expect(mockLoggerInfo).toHaveBeenCalledExactlyOnceWith(
-        {
-          path: REQUEST_PATH,
+      expect(lines()).toEqual([
+        refusalLine({
           requestedReturn: new URL(requestedReturn, ANIMALS_FRONTEND_ORIGIN)
             .href,
           reason: 'animals frontend return refused in stub mode'
-        },
-        'Return query refused, ignoring it'
-      )
+        })
+      ])
     }
   )
 
   test('Should not log an honoured return', () => {
     refuse('/')
 
-    expect(mockLoggerInfo).not.toHaveBeenCalled()
+    expect(lines()).toEqual([])
   })
 })
 

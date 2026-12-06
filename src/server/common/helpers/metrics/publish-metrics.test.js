@@ -61,14 +61,10 @@ describe('publish metrics', () => {
     const [line] = ecsLog.lines()
     expect(line['log.level']).toBe('warn')
     expect(line.message).toBe('Could not publish metrics')
-    expect(line.dimensions).toEqual({
-      dependency: 'address-book',
-      operation: 'list-addresses'
+    expect(line.tenant).toEqual({
+      message:
+        'metricNames external.call.duration, external.call.failure, dependency address-book, operation list-addresses'
     })
-    expect(line.metrics).toEqual([
-      'external.call.duration',
-      'external.call.failure'
-    ])
     expect(line.error.message).toBe('agent unavailable')
   })
 })

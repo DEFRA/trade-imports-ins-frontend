@@ -4,6 +4,10 @@ import Wreck from '@hapi/wreck'
 import { HttpsProxyAgent } from 'https-proxy-agent'
 
 import { config } from '../config/config.js'
+import { tenantFields } from '../server/common/helpers/logging/log-fields.js'
+
+const serverAddress = ({ host, port }) =>
+  port === undefined ? host : `${host}:${port}`
 
 const connectWithOneRetry = (options, logger, oncreate) => {
   const neverOpenedCodes = new Set(['ETIMEDOUT', 'ECONNREFUSED'])
@@ -20,7 +24,10 @@ const connectWithOneRetry = (options, logger, oncreate) => {
         return
       }
       logger.warn(
-        { err: error, host: options.host, port: options.port },
+        {
+          err: error,
+          server: { address: serverAddress(options) }
+        },
         'Connection did not open, retrying once'
       )
       attempt(true)
@@ -95,7 +102,7 @@ export const proxyWreckHttpsCallsTo = (hostnames, logger) => {
   }
   Wreck.agents.https = new HostScopedProxyAgent(proxyUrl, hostnames)
   logger.info(
-    { hostnames },
+    tenantFields({ hostnames }),
     'Wreck HTTPS calls to these hostnames go through the HTTP proxy'
   )
 }
