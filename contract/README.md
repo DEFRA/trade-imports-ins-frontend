@@ -236,12 +236,12 @@ A run signs in to Government Gateway five times.
 `.github/workflows/idm-contract-tests.yml` runs the suite against the
 pinned stub and against IDM in cpdev, in two jobs.
 
-| When                                                                                                           | Against the stub | Against IDM in cpdev | A failure                                             |
-| -------------------------------------------------------------------------------------------------------------- | ---------------- | -------------------- | ----------------------------------------------------- |
-| A pull request that changes `contract/`, `vitest.contract.config.js` or the workflow, which holds the stub pin | yes              | no                   | fails the pull request's `IDM contract tests` check   |
-| Any other pull request                                                                                         | no               | no                   | `IDM contract tests` passes                           |
-| Daily at 06:00 UTC                                                                                             | yes              | yes                  | posts to the team's Slack channel, and blocks nothing |
-| On demand, from the Actions tab or `gh workflow run`                                                           | yes              | yes                  | fails the run, and blocks nothing                     |
+| When                                                                                                           | Against the stub | Against IDM in cpdev | A failure                                           |
+| -------------------------------------------------------------------------------------------------------------- | ---------------- | -------------------- | --------------------------------------------------- |
+| A pull request that changes `contract/`, `vitest.contract.config.js` or the workflow, which holds the stub pin | yes              | no                   | fails the pull request's `IDM contract tests` check |
+| Any other pull request                                                                                         | no               | no                   | `IDM contract tests` passes                         |
+| Daily at 06:00 UTC                                                                                             | yes              | yes                  | fails the run, and blocks nothing                   |
+| On demand, from the Actions tab or `gh workflow run`                                                           | yes              | yes                  | fails the run, and blocks nothing                   |
 
 `IDM contract tests` reports on every pull request, so it can be a
 required check. On a pull request it reflects the pinned stub only, so a
@@ -270,9 +270,8 @@ The cpdev job runs `npm run test:contract` with `IDM_UNDER_TEST=cpdev`. It
 reads the seven values in [Before you start](#before-you-start) from
 repository secrets with the same names as their environment variables.
 
-A failed daily run posts to the incoming webhook in the
-`IDM_CONTRACT_TESTS_SLACK_WEBHOOK_URL` repository secret. Without that
-secret, the run leaves a warning instead.
+Through the GitHub Slack app, `#trade-eudp-ins-cdp-notifications`
+follows the workflow's daily runs and runs started by hand.
 
 A daily run that fails most likely means IDM in cpdev has changed or is
 unavailable, a test account has lapsed, or a merged change does not match
