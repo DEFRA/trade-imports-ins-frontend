@@ -3,7 +3,7 @@ import { vi } from 'vitest'
 import {
   ANY_ECS_ERROR,
   ecsLine,
-  recordingStream
+  recordLogsWrittenTo
 } from '../../../server/common/test-helpers/ecs-log-lines.js'
 
 const mockReadFileSync = vi.fn()
@@ -123,21 +123,22 @@ describe('context and cache', () => {
       const readError = new Error('ENOENT: no such file or directory')
       const lines = []
       let contextImport
-      let writeLogsTo
-      let stopRecording
+      let logDestination
+      let recording
 
       beforeAll(async () => {
         vi.resetModules()
-        const loggerModule =
+        const { createLogger } =
           await import('../../../server/common/helpers/logging/logger.js')
-        ;({ writeLogsTo } = loggerModule)
-        loggerModule.createLogger().level = 'error'
+        ;({ logDestination } =
+          await import('../../../server/common/helpers/logging/logger-options.js'))
+        createLogger().level = 'error'
         contextImport = await import('./context.js')
       })
 
       beforeEach(async () => {
         lines.length = 0
-        stopRecording = writeLogsTo(recordingStream(lines))
+        recording = recordLogsWrittenTo(logDestination, lines)
         mockReadFileSync.mockImplementation(() => {
           throw readError
         })
@@ -146,7 +147,7 @@ describe('context and cache', () => {
       })
 
       afterEach(() => {
-        stopRecording()
+        recording.mockRestore()
       })
 
       test('Should log the read error with the manifest file name', () => {

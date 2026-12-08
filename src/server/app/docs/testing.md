@@ -56,7 +56,10 @@ for the pattern, and the helpers in
 module-level logger writes during each test of the enclosing `describe`, and
 returns `linesWithMessage(message)`, the lines written with that message, and
 `recordingLogger()`, a `request.logger` stand-in that keeps its lines in
-`entries`; both fail the test for a line CDP would not keep whole),
+`entries`; both fail the test for a line CDP would not keep whole, and
+`recordEcsLogLines()` records through
+`recordLogsWrittenTo(destination, lines)`, which spies the `logDestination`
+that `logger-options.js` exports),
 `refusing-proxy.js` (`listenAsRefusingProxy()`, a local HTTP proxy that
 records the first line of each request it receives and answers 502),
 `address-book-requests.js`, the one owner of the address book tests'
@@ -197,7 +200,11 @@ availability published each minute uses it. `ecs-log-lines.js` exports `recordEc
 which keeps every line the module logger writes during each test as parsed
 ECS JSON: `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
 `externalCallLine(action)` and `onlyExternalCallLine()`. It also exports
-`ECS_PLATFORM_FIELDS`, the fields the ECS format writes on every line, to
+`recordingLogger()`, a logger that keeps each line it writes, and
+`recordLogsWrittenTo(destination, lines)`, the destination spy that
+`recordEcsLogLines()` is built on and that a test which re-imports the logger
+module gives the `logDestination` it imported.
+It exports `ECS_PLATFORM_FIELDS`, the fields the ECS format writes on every line, to
 spread into an expected line, and `ecsLine({ level, message, fields })`, which
 builds a whole expected line. The repo's `vitest.config.js` sets `LOG_FORMAT`
 to `ecs`, so the lines are the deployed format. Every line `recordEcsLogLines()` and `recordingLogger()` record
