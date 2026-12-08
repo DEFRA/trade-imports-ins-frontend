@@ -162,27 +162,3 @@ jobs:
               *) exit 1 ;;
             esac
           done
-
-  notify:
-    name: Tell the team about a failed daily run
-    needs: [stub, cpdev]
-    if: >
-      always() &&
-      github.event_name == 'schedule' &&
-      (needs.stub.result != 'success' || needs.cpdev.result != 'success')
-    runs-on: ubuntu-latest
-    env:
-      SLACK_WEBHOOK_URL: ${{ secrets.IDM_CONTRACT_TESTS_SLACK_WEBHOOK_URL }}
-    steps:
-      - name: Warn that no Slack webhook is set
-        if: env.SLACK_WEBHOOK_URL == ''
-        run: echo "::warning title=No Slack webhook::IDM_CONTRACT_TESTS_SLACK_WEBHOOK_URL is not set, so the failed daily run was not posted to Slack"
-
-      - name: Post to Slack
-        if: env.SLACK_WEBHOOK_URL != ''
-        uses: slackapi/slack-github-action@v4
-        with:
-          webhook: ${{ env.SLACK_WEBHOOK_URL }}
-          webhook-type: incoming-webhook
-          payload: |
-            text: "The daily IDM contract tests failed (against the stub: ${{ needs.stub.result }}, against IDM in cpdev: ${{ needs.cpdev.result }}). IDM in cpdev may have changed or be unavailable, a test account may have lapsed, or a merged change may not match real IDM. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
