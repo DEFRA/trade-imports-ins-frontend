@@ -63,7 +63,7 @@ describe('publish metrics', () => {
     expect(line.message).toBe('Could not publish metrics')
     expect(line.tenant).toEqual({
       message:
-        'metricNames external.call.duration, external.call.failure, dependency address-book, operation list-addresses'
+        'metricNames external.call.duration+external.call.failure, dependency address-book, operation list-addresses'
     })
     expect(line.error.message).toBe('agent unavailable')
   })
