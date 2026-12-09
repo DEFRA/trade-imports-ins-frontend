@@ -9,10 +9,7 @@ async function startServer() {
   allowOneSecondPerAddressWhenConnecting()
   const logger = createLogger()
   if (config.get('httpProxy')) {
-    logger.info(
-      tenantFields({ reason: 'httpProxy' }),
-      'HTTP proxy configured; Wreck keeps its own agent'
-    )
+    logger.info('HTTP proxy configured; Wreck keeps its own agent')
   } else {
     useRetryingKeepAliveAgentForWreck(logger)
     logger.info('Wreck plain-HTTP calls use the retrying keep-alive agent')

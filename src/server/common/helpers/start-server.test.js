@@ -105,8 +105,7 @@ describe('#startServer', () => {
         {
           ...ECS_PLATFORM_FIELDS,
           'log.level': 'info',
-          message: 'HTTP proxy configured; Wreck keeps its own agent',
-          tenant: { message: 'reason httpProxy' }
+          message: 'HTTP proxy configured; Wreck keeps its own agent'
         }
       ])
       expect(JSON.stringify(ecsLog.lines())).not.toContain('proxy.test')
