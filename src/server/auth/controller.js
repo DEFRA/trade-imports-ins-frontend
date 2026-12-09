@@ -20,13 +20,6 @@ export const authPaths = Object.freeze({
   organisation: '/auth/organisation'
 })
 
-/**
- * Renders the page saying the service is unable to sign the user in.
- *
- * @param {object} h - the Hapi response toolkit
- * @param {{ signInUrl: string }} options - where the page's try-again link goes
- * @returns {object} the rendered view
- */
 export const renderUnableToSignIn = (h, { signInUrl }) =>
   h.view('auth/unauthorised', {
     ...base(sharedCopy.unauthorised.title),
