@@ -91,7 +91,7 @@ const get = (request, h) => {
   })
 }
 
-const logDestination = (
+const logChosenNotificationType = (
   request,
   { notificationReference, ...values },
   message
@@ -113,7 +113,7 @@ const returnToNotification = (request, h, returningNotification) => {
     returningNotification.type,
     returningNotification.reference
   )
-  logDestination(
+  logChosenNotificationType(
     request,
     {
       notificationReference: returningNotification.reference,
@@ -132,7 +132,7 @@ const handOverToJourney = (
   returningNotification
 ) => {
   const destination = startUrlFor(notificationType)
-  logDestination(
+  logChosenNotificationType(
     request,
     {
       notificationType,
