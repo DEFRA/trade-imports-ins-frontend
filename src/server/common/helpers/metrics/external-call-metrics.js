@@ -11,9 +11,8 @@ const logger = createLogger()
 
 /**
  * A call to a dependency: the dependency and the fixed operation it is
- * recorded under, as the metric contract names them, such as
- * `address-book` and `get-address`. `interfaceId` names it in its log line
- * only.
+ * recorded under, as the metric contract names them. `interfaceId` names it
+ * in its log line only.
  *
  * @typedef {{ dependency: string, operation: string, interfaceId?: string }} ExternalCall
  */
