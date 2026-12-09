@@ -185,6 +185,33 @@ enforced — only the external round-trip is bypassed — and the switch is
 refused in production. The Playwright suite sets it for its own web
 server, so `npm run test:fit` needs no other service running.
 
+## Sign-in through the routing proxy (`AUTH_MODE=proxy`)
+
+With `AUTH_MODE=proxy` this service runs no sign-in of its own.
+[trade-imports-routing-proxy](https://github.com/DEFRA/trade-imports-routing-proxy)
+signs the user in with Defra ID, keeps and refreshes their tokens, and
+forwards every request here with the user's Defra ID access token as
+`Authorization: Bearer <token>`.
+
+- Each request's token is verified against the keys in the Defra ID
+  discovery document at `DEFRA_ID_OIDC_CONFIGURATION_URL`: signature and
+  expiry, and the audience when `AUTH_PROXY_EXPECTED_AUDIENCE` is set (set it
+  to the routing proxy's Defra ID client ID; leave it empty against the stub,
+  which issues a random audience). A verified token is cached until it
+  expires.
+- The credentials match what the service sign-in keeps: the token's claims,
+  `crn`, `name`, `organisationId` (from `currentRelationshipId`, required, or
+  403), `role`, `scope` and `token`.
+- A GET or HEAD with no token is redirected to `/auth/sign-in?redirect=<path>`,
+  which the routing proxy serves on the same origin. Any other request with no
+  token, and any token that fails verification, gets 401.
+- The `/auth/sign-in`, `/auth/sign-in-oidc`, `/auth/sign-out`,
+  `/auth/sign-out-oidc` and `/auth/organisation` routes are not served; the
+  routing proxy owns `/auth/*`. `DEFRA_ID_CLIENT_ID`, `DEFRA_ID_CLIENT_SECRET`
+  and the redirect URLs are not used.
+- Run the routing proxy with `INS_FRONTEND_URL` pointing here and browse to
+  the routing proxy, not to this service.
+
 ## Sign-in through the real Defra ID (IDM)
 
 A second, hidden sign-in goes through the real Defra ID in CP-Dev, to show

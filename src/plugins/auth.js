@@ -7,7 +7,8 @@ import { getSafeRedirect } from '../auth/get-safe-redirect.js'
 import { bellOptionsFor } from '../auth/bell-options.js'
 import { config } from '../config/config.js'
 import { authPaths } from '../server/auth/controller.js'
-import { isStubMode } from '../server/common/services/mode.js'
+import { isProxyAuthMode, isStubMode } from '../server/common/services/mode.js'
+import { PROXY_BEARER_SCHEME, proxyBearerScheme } from '../auth/proxy-bearer.js'
 
 export const SERVICE_SIGN_IN_STRATEGY = 'defra-id'
 
@@ -15,6 +16,13 @@ export const authPlugin = {
   plugin: {
     name: 'auth-plugin',
     register: async (server) => {
+      if (isProxyAuthMode()) {
+        server.auth.scheme(PROXY_BEARER_SCHEME, proxyBearerScheme)
+        server.auth.strategy('session', PROXY_BEARER_SCHEME)
+        server.auth.default('session')
+        return
+      }
+
       server.auth.strategy('session', 'cookie', getCookieOptions())
       server.auth.default('session')
 
