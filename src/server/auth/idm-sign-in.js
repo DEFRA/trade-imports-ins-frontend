@@ -68,7 +68,8 @@ const claimsOf = (token) => Jwt.token.decode(token).decoded.payload
 const unverifiedClaimsOf = (token) => {
   try {
     return claimsOf(token)
-  } catch {
+  } catch (err) {
+    logger.warn({ err }, 'IDM ID token could not be decoded')
     return {}
   }
 }

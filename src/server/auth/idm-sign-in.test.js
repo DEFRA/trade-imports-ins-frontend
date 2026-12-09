@@ -497,6 +497,31 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
     expect(JSON.stringify(loggedWith(tokenRefused))).not.toContain(IDM_STATE)
   })
 
+  test('Should show the unable to sign in page and log the decode failure when the ID token cannot be decoded', async () => {
+    const tokenRefused = 'IDM ID token refused'
+    const decodeFailed = 'IDM ID token could not be decoded'
+
+    const { payload } = await completeSignIn({ idToken: 'not-a-jwt' })
+
+    expectUnableToSignInPage(payload)
+    expect(loggedWith(decodeFailed)).toEqual([
+      {
+        ...ECS_PLATFORM_FIELDS,
+        'log.level': 'warn',
+        message: decodeFailed,
+        error: expect.objectContaining({ message: expect.any(String) })
+      }
+    ])
+    expect(loggedWith(tokenRefused)).toEqual([
+      {
+        ...ECS_PLATFORM_FIELDS,
+        'log.level': 'error',
+        message: tokenRefused,
+        error: expect.objectContaining({ message: expect.any(String) })
+      }
+    ])
+  })
+
   test('Should send a visitor with no IDM sign-in from the signed-in page to the start page', async () => {
     const { statusCode, headers } = await openSignedInPage('')
 
