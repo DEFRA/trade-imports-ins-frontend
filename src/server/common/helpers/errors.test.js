@@ -216,10 +216,10 @@ describe('#catchAll', () => {
     )
   })
 
-  test('Should log the cause a server error carries in place of the error, so a reference data outage says why it happened', () => {
+  test('Should log the Boom cause in place of the Boom when Request failed', () => {
     const cause = new Error('connect ECONNREFUSED')
 
-    catchAll(serverErrorRequest({ dataset: 'countries', cause }), mockToolkit)
+    catchAll(serverErrorRequest({ cause }), mockToolkit)
 
     expect(requestLogger.entries).toEqual([
       failureLine(ecsError('connect ECONNREFUSED'))
