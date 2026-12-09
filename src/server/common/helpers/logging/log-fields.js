@@ -37,15 +37,6 @@ export const mergeLineFields = (fields, otherFields) => {
   return merged
 }
 
-/**
- * Makes an error to log in place of a parse failure. The parser's own message
- * quotes the input it could not read, so the error keeps the parse failure's
- * class and stack frames and carries a fixed message instead.
- *
- * @param {Error} parseError - the error the parser threw
- * @returns {Error} an error of the same class with a fixed message, whose
- *   stack is the fixed first line followed by the parser's own frames
- */
 export const parseFailureWithoutInput = (parseError) => {
   const message = 'Input could not be parsed'
   const stackFrame = /^\s+at /
