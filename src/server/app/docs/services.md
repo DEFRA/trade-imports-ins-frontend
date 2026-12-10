@@ -162,8 +162,8 @@ calls them, so there is no stub and no facade: that sign-in is off unless
 the auth service's URL is set. A refusal is thrown as described in
 [Shared HTTP helpers](#shared-http-helpers); its problem body's `code`
 names it (`sign-in-unknown`, `sign-in-refused`, `access-refused`,
-`sign-in-inconsistent`). The API is described in the workspace's
-`workareas/shared/EUDPA-879-ins-auth-spike/trade-imports-auth/api-contract.locked.yaml`.
+`sign-in-inconsistent`). The API is described in `trade-imports-auth`'s
+[`docs/openapi/api-contract.locked.yaml`](https://github.com/DEFRA/trade-imports-auth/blob/main/docs/openapi/api-contract.locked.yaml).
 
 ### idm-stub
 

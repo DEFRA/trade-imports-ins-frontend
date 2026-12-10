@@ -54,8 +54,8 @@ answer: `sign-in-unknown` and `sign-in-refused` start the sign-in again,
 `sign-in-inconsistent` shows the unable-to-sign-in page. `/auth/next/sign-in`
 passes an optional `relationshipId` on, which asks IDM to pre-select that
 organisation. Nothing else in the service reads the two cookies yet. The API
-it calls is described in the workspace's
-`workareas/shared/EUDPA-879-ins-auth-spike/trade-imports-auth/api-contract.locked.yaml`.
+it calls is described in `trade-imports-auth`'s
+[`docs/openapi/api-contract.locked.yaml`](https://github.com/DEFRA/trade-imports-auth/blob/main/docs/openapi/api-contract.locked.yaml).
 
 Then it registers the IDM stub's users page
 ([`idm-stub-users.js`](../../auth/idm-stub-users.js)), which stands in for the
