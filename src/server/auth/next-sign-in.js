@@ -4,10 +4,7 @@ import { getSafeRedirect } from '../../auth/get-safe-redirect.js'
 import { config } from '../../config/config.js'
 import { unauthorisedPage } from '../app/auth/page.js'
 import { RefusedCallError } from '../app/services/http/dependency-error.js'
-import {
-  beginSignIn,
-  completeSignIn
-} from '../app/services/session-service/client.js'
+import { beginSignIn, completeSignIn } from '../app/services/auth/client.js'
 import { base, sharedCopy } from '../app/shared/kit.js'
 import { statusCodes } from '../common/constants/status-codes.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
@@ -63,7 +60,7 @@ const beginSignInFor = async (request, h) => {
       .redirect(authorizeUrl)
       .state(nextSignInCookies.binding, bindingValue)
   } catch (err) {
-    logger.error({ err }, 'Session service did not begin a sign-in')
+    logger.error({ err }, 'Auth service did not begin a sign-in')
     return renderUnableToSignIn(h, { signInUrl: signInAgainUrl() }).code(
       statusCodes.internalServerError
     )
@@ -112,7 +109,7 @@ const answerRefusedCompletion = (err, h) => {
       )
       return showUnableToSignIn(h, statusCodes.unauthorized)
     default:
-      logger.error({ err }, 'Session service did not complete a sign-in')
+      logger.error({ err }, 'Auth service did not complete a sign-in')
       return showUnableToSignIn(h, statusCodes.internalServerError)
   }
 }
@@ -198,11 +195,11 @@ export const nextSignInRoutes = {
     name: 'next-sign-in-routes',
     register(server) {
       if (
-        !config.get('sessionServiceApi.baseUrl') ||
+        !config.get('tradeImportsAuthApi.baseUrl') ||
         !config.get('insPublic.baseUrl')
       ) {
         logger.info(
-          'No session service or INS public base URL set, sign-in under /auth/next not served'
+          'No auth service or INS public base URL set, sign-in under /auth/next not served'
         )
         return
       }

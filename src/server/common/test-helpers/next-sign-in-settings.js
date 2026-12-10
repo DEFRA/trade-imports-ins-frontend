@@ -3,7 +3,7 @@ import { afterAll, beforeAll } from 'vitest'
 import { config } from '../../../config/config.js'
 
 export const nextSignInSettings = Object.freeze({
-  'sessionServiceApi.baseUrl': 'http://session-service.test',
+  'tradeImportsAuthApi.baseUrl': 'http://auth.test',
   'insPublic.baseUrl': 'http://localhost:3004'
 })
 

@@ -300,13 +300,13 @@ export const config = convict({
       env: 'IDM_REDIRECT_URL'
     }
   },
-  sessionServiceApi: {
+  tradeImportsAuthApi: {
     baseUrl: {
-      doc: 'Session service base URL, as this service reaches it. With insPublic.baseUrl, turns on the sign-in under /auth/next; unset leaves it unserved.',
+      doc: 'Base URL of the auth service, trade-imports-auth, as this service reaches it. With insPublic.baseUrl, turns on the sign-in under /auth/next; unset leaves it unserved.',
       format: 'url',
       nullable: true,
       default: null,
-      env: 'SESSION_SERVICE_URL'
+      env: 'TRADE_IMPORTS_AUTH_URL'
     }
   },
   insPublic: {

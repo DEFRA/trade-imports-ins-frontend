@@ -11,7 +11,7 @@ import {
   configureNextSignIn,
   nextSignInSettings
 } from '../common/test-helpers/next-sign-in-settings.js'
-import { sessionServiceApi } from '../common/test-helpers/real-mode.js'
+import { authApi } from '../common/test-helpers/real-mode.js'
 import { textOf } from '../common/test-helpers/rendered-text.js'
 import {
   startRealModeServer,
@@ -55,13 +55,13 @@ const capture = () => {
 
 const answerBegin = (status, body) => {
   const begin = capture()
-  sessionServiceApi().post('/sign-ins', begin.recordBody).reply(status, body)
+  authApi().post('/sign-ins', begin.recordBody).reply(status, body)
   return begin.requests
 }
 
 const answerCompletion = (status, body) => {
   const completion = capture()
-  sessionServiceApi()
+  authApi()
     .post('/sign-ins/completions', completion.recordBody)
     .reply(status, body)
   return completion.requests
@@ -102,7 +102,7 @@ describe('#nextSignInRoutes switched off', () => {
   })
 
   test.each(Object.values(nextSignInPaths))(
-    'Should answer %s with 404 when no session service or INS public base URL is set',
+    'Should answer %s with 404 when no auth service or INS public base URL is set',
     async (path) => {
       const { statusCode } = await server.inject({ method: 'GET', url: path })
 
@@ -161,7 +161,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
     }).toEqual({ begun: [{ returnPath: '/' }], logged: 1 })
   })
 
-  test('Should ask the session service to pre-select the organisation a relationshipId names', async () => {
+  test('Should ask the auth service to pre-select the organisation a relationshipId names', async () => {
     const begun = answerBegin(statusCodes.created, {
       authorizeUrl,
       bindingValue: 'binding-1'
@@ -175,7 +175,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
     expect(begun).toEqual([{ returnPath: '/', relationshipId: 'rel-rebels' }])
   })
 
-  test('Should ask the session service for the organisation picker again when forceReselection is true', async () => {
+  test('Should ask the auth service for the organisation picker again when forceReselection is true', async () => {
     const begun = answerBegin(statusCodes.created, {
       authorizeUrl,
       bindingValue: 'binding-1'
@@ -189,7 +189,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
     expect(begun).toEqual([{ returnPath: '/', forceReselection: true }])
   })
 
-  test('Should answer 500 with the unable-to-sign-in page linking to sign in again, and log the error, when the session service fails', async () => {
+  test('Should answer 500 with the unable-to-sign-in page linking to sign in again, and log the error, when the auth service fails', async () => {
     answerBegin(statusCodes.internalServerError, {})
 
     const { statusCode, payload } = await getServer().inject({
@@ -202,8 +202,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
       statusCode,
       heading: textOf($, 'h1'),
       tryAgain: $('main a.govuk-link').attr('href'),
-      logged: errors.entriesWith('Session service did not begin a sign-in')
-        .length
+      logged: errors.entriesWith('Auth service did not begin a sign-in').length
     }).toEqual({
       statusCode: statusCodes.internalServerError,
       heading: sharedEn.unauthorised.heading,
@@ -298,7 +297,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
     }
   )
 
-  test('Should start the sign-in again without asking the session service when the callback carries no state', async () => {
+  test('Should start the sign-in again without asking the auth service when the callback carries no state', async () => {
     const { statusCode, headers } = await getServer().inject({
       method: 'GET',
       url: `${nextSignInPaths.callback}?code=code-1`
@@ -368,7 +367,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
     })
   })
 
-  test('Should answer 500 with the unable-to-sign-in page, and log the error, when the session service fails', async () => {
+  test('Should answer 500 with the unable-to-sign-in page, and log the error, when the auth service fails', async () => {
     answerCompletion(statusCodes.internalServerError, {})
 
     const { statusCode } = await getServer().inject({
@@ -379,7 +378,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
 
     expect({
       statusCode,
-      logged: errors.entriesWith('Session service did not complete a sign-in')
+      logged: errors.entriesWith('Auth service did not complete a sign-in')
         .length
     }).toEqual({ statusCode: statusCodes.internalServerError, logged: 1 })
   })

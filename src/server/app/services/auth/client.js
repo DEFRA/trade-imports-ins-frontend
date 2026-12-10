@@ -2,10 +2,10 @@ import { config } from '../../../../config/config.js'
 import { jsonDependencyHeaders } from '../../../common/helpers/dependency-headers.js'
 import { requestDependency } from '../http/request-dependency.js'
 
-const postToSessionService = async (operation, path, body) => {
+const postToAuth = async (operation, path, body) => {
   const response = await requestDependency(
-    { dependency: 'session-service', operation },
-    `${config.get('sessionServiceApi.baseUrl')}${path}`,
+    { dependency: 'auth', operation },
+    `${config.get('tradeImportsAuthApi.baseUrl')}${path}`,
     {
       method: 'POST',
       headers: jsonDependencyHeaders(),
@@ -20,17 +20,17 @@ const postToSessionService = async (operation, path, body) => {
  *
  * @param {{ returnPath: string, relationshipId?: string, forceReselection?: boolean }} signIn - the INS path to return to, the organisation IDM pre-selects, and whether IDM shows its organisation picker again
  * @returns {Promise<{ authorizeUrl: string, bindingValue: string }>} where to send the browser, and the value the binding cookie carries
- * @throws {import('../http/dependency-error.js').RefusedCallError} when the session service does not answer 201
+ * @throws {import('../http/dependency-error.js').RefusedCallError} when the auth service does not answer 201
  */
 export const beginSignIn = (signIn) =>
-  postToSessionService('begin-sign-in', '/sign-ins', signIn)
+  postToAuth('begin-sign-in', '/sign-ins', signIn)
 
 /**
  * Completes a sign-in from IDM's callback.
  *
  * @param {{ state: string, code?: string, error?: string, errorDescription?: string, bindingValue?: string }} completion - the callback's values and the binding cookie's value
  * @returns {Promise<{ sealedSessionValue: string, returnPath: string }>} the value the session cookie carries, and the INS path to return to
- * @throws {import('../http/dependency-error.js').RefusedCallError} when the session service refuses, its body's `code` naming the refusal
+ * @throws {import('../http/dependency-error.js').RefusedCallError} when the auth service refuses, its body's `code` naming the refusal
  */
 export const completeSignIn = (completion) =>
-  postToSessionService('complete-sign-in', '/sign-ins/completions', completion)
+  postToAuth('complete-sign-in', '/sign-ins/completions', completion)

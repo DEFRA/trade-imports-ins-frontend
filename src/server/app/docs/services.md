@@ -151,19 +151,19 @@ renders its network-error state. The stub serves the same three
 SW1A 1AA addresses for every search. The service is used only by the
 temporary dev/local `address-lookup-spike` page.
 
-### session-service
+### auth
 
-[`client.js`](../services/session-service/client.js) exports
+[`client.js`](../services/auth/client.js) exports
 `beginSignIn({ returnPath, relationshipId, forceReselection })` and
 `completeSignIn({ state, code, error, errorDescription, bindingValue })`,
-which call `POST /sign-ins` and `POST /sign-ins/completions` on the session
-service (`sessionServiceApi.baseUrl`). Only the sign-in under `/auth/next`
+which call `POST /sign-ins` and `POST /sign-ins/completions` on the auth
+service, `trade-imports-auth` (`tradeImportsAuthApi.baseUrl`). Only the sign-in under `/auth/next`
 calls them, so there is no stub and no facade: that sign-in is off unless
-the session service's URL is set. A refusal is thrown as described in
+the auth service's URL is set. A refusal is thrown as described in
 [Shared HTTP helpers](#shared-http-helpers); its problem body's `code`
 names it (`sign-in-unknown`, `sign-in-refused`, `access-refused`,
 `sign-in-inconsistent`). The API is described in the workspace's
-`workareas/shared/EUDPA-879-ins-auth-spike/session-service/api-contract.locked.yaml`.
+`workareas/shared/EUDPA-879-ins-auth-spike/trade-imports-auth/api-contract.locked.yaml`.
 
 ### idm-stub
 
@@ -183,12 +183,12 @@ described in [Shared HTTP helpers](#shared-http-helpers).
 | `tradeImportsInsBackendApi.baseUrl`    | `TRADE_IMPORTS_INS_BACKEND_URL`      | `http://localhost:8090` |
 | `tradeImportsAnimalsFrontend.baseUrl`  | `TRADE_IMPORTS_ANIMALS_FRONTEND_URL` | `http://localhost:3000` |
 | `tradeImportsPlantsFrontend.baseUrl`   | `TRADE_IMPORTS_PLANTS_FRONTEND_URL`  | `http://localhost:3003` |
-| `sessionServiceApi.baseUrl`            | `SESSION_SERVICE_URL`                | none                    |
+| `tradeImportsAuthApi.baseUrl`          | `TRADE_IMPORTS_AUTH_URL`             | none                    |
 | `insPublic.baseUrl`                    | `INS_PUBLIC_BASE_URL`                | none                    |
 | `idmStub.adminBaseUrl`                 | `IDM_STUB_ADMIN_URL`                 | none                    |
 | `idmStub.adminApiKey`                  | `IDM_STUB_ADMIN_API_KEY`             | empty                   |
 
-`SESSION_SERVICE_URL` and `INS_PUBLIC_BASE_URL` turn on the sign-in under
+`TRADE_IMPORTS_AUTH_URL` and `INS_PUBLIC_BASE_URL` turn on the sign-in under
 `/auth/next`, which is off while either is unset. `INS_PUBLIC_BASE_URL` is
 browser-visible: the routing proxy's address, where that sign-in sends the
 browser back into INS. `IDM_STUB_ADMIN_URL` turns on the IDM stub's users

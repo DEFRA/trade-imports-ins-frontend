@@ -51,7 +51,7 @@ See [`add/add.controller.test.js`](../features/address-book/add/add.controller.t
 for the pattern, and the helpers in
 [`common/test-helpers/`](../../common/test-helpers/): `real-mode.js`
 (`runInRealMode()`, `refuseOutboundHttp()`, `addressBookApi()`,
-`referenceDataApi()`, `insBackendApi()`, `sessionServiceApi()`,
+`referenceDataApi()`, `insBackendApi()`, `authApi()`,
 `idmStubAdminApi()`,
 `serveCountries(list)`),
 `module-logger-lines.js` (`recordModuleLoggerInfo()`,

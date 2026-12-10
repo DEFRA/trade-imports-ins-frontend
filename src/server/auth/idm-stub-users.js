@@ -69,7 +69,7 @@ export const idmStubUsersRoutes = {
         )
       }
       if (
-        !config.get('sessionServiceApi.baseUrl') ||
+        !config.get('tradeImportsAuthApi.baseUrl') ||
         !config.get('insPublic.baseUrl')
       ) {
         logger.info(

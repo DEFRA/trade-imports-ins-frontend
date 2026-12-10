@@ -43,8 +43,7 @@ export const referenceDataApi = () =>
 export const insBackendApi = () =>
   nock(config.get('tradeImportsInsBackendApi.baseUrl'))
 
-export const sessionServiceApi = () =>
-  nock(config.get('sessionServiceApi.baseUrl'))
+export const authApi = () => nock(config.get('tradeImportsAuthApi.baseUrl'))
 
 export const idmStubAdminApi = () => nock(config.get('idmStub.adminBaseUrl'))
 

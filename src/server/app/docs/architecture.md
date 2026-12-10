@@ -38,24 +38,24 @@ Defra ID identity.
 
 Next, whatever the mode, it registers the sign-in under `/auth/next`
 ([`next-sign-in.js`](../../auth/next-sign-in.js)), the INS front door for
-the session service. It serves its routes only when both
-`SESSION_SERVICE_URL` and `INS_PUBLIC_BASE_URL` are set, and otherwise logs
-why. It does no OpenID Connect itself: `/auth/next/sign-in` asks the session
+the auth service, `trade-imports-auth`. It serves its routes only when both
+`TRADE_IMPORTS_AUTH_URL` and `INS_PUBLIC_BASE_URL` are set, and otherwise logs
+why. It does no OpenID Connect itself: `/auth/next/sign-in` asks the auth
 service to begin a sign-in, sets the `__Host-ins-signin-binding` cookie and
-sends the browser to the authorize URL the session service answers with;
-`/auth/next/callback` asks the session service to complete it, then sets the
+sends the browser to the authorize URL the auth service answers with;
+`/auth/next/callback` asks the auth service to complete it, then sets the
 `__Host-ins-session` cookie and sends the browser to the return path. Every
 redirect back into INS goes to `INS_PUBLIC_BASE_URL`, the routing proxy's
 address, never to a host from the request. A return path is honoured only
 when `getSafeRedirect` keeps it and it is outside `/auth/`; otherwise the
-user returns to the dashboard. The session service's refusals choose the
+user returns to the dashboard. The auth service's refusals choose the
 answer: `sign-in-unknown` and `sign-in-refused` start the sign-in again,
 `access-refused` shows a page offering to choose another organisation, and
 `sign-in-inconsistent` shows the unable-to-sign-in page. `/auth/next/sign-in`
 passes an optional `relationshipId` on, which asks IDM to pre-select that
 organisation. Nothing else in the service reads the two cookies yet. The API
 it calls is described in the workspace's
-`workareas/shared/EUDPA-879-ins-auth-spike/session-service/api-contract.locked.yaml`.
+`workareas/shared/EUDPA-879-ins-auth-spike/trade-imports-auth/api-contract.locked.yaml`.
 
 Then it registers the IDM stub's users page
 ([`idm-stub-users.js`](../../auth/idm-stub-users.js)), which stands in for the
