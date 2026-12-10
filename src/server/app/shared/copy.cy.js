@@ -32,6 +32,11 @@ export const copy = {
     bodyPrefix: 'Rhowch',
     signInLinkText: 'gynnig arall arni'
   },
+  accessRefused: {
+    title: "Ni allwch ddefnyddio'r gwasanaeth hwn ar gyfer y sefydliad hwn",
+    body: "Nid oes gennych rôl wedi'i chymeradwyo yn y sefydliad a ddewisoch. Gofynnwch i'w weinyddwr gymeradwyo eich mynediad.",
+    chooseAnotherOrganisation: 'Dewis sefydliad arall'
+  },
   errorSummary: {
     title: 'Mae problem'
   },

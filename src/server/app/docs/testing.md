@@ -51,7 +51,8 @@ See [`add/add.controller.test.js`](../features/address-book/add/add.controller.t
 for the pattern, and the helpers in
 [`common/test-helpers/`](../../common/test-helpers/): `real-mode.js`
 (`runInRealMode()`, `refuseOutboundHttp()`, `addressBookApi()`,
-`referenceDataApi()`, `insBackendApi()`, `serveCountries(list)`),
+`referenceDataApi()`, `insBackendApi()`, `sessionServiceApi()`,
+`serveCountries(list)`),
 `module-logger-lines.js` (`recordModuleLoggerInfo()`,
 `recordModuleLoggerWarn()` and `recordModuleLoggerError()`, which record the
 info, warn or error lines the module-level logger writes during each test of
@@ -164,7 +165,10 @@ interceptor at a discovery document's `jwks_uri`. `idm-sign-in-settings.js` hold
 `applyIdmSettings()` sets them, `idmSettingKeys` names them for restoring,
 `configureIdm()` sets them for every test of the enclosing `describe` and
 restores them after each, and `idmDiscoveryDocument` is IDM's discovery
-document.
+document. `next-sign-in-settings.js` holds the sign-in under `/auth/next`'s
+settings, `nextSignInSettings`, and `configureNextSignIn()` sets them before
+the enclosing `describe`'s server starts and puts them back after it, because
+that sign-in decides whether to serve its routes when the server starts.
 `serve-oidc-discovery.js` also exports
 `runAgainstMockOidcDiscoveryUrl({ restoringConfigKeys })`, which refuses
 outbound HTTP, restores the discovery URL and the named config keys after each

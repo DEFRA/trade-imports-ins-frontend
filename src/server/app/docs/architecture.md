@@ -34,7 +34,28 @@ the service's allowlist in `cdp-tenant-config`. Calls to every other host,
 the Defra ID stub's included, go direct. It keeps what IDM returned in the
 yar session for its own signed-in page, and never writes the auth cache or
 the session cookie, so the rest of the service keeps the stub or
-Defra ID identity. Last comes [`router.js`](../../router.js), which registers
+Defra ID identity.
+
+Next, whatever the mode, it registers the sign-in under `/auth/next`
+([`next-sign-in.js`](../../auth/next-sign-in.js)), the INS front door for
+the session service. It serves its routes only when both
+`SESSION_SERVICE_URL` and `INS_PUBLIC_BASE_URL` are set, and otherwise logs
+why. It does no OpenID Connect itself: `/auth/next/sign-in` asks the session
+service to begin a sign-in, sets the `__Host-ins-signin-binding` cookie and
+sends the browser to the authorize URL the session service answers with;
+`/auth/next/callback` asks the session service to complete it, then sets the
+`__Host-ins-session` cookie and sends the browser to the return path. Every
+redirect back into INS goes to `INS_PUBLIC_BASE_URL`, the routing proxy's
+address, never to a host from the request. A return path is honoured only
+when `getSafeRedirect` keeps it and it is outside `/auth/`; otherwise the
+user returns to the dashboard. The session service's refusals choose the
+answer: `sign-in-unknown` and `sign-in-refused` start the sign-in again,
+`access-refused` shows a page offering to choose another organisation, and
+`sign-in-inconsistent` shows the unable-to-sign-in page. Nothing else in the
+service reads the two cookies yet. The API it calls is described in the
+workspace's `workareas/shared/EUDPA-879-ins-auth-spike/session-service/api-contract.locked.yaml`.
+
+Last comes [`router.js`](../../router.js), which registers
 `health`, then — only when `auth.enabled` — the application plugin, then
 static files.
 

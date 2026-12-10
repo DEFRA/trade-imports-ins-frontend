@@ -300,6 +300,24 @@ export const config = convict({
       env: 'IDM_REDIRECT_URL'
     }
   },
+  sessionServiceApi: {
+    baseUrl: {
+      doc: 'Session service base URL, as this service reaches it. With insPublic.baseUrl, turns on the sign-in under /auth/next; unset leaves it unserved.',
+      format: 'url',
+      nullable: true,
+      default: null,
+      env: 'SESSION_SERVICE_URL'
+    }
+  },
+  insPublic: {
+    baseUrl: {
+      doc: "INS's public base URL, the routing proxy's address: every redirect the sign-in under /auth/next sends the browser to back into INS goes there, never to a host taken from the request. Unset leaves that sign-in unserved.",
+      format: 'url',
+      nullable: true,
+      default: null,
+      env: 'INS_PUBLIC_BASE_URL'
+    }
+  },
   cdpEnvironment: {
     doc: "The CDP-injected environment name, or 'local' when it is unset",
     format: [
