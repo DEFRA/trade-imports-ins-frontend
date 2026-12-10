@@ -7,17 +7,18 @@ export const nextSignInSettings = Object.freeze({
   'insPublic.baseUrl': 'http://localhost:3004'
 })
 
-/**
- * Turns the sign-in under /auth/next on for the enclosing `describe`, before
- * its server starts, and puts the settings back afterwards.
- */
-export const configureNextSignIn = () => {
+export const idmStubSettings = Object.freeze({
+  'idmStub.adminBaseUrl': 'http://idm-stub.test',
+  'idmStub.adminApiKey': 'idm-stub-admin-key'
+})
+
+const configureForDescribe = (settings) => {
   const originalValues = Object.fromEntries(
-    Object.keys(nextSignInSettings).map((key) => [key, config.get(key)])
+    Object.keys(settings).map((key) => [key, config.get(key)])
   )
 
   beforeAll(() => {
-    for (const [key, value] of Object.entries(nextSignInSettings)) {
+    for (const [key, value] of Object.entries(settings)) {
       config.set(key, value)
     }
   })
@@ -28,3 +29,17 @@ export const configureNextSignIn = () => {
     }
   })
 }
+
+/**
+ * Turns the sign-in under /auth/next on for the enclosing `describe`, before
+ * its server starts, and puts the settings back afterwards.
+ */
+export const configureNextSignIn = () =>
+  configureForDescribe(nextSignInSettings)
+
+/**
+ * Points the front door at the IDM stub's Admin API for the enclosing
+ * `describe`, before its server starts, and puts the settings back afterwards.
+ * The page it serves also needs the sign-in under /auth/next on.
+ */
+export const configureIdmStub = () => configureForDescribe(idmStubSettings)

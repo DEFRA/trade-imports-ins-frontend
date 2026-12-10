@@ -9,6 +9,7 @@ import { authPlugin } from '../plugins/auth.js'
 import { authRoutes } from './auth/index.js'
 import { stubSignInRoutes } from './auth/stub-sign-in.js'
 import { idmSignInRoutes } from './auth/idm-sign-in.js'
+import { idmStubUsersRoutes } from './auth/idm-stub-users.js'
 import { nextSignInRoutes } from './auth/next-sign-in.js'
 import { config } from '../config/config.js'
 import { isStubMode } from './common/services/mode.js'
@@ -80,6 +81,7 @@ export async function createServer() {
       : []),
     idmSignInRoutes,
     nextSignInRoutes,
+    idmStubUsersRoutes,
     router
   ])
 

@@ -46,6 +46,8 @@ export const insBackendApi = () =>
 export const sessionServiceApi = () =>
   nock(config.get('sessionServiceApi.baseUrl'))
 
+export const idmStubAdminApi = () => nock(config.get('idmStub.adminBaseUrl'))
+
 export const serveCountries = (countries) =>
   referenceDataApi()
     .persist()

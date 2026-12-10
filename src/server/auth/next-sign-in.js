@@ -43,7 +43,11 @@ const refusalCodeOf = (err) =>
   err instanceof RefusedCallError ? err.body?.code : undefined
 
 const beginSignInFor = async (request, h) => {
-  const { returnPath: askedReturnPath, forceReselection } = request.query
+  const {
+    returnPath: askedReturnPath,
+    relationshipId,
+    forceReselection
+  } = request.query
   const returnPath = honouredReturnPath(askedReturnPath)
   if (askedReturnPath !== undefined && returnPath !== askedReturnPath) {
     logger.info('Sign-in return path refused, returning to the dashboard')
@@ -52,6 +56,7 @@ const beginSignInFor = async (request, h) => {
   try {
     const { authorizeUrl, bindingValue } = await beginSignIn({
       returnPath,
+      ...(relationshipId && { relationshipId }),
       ...(forceReselection && { forceReselection })
     })
     return h
@@ -157,6 +162,7 @@ const MINUTES_PER_HOUR = 60
 const SIGN_IN_ROUND_TRIP_MINUTES = 10
 const SESSION_HOURS = 8
 const RETURN_PATH_MAX_LENGTH = 2048
+const RELATIONSHIP_ID_MAX_LENGTH = 64
 
 const minutesInMs = (minutes) => minutes * SECONDS_PER_MINUTE * MS_PER_SECOND
 
@@ -169,6 +175,7 @@ const routes = [
       validate: {
         query: Joi.object({
           returnPath: Joi.string().max(RETURN_PATH_MAX_LENGTH),
+          relationshipId: Joi.string().max(RELATIONSHIP_ID_MAX_LENGTH),
           forceReselection: Joi.boolean()
         })
       }

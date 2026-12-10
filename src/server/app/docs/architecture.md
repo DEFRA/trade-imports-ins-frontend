@@ -51,9 +51,22 @@ when `getSafeRedirect` keeps it and it is outside `/auth/`; otherwise the
 user returns to the dashboard. The session service's refusals choose the
 answer: `sign-in-unknown` and `sign-in-refused` start the sign-in again,
 `access-refused` shows a page offering to choose another organisation, and
-`sign-in-inconsistent` shows the unable-to-sign-in page. Nothing else in the
-service reads the two cookies yet. The API it calls is described in the
-workspace's `workareas/shared/EUDPA-879-ins-auth-spike/session-service/api-contract.locked.yaml`.
+`sign-in-inconsistent` shows the unable-to-sign-in page. `/auth/next/sign-in`
+passes an optional `relationshipId` on, which asks IDM to pre-select that
+organisation. Nothing else in the service reads the two cookies yet. The API
+it calls is described in the workspace's
+`workareas/shared/EUDPA-879-ins-auth-spike/session-service/api-contract.locked.yaml`.
+
+Then it registers the IDM stub's users page
+([`idm-stub-users.js`](../../auth/idm-stub-users.js)), which stands in for the
+organisation picker the IDM stub does not have. When `IDM_STUB_ADMIN_URL` is
+set and the sign-in under `/auth/next` is on, `/auth/next/stub-users` lists a
+row for each user and organisation the stub holds, read from its Admin API,
+and each row links to `/auth/next/sign-in` with that organisation's
+`relationshipId`. The tester then enters the user's email address on the
+stub's own login page. Where real IDM is used (`ENVIRONMENT` is `test`,
+`ext-test` or `prod`), the service refuses to start with
+`IDM_STUB_ADMIN_URL` set. Delete the page when the stub has a picker.
 
 Last comes [`router.js`](../../router.js), which registers
 `health`, then — only when `auth.enabled` — the application plugin, then

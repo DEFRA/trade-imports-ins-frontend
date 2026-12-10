@@ -52,6 +52,7 @@ for the pattern, and the helpers in
 [`common/test-helpers/`](../../common/test-helpers/): `real-mode.js`
 (`runInRealMode()`, `refuseOutboundHttp()`, `addressBookApi()`,
 `referenceDataApi()`, `insBackendApi()`, `sessionServiceApi()`,
+`idmStubAdminApi()`,
 `serveCountries(list)`),
 `module-logger-lines.js` (`recordModuleLoggerInfo()`,
 `recordModuleLoggerWarn()` and `recordModuleLoggerError()`, which record the
@@ -169,6 +170,8 @@ document. `next-sign-in-settings.js` holds the sign-in under `/auth/next`'s
 settings, `nextSignInSettings`, and `configureNextSignIn()` sets them before
 the enclosing `describe`'s server starts and puts them back after it, because
 that sign-in decides whether to serve its routes when the server starts.
+`configureIdmStub()` does the same for the IDM stub's Admin API
+settings, `idmStubSettings`.
 `serve-oidc-discovery.js` also exports
 `runAgainstMockOidcDiscoveryUrl({ restoringConfigKeys })`, which refuses
 outbound HTTP, restores the discovery URL and the named config keys after each

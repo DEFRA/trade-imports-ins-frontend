@@ -1,0 +1,38 @@
+{% extends 'shared/layout.njk' %}
+
+{% block journeyContent %}
+  <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+  <p class="govuk-body">The IDM stub has no organisation picker, so choose a user and one of their organisations here.</p>
+  <p class="govuk-body">Copy the user's email address first. The next page asks for it.</p>
+
+  {% if users.length %}
+    <table class="govuk-table" data-testid="idm-stub-users">
+      <thead class="govuk-table__head">
+        <tr class="govuk-table__row">
+          <th scope="col" class="govuk-table__header">Name</th>
+          <th scope="col" class="govuk-table__header">Email address</th>
+          <th scope="col" class="govuk-table__header">Organisation</th>
+          <th scope="col" class="govuk-table__header">Roles</th>
+          <th scope="col" class="govuk-table__header"><span class="govuk-visually-hidden">Action</span></th>
+        </tr>
+      </thead>
+      <tbody class="govuk-table__body">
+        {% for user in users %}
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">{{ user.name }}</td>
+            <td class="govuk-table__cell">{{ user.email }}</td>
+            <td class="govuk-table__cell">{{ user.organisationName }}</td>
+            <td class="govuk-table__cell">
+              {% for role in user.roles %}{{ role }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+            </td>
+            <td class="govuk-table__cell">
+              <a class="govuk-link" href="{{ user.signInUrl }}">Sign in<span class="govuk-visually-hidden"> as {{ user.name }} at {{ user.organisationName }}</span></a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="govuk-body">The IDM stub has no users with an organisation.</p>
+  {% endif %}
+{% endblock %}

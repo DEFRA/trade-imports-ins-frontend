@@ -318,6 +318,22 @@ export const config = convict({
       env: 'INS_PUBLIC_BASE_URL'
     }
   },
+  idmStub: {
+    adminBaseUrl: {
+      doc: "The IDM stub's base URL, for its Admin API. With the sign-in under /auth/next on, serves a page listing the stub's users and organisations to sign in as, standing in for the organisation picker the stub lacks. Refused in test, ext-test and prod, which use real IDM; unset leaves the page unserved.",
+      format: 'url',
+      nullable: true,
+      default: null,
+      env: 'IDM_STUB_ADMIN_URL'
+    },
+    adminApiKey: {
+      doc: "The IDM stub's Admin API key",
+      format: String,
+      default: '',
+      env: 'IDM_STUB_ADMIN_API_KEY',
+      sensitive: true
+    }
+  },
   cdpEnvironment: {
     doc: "The CDP-injected environment name, or 'local' when it is unset",
     format: [

@@ -18,7 +18,7 @@ const postToSessionService = async (operation, path, body) => {
 /**
  * Begins a sign-in with IDM.
  *
- * @param {{ returnPath: string, forceReselection?: boolean }} signIn - the INS path to return to, and whether IDM shows its organisation picker again
+ * @param {{ returnPath: string, relationshipId?: string, forceReselection?: boolean }} signIn - the INS path to return to, the organisation IDM pre-selects, and whether IDM shows its organisation picker again
  * @returns {Promise<{ authorizeUrl: string, bindingValue: string }>} where to send the browser, and the value the binding cookie carries
  * @throws {import('../http/dependency-error.js').RefusedCallError} when the session service does not answer 201
  */

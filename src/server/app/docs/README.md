@@ -44,7 +44,9 @@ mode, the hidden IDM sign-in adds `/auth/idm/sign-in`,
 `/auth/signed-out`, none of them linked from the service. When
 `SESSION_SERVICE_URL` and `INS_PUBLIC_BASE_URL` are set, the sign-in through
 the session service adds `/auth/next/sign-in` and `/auth/next/callback`,
-not linked from the service either. The dashboard's row links leave the service for the
+not linked from the service either. With `IDM_STUB_ADMIN_URL` set as well,
+`/auth/next/stub-users` lists the IDM stub's users and organisations to sign
+in as. The dashboard's row links leave the service for the
 animals frontend (`TRADE_IMPORTS_ANIMALS_FRONTEND_URL`), which owns the
 notification a row represents. Choosing a type on `/notification-type` leaves
 the service too: the POST redirects to the start entry of the animals or

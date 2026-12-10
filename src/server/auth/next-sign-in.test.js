@@ -161,6 +161,20 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
     }).toEqual({ begun: [{ returnPath: '/' }], logged: 1 })
   })
 
+  test('Should ask the session service to pre-select the organisation a relationshipId names', async () => {
+    const begun = answerBegin(statusCodes.created, {
+      authorizeUrl,
+      bindingValue: 'binding-1'
+    })
+
+    await getServer().inject({
+      method: 'GET',
+      url: `${nextSignInPaths.signIn}?relationshipId=rel-rebels`
+    })
+
+    expect(begun).toEqual([{ returnPath: '/', relationshipId: 'rel-rebels' }])
+  })
+
   test('Should ask the session service for the organisation picker again when forceReselection is true', async () => {
     const begun = answerBegin(statusCodes.created, {
       authorizeUrl,

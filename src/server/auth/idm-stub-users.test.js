@@ -1,0 +1,182 @@
+import * as cheerio from 'cheerio'
+import { beforeEach, describe, expect, test } from 'vitest'
+
+import { config } from '../../config/config.js'
+import { statusCodes } from '../common/constants/status-codes.js'
+import {
+  configureIdmStub,
+  configureNextSignIn,
+  idmStubSettings
+} from '../common/test-helpers/next-sign-in-settings.js'
+import {
+  idmStubAdminApi,
+  runInRealMode
+} from '../common/test-helpers/real-mode.js'
+import { textsOf } from '../common/test-helpers/rendered-text.js'
+import { restoreConfigAfterEach } from '../common/test-helpers/restore-config-after-each.js'
+import { serveOidcDiscovery } from '../common/test-helpers/serve-oidc-discovery.js'
+import {
+  startRealModeServer,
+  startTestServer,
+  stopTestServer
+} from '../common/test-helpers/test-server.js'
+import { idmStubUsersPath } from './idm-stub-users.js'
+
+const serviceId = 'b6f7b9be-4b3e-4b1a-9c3a-111111111111'
+
+const relationship = (relationshipId, organisationName, status) => ({
+  relationshipId,
+  organisationId: `org-${relationshipId}`,
+  organisationName,
+  roles: [{ serviceId, roleName: 'Notifier', status }]
+})
+
+const luke = {
+  sub: 'sub-luke',
+  email: 'luke.skywalker@example.com',
+  firstName: 'Luke',
+  lastName: 'Skywalker',
+  relationships: [
+    relationship('rel-rebels', 'Rebels', 3),
+    relationship('rel-empire', 'Empire', 2)
+  ]
+}
+
+const answerAccounts = (status, body) =>
+  idmStubAdminApi()
+    .matchHeader('api-key', idmStubSettings['idmStub.adminApiKey'])
+    .get('/admin/accounts')
+    .reply(status, body)
+
+const rowsOf = (payload) => {
+  const $ = cheerio.load(payload)
+  return $('[data-testid="idm-stub-users"] tbody tr')
+    .map((_, row) => ({
+      cells: textsOf($, $(row).find('td').slice(0, 4)),
+      signInUrl: $(row).find('a').attr('href')
+    }))
+    .get()
+}
+
+describe(`#idmStubUsersRoutes GET ${idmStubUsersPath}`, () => {
+  configureNextSignIn()
+  configureIdmStub()
+  const getServer = startRealModeServer()
+
+  test("Should list a row per user and organisation, with each role's status, linking to sign in at that organisation, asking the Admin API with its key", async () => {
+    answerAccounts(statusCodes.ok, [luke])
+
+    const { statusCode, payload } = await getServer().inject({
+      method: 'GET',
+      url: idmStubUsersPath
+    })
+
+    expect({ statusCode, rows: rowsOf(payload) }).toEqual({
+      statusCode: statusCodes.ok,
+      rows: [
+        {
+          cells: [
+            'Luke Skywalker',
+            luke.email,
+            'Rebels',
+            'Notifier, Complete (approved)'
+          ],
+          signInUrl: '/auth/next/sign-in?relationshipId=rel-rebels'
+        },
+        {
+          cells: ['Luke Skywalker', luke.email, 'Empire', 'Notifier, Pending'],
+          signInUrl: '/auth/next/sign-in?relationshipId=rel-empire'
+        }
+      ]
+    })
+  })
+
+  test('Should list no rows, and say so, when no user has an organisation', async () => {
+    answerAccounts(statusCodes.ok, [{ ...luke, relationships: [] }])
+
+    const { payload } = await getServer().inject({
+      method: 'GET',
+      url: idmStubUsersPath
+    })
+
+    expect({
+      rows: rowsOf(payload),
+      saysSo: payload.includes(
+        'The IDM stub has no users with an organisation.'
+      )
+    }).toEqual({ rows: [], saysSo: true })
+  })
+
+  test("Should answer 500 when the stub's Admin API refuses", async () => {
+    answerAccounts(statusCodes.unauthorized, { error: 'unauthorized' })
+
+    const { statusCode } = await getServer().inject({
+      method: 'GET',
+      url: idmStubUsersPath
+    })
+
+    expect(statusCode).toBe(statusCodes.internalServerError)
+  })
+})
+
+describe('#idmStubUsersRoutes with no IDM stub Admin API set', () => {
+  configureNextSignIn()
+  const getServer = startRealModeServer()
+
+  test(`Should answer ${idmStubUsersPath} with 404`, async () => {
+    const { statusCode } = await getServer().inject({
+      method: 'GET',
+      url: idmStubUsersPath
+    })
+
+    expect(statusCode).toBe(statusCodes.notFound)
+  })
+})
+
+describe('#idmStubUsersRoutes with the sign-in under /auth/next off', () => {
+  configureIdmStub()
+  const getServer = startRealModeServer()
+
+  test(`Should answer ${idmStubUsersPath} with 404`, async () => {
+    const { statusCode } = await getServer().inject({
+      method: 'GET',
+      url: idmStubUsersPath
+    })
+
+    expect(statusCode).toBe(statusCodes.notFound)
+  })
+})
+
+describe('#idmStubUsersRoutes where real IDM is used', () => {
+  configureNextSignIn()
+  configureIdmStub()
+  runInRealMode()
+  restoreConfigAfterEach(['cdpEnvironment'])
+
+  beforeEach(() => {
+    serveOidcDiscovery()
+  })
+
+  test.each(['test', 'ext-test', 'prod'])(
+    'Should refuse to start in %s',
+    async (environment) => {
+      config.set('cdpEnvironment', environment)
+
+      await expect(startTestServer()).rejects.toThrow(
+        `IDM_STUB_ADMIN_URL is set in ${environment}, which signs in through real IDM`
+      )
+    }
+  )
+
+  test.each(['local', 'dev', 'perf-test'])(
+    'Should start in %s',
+    async (environment) => {
+      config.set('cdpEnvironment', environment)
+
+      const server = await startTestServer()
+      await stopTestServer(server)
+
+      expect(server.match('GET', idmStubUsersPath)).not.toBeNull()
+    }
+  )
+})
