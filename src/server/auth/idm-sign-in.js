@@ -19,6 +19,10 @@ import {
 } from '../app/auth/page.js'
 import { base, SURFACES } from '../app/shared/kit.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
+import {
+  tenantFields,
+  userFields
+} from '../common/helpers/logging/log-fields.js'
 
 const logger = createLogger()
 
@@ -64,25 +68,25 @@ const claimsOf = (token) => Jwt.token.decode(token).decoded.payload
 const unverifiedClaimsOf = (token) => {
   try {
     return claimsOf(token)
-  } catch {
+  } catch (err) {
+    logger.warn({ err }, 'IDM ID token could not be decoded')
     return {}
   }
 }
 
 const idmIdsOf = ({ contactId, sessionId, correlationId }) => ({
-  contactId,
-  sessionId,
-  correlationId
+  ...userFields({ userId: contactId }),
+  ...tenantFields({ sessionId, correlationId })
 })
 
 const decodedAccessTokenClaims = (accessToken, idToken) =>
   accessToken === idToken ? undefined : claimsOf(accessToken)
 
-const idmErrorOf = (query) => ({
-  idmError: query.error,
-  idmErrorDescription: query.error_description,
-  state: query.state
-})
+const idmErrorOf = (query) =>
+  tenantFields({
+    idmError: query.error,
+    idmErrorDescription: query.error_description
+  })
 
 const refuseSignIn = (h, fields, message) => {
   logger.error(fields, message)
@@ -117,11 +121,7 @@ const completeSignIn = async (request, h) => {
   } catch (err) {
     return refuseSignIn(
       h,
-      {
-        err,
-        state: request.query.state,
-        ...idmIdsOf(unverifiedClaimsOf(profile.idToken))
-      },
+      { err, ...idmIdsOf(unverifiedClaimsOf(profile.idToken)) },
       'IDM ID token refused'
     )
   }
@@ -211,7 +211,7 @@ const sendIdmCallsThroughProxy = (idmUrls) => {
 const discoverIdm = (discoveryUrl) =>
   getOidcConfigWithRetry(logger, hiddenIdmSignInProvider).catch((err) => {
     logger.error(
-      { err, discoveryUrl },
+      { err, url: { full: discoveryUrl } },
       'IDM discovery failed, IDM sign-in not served'
     )
     return null
@@ -233,7 +233,7 @@ export const idmSignInRoutes = {
       const missingSettings = missingIdmClientSettings()
       if (missingSettings.length > 0) {
         logger.warn(
-          { missingSettings },
+          tenantFields({ missingSettings }),
           'IDM client settings missing, IDM sign-in not served'
         )
         return

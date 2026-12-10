@@ -18,6 +18,7 @@ import {
   transporterPath
 } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import { getAddressFormCountries } from '../address-countries.js'
 import { redirectingRecordIdRouteOptions } from '../record-id-params.js'
 import { boomFor, isNotFound } from '../stored-address.js'
@@ -82,7 +83,7 @@ const get = async (request, toolkit) => {
     const transporter = await findLiveTransporter(organisationId, transporterId)
     if (!transporter) {
       logger.info(
-        { organisationId, transporterId },
+        tenantFields({ organisationId, transporterId }),
         'Transporter not live, redirecting away from its edit page'
       )
       return redirectAwayFromDeadLink(toolkit, transporterId, honouredReturn)
@@ -98,7 +99,7 @@ const get = async (request, toolkit) => {
   } catch (err) {
     throw boomFor(err, () =>
       logger.error(
-        { err, organisationId, transporterId },
+        { err, ...tenantFields({ organisationId, transporterId }) },
         'Failed to load transporter for edit'
       )
     )
@@ -119,7 +120,7 @@ const rerenderAfterRefusedSave = async (
   }
   if (isValidationFailure(err)) {
     logger.warn(
-      { err, organisationId, transporterId },
+      { err, ...tenantFields({ organisationId, transporterId }) },
       'Address book refused the transporter update'
     )
     return buildView(toolkit, {
@@ -128,7 +129,7 @@ const rerenderAfterRefusedSave = async (
     }).code(HTTP_STATUS_BAD_REQUEST)
   }
   logger.error(
-    { err, organisationId, transporterId },
+    { err, ...tenantFields({ organisationId, transporterId }) },
     'Failed to update transporter'
   )
   return buildView(toolkit, { ...model, recoverableError: true }).code(
@@ -155,7 +156,7 @@ const saveEdit = async (
   } catch (err) {
     if (isNotFound(err)) {
       logger.info(
-        { organisationId, transporterId },
+        tenantFields({ organisationId, transporterId }),
         'Transporter already gone when updated'
       )
       return redirectAwayFromDeadLink(toolkit, transporterId, honouredReturn)
@@ -181,7 +182,7 @@ const submitEdit = async (
   const stored = await findLiveTransporter(organisationId, transporterId)
   if (!stored) {
     logger.info(
-      { organisationId, transporterId },
+      tenantFields({ organisationId, transporterId }),
       'Transporter not live, nothing updated'
     )
     return redirectAwayFromDeadLink(toolkit, transporterId, honouredReturn)
@@ -196,7 +197,7 @@ const submitEdit = async (
   if (errors) {
     if (errors.countryCode === bundle.errors.countryFixed) {
       logger.warn(
-        { organisationId, transporterId },
+        tenantFields({ organisationId, transporterId }),
         'Commercial transporter edit posted a country that is not the fixed one'
       )
     }
@@ -240,7 +241,7 @@ const post = async (request, toolkit) => {
   } catch (err) {
     throw boomFor(err, () =>
       logger.error(
-        { err, organisationId, transporterId },
+        { err, ...tenantFields({ organisationId, transporterId }) },
         'Failed to read transporter for edit'
       )
     )

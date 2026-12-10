@@ -4,6 +4,11 @@ import {
   hiddenIdmSignInProvider,
   serviceSignInProvider
 } from './identity-providers.js'
+import { createLogger } from '../server/common/helpers/logging/logger.js'
+import {
+  ECS_PLATFORM_FIELDS,
+  recordEcsLogLines
+} from '../server/common/test-helpers/ecs-log-lines.js'
 
 const wreckGetMock = vi.hoisted(() => vi.fn())
 const configGetMock = vi.hoisted(() => vi.fn())
@@ -13,20 +18,15 @@ vi.mock('@hapi/wreck', () => ({
   default: { get: wreckGetMock }
 }))
 
-vi.mock('../config/config.js', () => ({
-  config: { get: configGetMock }
-}))
+vi.mock('../config/config.js', async (importOriginal) => {
+  const { config } = await importOriginal()
+  return {
+    config: { get: (key) => configGetMock(key) ?? config.get(key) }
+  }
+})
 
 vi.mock('@defra/hapi-tracing', () => ({
   getTraceId: getTraceIdMock
-}))
-
-vi.mock('../server/common/helpers/logging/logger.js', () => ({
-  createLogger: () => ({
-    warn: vi.fn(),
-    info: vi.fn(),
-    error: vi.fn()
-  })
 }))
 
 function timedOut() {
@@ -43,6 +43,10 @@ describe('getOidcConfigWithRetry', () => {
     'https://defra-id-stub/idp/.well-known/openid-configuration'
   const payload = { authorization_endpoint: 'https://defra-id-stub/auth' }
 
+  const ecsLog = recordEcsLogLines()
+  const retryWarnings = () =>
+    ecsLog.linesWithMessage('OIDC discovery failed, retrying')
+  const failureErrors = () => ecsLog.linesWithMessage('OIDC discovery failed')
   let logger
 
   beforeEach(() => {
@@ -58,7 +62,7 @@ describe('getOidcConfigWithRetry', () => {
     })
     getTraceIdMock.mockReturnValue('test-trace-id')
 
-    logger = { warn: vi.fn() }
+    logger = createLogger()
   })
 
   afterEach(() => {
@@ -73,7 +77,7 @@ describe('getOidcConfigWithRetry', () => {
     ).resolves.toEqual(payload)
 
     expect(wreckGetMock).toHaveBeenCalledTimes(1)
-    expect(logger.warn).not.toHaveBeenCalled()
+    expect(retryWarnings()).toEqual([])
   })
 
   test('retries after a timeout and returns the document once the provider answers', async () => {
@@ -95,10 +99,10 @@ describe('getOidcConfigWithRetry', () => {
 
     await expect(tracked).resolves.toEqual(payload)
     expect(wreckGetMock).toHaveBeenCalledTimes(2)
-    expect(logger.warn).toHaveBeenCalledTimes(1)
+    expect(retryWarnings()).toHaveLength(1)
   })
 
-  test('gives up only after the full 1s, 2s and 4s backoff and throws an error naming the discovery URL', async () => {
+  test('gives up only after the full 1s, 2s and 4s backoff, logs the discovery failure, and throws an error', async () => {
     wreckGetMock.mockRejectedValue(timedOut())
 
     const result = getOidcConfigWithRetry(logger, serviceSignInProvider)
@@ -124,14 +128,23 @@ describe('getOidcConfigWithRetry', () => {
     expect(await attemptsAt(7000)).toBe(4)
     const error = await tracked
 
-    expect(error.message).toBe(
-      `OIDC discovery at ${discoveryUrl} failed after 4 attempts`
-    )
+    expect(error.message).toBe('OIDC discovery failed')
     expect(error.cause.code).toBe('ETIMEDOUT')
-    expect(logger.warn).toHaveBeenCalledTimes(3)
+    expect(retryWarnings()).toHaveLength(3)
+    expect(failureErrors()).toEqual([
+      {
+        ...ECS_PLATFORM_FIELDS,
+        'log.level': 'error',
+        message: 'OIDC discovery failed',
+        trace: { id: 'test-trace-id' },
+        url: { full: discoveryUrl },
+        tenant: { message: 'attempt 4' },
+        error: expect.objectContaining({ code: 'ETIMEDOUT' })
+      }
+    ])
   })
 
-  test("names the given provider's discovery URL in its retry warnings and final error", async () => {
+  test("logs the given provider's discovery URL in its retry warnings and final error", async () => {
     const idmDiscoveryUrl =
       'https://idm.example/idphub/b2c/.well-known/openid-configuration'
     configGetMock.mockImplementation((key) => {
@@ -149,11 +162,28 @@ describe('getOidcConfigWithRetry', () => {
     await vi.advanceTimersByTimeAsync(7000)
     const error = await tracked
 
-    expect(error.message).toBe(
-      `OIDC discovery at ${idmDiscoveryUrl} failed after 4 attempts`
+    expect(error.message).toBe('OIDC discovery failed')
+    expect(retryWarnings()).toEqual(
+      [1, 2, 3].map((attempt) => ({
+        ...ECS_PLATFORM_FIELDS,
+        'log.level': 'warn',
+        message: 'OIDC discovery failed, retrying',
+        trace: { id: 'test-trace-id' },
+        url: { full: idmDiscoveryUrl },
+        tenant: { message: `attempt ${attempt}` },
+        error: expect.objectContaining({ code: 'ETIMEDOUT' })
+      }))
     )
-    expect(
-      logger.warn.mock.calls.map(([fields]) => fields.discoveryUrl)
-    ).toEqual([idmDiscoveryUrl, idmDiscoveryUrl, idmDiscoveryUrl])
+    expect(failureErrors()).toEqual([
+      {
+        ...ECS_PLATFORM_FIELDS,
+        'log.level': 'error',
+        message: 'OIDC discovery failed',
+        trace: { id: 'test-trace-id' },
+        url: { full: idmDiscoveryUrl },
+        tenant: { message: 'attempt 4' },
+        error: expect.objectContaining({ code: 'ETIMEDOUT' })
+      }
+    ])
   })
 })

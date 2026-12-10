@@ -144,10 +144,11 @@ are in dot case. The modules beside it publish:
   Defra ID or IDM (discovery, keys, token refresh, and Bell's token exchange
   through `src/auth/token-exchange-timer.js`) publishes
   `external.call.duration` and `external.call.failure`, tagged `dependency`
-  and `operation`, and writes one log line with `event.category`
-  `external-call`, `event.action` `<dependency>/<operation>`,
-  `event.outcome`, `event.duration` in nanoseconds and, for an HTTP answer,
-  `http.response.status_code`.
+  and `operation`, and writes one line under the fixed message
+  `External call completed` with `event.category` `external-call`,
+  `event.action` `<dependency>/<operation>`, `event.outcome`, `event.duration`
+  in nanoseconds, the interface ID in `tenant.message` and, for an HTTP
+  answer, `http.response.status_code`.
 - `dependency-availability.js`: each dependency's latest outcome, published
   every minute as `external.dependency.available` tagged `dependency`.
 - `request-metrics.js`: every page request's time as `http.server.requests`,
@@ -162,6 +163,23 @@ session cache engine
 ([`hit-counting-redis-engine.js`](../../common/helpers/session-cache/hit-counting-redis-engine.js))
 counts each read as `cache.hit` or `cache.miss` tagged `cache` `session`.
 `/health` checks no dependency.
+
+### Log lines
+
+Every line is fixed text with its context in the fields CDP keeps, which
+[`log-fields.js`](../../common/helpers/logging/log-fields.js) builds: the
+notification reference in `event.reference`, the reason in `event.reason`, the
+organisation in `tenant.id`, the Defra ID contact in `user.id` and every other
+value in `tenant.message`. The request-scope mixin in
+[`logger-options.js`](../../common/helpers/logging/logger-options.js) adds the
+request's method, ID and path and the trace ID, nested, to each line written
+through `request.logger`. A line carries no name, email address, phone number,
+postal address, token or request or response body.
+
+Tests record lines through
+[`ecs-log-lines.js`](../../common/test-helpers/ecs-log-lines.js), which runs
+every line through the pinned `@defra/cdp-log-pipeline` and fails the test for
+a line CDP would not keep whole.
 
 ## The application
 

@@ -38,9 +38,10 @@ describe('token exchange timer', () => {
         'external.call.duration': 250,
         'external.call.failure': expectedFailure
       })
-      expect(ecsLog.onlyExternalCallLine().message).toBe(
-        `External call defra-id/token-exchange (SYN-11) ${outcome} in 250 ms`
-      )
+      const line = ecsLog.onlyExternalCallLine()
+      expect(line.message).toBe('External call completed')
+      expect(line.event.outcome).toBe(outcome)
+      expect(line.tenant).toEqual({ message: 'interfaceId SYN-11' })
     }
   )
 

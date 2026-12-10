@@ -1,7 +1,13 @@
-import { afterEach, beforeEach, expect } from 'vitest'
+import { createPipeline } from '@defra/cdp-log-pipeline'
+import { pino } from 'pino'
+import { afterEach, beforeEach, expect, vi } from 'vitest'
 
 import { config } from '../../../config/config.js'
-import { createLogger, writeLogsTo } from '../helpers/logging/logger.js'
+import { createLogger } from '../helpers/logging/logger.js'
+import {
+  logDestination,
+  loggerOptions
+} from '../helpers/logging/logger-options.js'
 
 /**
  * Matches the fields the ECS format writes on every line, whatever the code
@@ -17,10 +23,178 @@ export const ECS_PLATFORM_FIELDS = {
 }
 
 /**
+ * The `http.request` that every line written through `request.logger` carries
+ * beside `url.path`.
+ *
+ * @param {string} [method] - the request's method, in capitals
+ */
+export const ecsHttpRequest = (method = 'GET') => ({
+  method,
+  id: expect.stringMatching(/^\d+:/)
+})
+
+/**
+ * The `http` object of a line written through `request.logger` that carries no
+ * response. Spread it into an expected line.
+ *
+ * @param {string} [method] - the request's method, in capitals
+ */
+export const ecsRequestFields = (method = 'GET') => ({
+  http: { request: ecsHttpRequest(method) }
+})
+
+/** The ECS `error` an `Error` with `message` is written as. */
+export const ecsError = (message) => ({
+  type: 'Error',
+  message,
+  stack_trace: expect.stringContaining(`Error: ${message}\n`)
+})
+
+/** The ECS `error` of a line whose error's type and message do not matter. */
+export const ANY_ECS_ERROR = {
+  type: expect.any(String),
+  message: expect.any(String),
+  stack_trace: expect.any(String)
+}
+
+const cdpLogPipeline = createPipeline({
+  serviceName: config.get('serviceName'),
+  serviceVersion: config.get('serviceVersion')
+})
+
+const topLevelKeysOf = (text) => {
+  const JSON_TOKENS = /"(?:[^"\\]|\\["\\/bfnrt]|\\u[0-9a-fA-F]{4})*"|[{}[\]:]/g
+  const OPENERS = new Set(['{', '['])
+  const CLOSERS = new Set(['}', ']'])
+  const tokens = text.match(JSON_TOKENS) ?? []
+  let depth = 0
+  const keys = []
+  tokens.forEach((token, index) => {
+    depth += Number(OPENERS.has(token)) - Number(CLOSERS.has(token))
+    const isKeyOfTopLevelObject =
+      depth === 1 && !OPENERS.has(token) && tokens[index + 1] === ':'
+    if (isKeyOfTopLevelObject) {
+      keys.push(JSON.parse(token))
+    }
+  })
+  return keys
+}
+
+const repeatedTopLevelKeysOf = (text) => {
+  const keys = topLevelKeysOf(text)
+  return keys.filter((key, index) => keys.indexOf(key) !== index)
+}
+
+/**
+ * Runs one line, as written, through CDP's log pipeline.
+ *
+ * @param {string} text - the line
+ * @returns {string[]} why CDP would not keep the line whole: it is not
+ *   indexed, it is rejected, a field is dropped other than one the formatter
+ *   writes and the service cannot stop, or a top-level key is repeated. Empty
+ *   when CDP keeps the line whole.
+ */
+export const reasonsCdpWouldNotKeepTheLine = (text) => {
+  const fieldsTheFormatterWritesAndTheServiceCannotStop = new Set([
+    'event.dataset'
+  ])
+  const { outcome, errors = [], report } = cdpLogPipeline(text)
+  return [
+    ...(outcome === 'indexed' ? [] : [`not indexed, ${outcome}`]),
+    ...errors.map((error) => `rejected, ${error}`),
+    ...(report?.dropped ?? [])
+      .filter(
+        (path) => !fieldsTheFormatterWritesAndTheServiceCannotStop.has(path)
+      )
+      .map((path) => `dropped ${path}`),
+    ...repeatedTopLevelKeysOf(text).map((key) => `repeated key ${key}`)
+  ]
+}
+
+const expectCdpKeepsLine = (text) => {
+  expect
+    .soft(
+      reasonsCdpWouldNotKeepTheLine(text),
+      `what CDP would not keep of "${JSON.parse(text).message}"`
+    )
+    .toEqual([])
+}
+
+const recordingStream = (lines) => ({
+  write: (text) => {
+    expectCdpKeepsLine(text)
+    lines.push(JSON.parse(text))
+  }
+})
+
+/**
+ * Keeps, parsed in `lines`, every line written to `destination` in place of
+ * writing it, until the returned spy is restored. A line CDP's log pipeline
+ * would not keep whole fails the running test.
+ *
+ * @param {{ write: (text: string) => void }} destination - the stream whose write is recorded
+ * @param {object[]} lines - receives each parsed line, in the order written
+ * @returns {import('vitest').MockInstance} the spy; `mockRestore()` puts the
+ *   destination back
+ */
+export const recordLogsWrittenTo = (destination, lines) =>
+  vi
+    .spyOn(destination, 'write')
+    .mockImplementation(recordingStream(lines).write)
+
+/**
+ * A logger with the service's own ECS options that keeps each line it writes,
+ * at debug and above, parsed in `entries`, in the order written. A line CDP's
+ * log pipeline does not index, one that loses a field in it other than
+ * `event.dataset`, or one that repeats a top-level key, fails the running
+ * test.
+ *
+ * @param {object} [options]
+ * @param {(line: object) => void} [options.onLine] - called with each parsed
+ *   line as it is written
+ * @returns {import('pino').Logger & { entries: object[] }} the logger
+ */
+export const recordingLogger = ({ onLine = () => {} } = {}) => {
+  const entries = []
+  const stream = recordingStream(entries)
+  const logger = pino(
+    { ...loggerOptions, enabled: true, level: 'debug' },
+    {
+      write: (text) => {
+        stream.write(text)
+        onLine(entries.at(-1))
+      }
+    }
+  )
+  return Object.assign(logger, { entries })
+}
+
+/** The whole ECS line for `message` at `level`, with `fields` as written. */
+export const ecsLine = ({ level, message, fields = {} }) => ({
+  ...ECS_PLATFORM_FIELDS,
+  'log.level': level,
+  message,
+  ...fields
+})
+
+/** The info line for a request sent back to choose a type, at `path` for `organisationId`. */
+export const noTypeChosenLine = ({ path, message, organisationId }) =>
+  ecsLine({
+    level: 'info',
+    message,
+    fields: {
+      url: { path },
+      tenant: { id: organisationId }
+    }
+  })
+
+/**
  * Keeps, parsed, every line the module logger and its child loggers write at
  * the configured log level during each test of the enclosing `describe`, in
  * place of the logger's output. Needs `LOG_FORMAT` `ecs`. Puts back the logger's
- * level and output afterwards.
+ * level and output afterwards. A line CDP's log pipeline does not index, one
+ * that loses a field in it other than `event.dataset`, or one that repeats a
+ * top-level key, fails the running test.
  *
  * @returns {{
  *   lines: () => object[],
@@ -30,27 +204,25 @@ export const ECS_PLATFORM_FIELDS = {
  *   onlyExternalCallLine: () => object
  * }} readers of the parsed lines, each in the order written: every line; those
  *   with the given message; every line as its `{ level, message }`; the first
- *   external-call line with the given `event.action`, such as `defra-id/jwks`;
- *   and `onlyExternalCallLine`, which fails the test unless exactly one
- *   external-call line was written, and returns it
+ *   external-call line with the given `event.action`, such as
+ *   `defra-id/jwks`; and `onlyExternalCallLine`, which fails the test unless
+ *   exactly one external-call line was written, and returns it
  */
 export const recordEcsLogLines = () => {
   const logger = createLogger()
   const lines = []
   let levelBefore
-  let restoreOutput
+  let recording
 
   beforeEach(() => {
     lines.length = 0
     levelBefore = logger.level
     logger.level = config.get('log.level')
-    restoreOutput = writeLogsTo({
-      write: (line) => lines.push(JSON.parse(line))
-    })
+    recording = recordLogsWrittenTo(logDestination, lines)
   })
 
   afterEach(() => {
-    restoreOutput()
+    recording.mockRestore()
     logger.level = levelBefore
   })
 

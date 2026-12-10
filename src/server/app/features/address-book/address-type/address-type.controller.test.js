@@ -13,7 +13,10 @@ import {
   getPage,
   postPage
 } from '../../../../common/test-helpers/address-book-requests.js'
-import { recordModuleLoggerInfo } from '../../../../common/test-helpers/module-logger-lines.js'
+import {
+  ecsLine,
+  recordEcsLogLines
+} from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
   textOf,
   textsOf
@@ -47,7 +50,7 @@ const checkedValuesOf = ($) =>
 
 describe('#addressTypeController', { concurrent: false }, () => {
   const getServer = startRealModeServer()
-  const { entriesWith: loggedWith } = recordModuleLoggerInfo()
+  const { linesWithMessage: loggedWith } = recordEcsLogLines()
 
   test('GET shows the caption, the heading, a visually hidden legend, the three address types with their hints in order and none chosen, Continue and Back to the address book', async () => {
     const { result, statusCode, headers } = await getPage(
@@ -153,15 +156,18 @@ describe('#addressTypeController', { concurrent: false }, () => {
         'Address type question handed over to the add-a-transporter pages'
       )
     ).toEqual([
-      {
-        fields: {
-          organisationId: ORGANISATION_ID,
-          path: addressTypePath(),
-          addressType: ADDRESS_TYPES.TRANSPORTER
-        },
+      ecsLine({
+        level: 'info',
         message:
-          'Address type question handed over to the add-a-transporter pages'
-      }
+          'Address type question handed over to the add-a-transporter pages',
+        fields: {
+          url: { path: addressTypePath() },
+          tenant: {
+            id: ORGANISATION_ID,
+            message: `addressType ${ADDRESS_TYPES.TRANSPORTER}`
+          }
+        }
+      })
     ])
   })
 
@@ -187,10 +193,14 @@ describe('#addressTypeController', { concurrent: false }, () => {
     await getPage(getServer(), addressTypeStartPath(), 'type-start-log')
 
     expect(loggedWith(message)).toEqual([
-      {
-        fields: { organisationId: ORGANISATION_ID, path: addressTypePath() },
-        message
-      }
+      ecsLine({
+        level: 'info',
+        message,
+        fields: {
+          url: { path: addressTypePath() },
+          tenant: { id: ORGANISATION_ID }
+        }
+      })
     ])
   })
 })

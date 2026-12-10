@@ -9,6 +9,7 @@ import { commercialTransporterPage } from './page.js'
 import { copyFor } from '../../../shared/copy.js'
 import { commercialTransporterPath } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import {
   commercialTransporterFormValuesOf,
   commercialTransporterRules
@@ -92,7 +93,7 @@ const post = async (request, toolkit) => {
   if (fieldErrors) {
     if (fieldErrors.countryCode === errors.countryFixed) {
       logger.warn(
-        { organisationId },
+        tenantFields({ organisationId }),
         'Commercial transporter form posted a country that is not the fixed one'
       )
     }

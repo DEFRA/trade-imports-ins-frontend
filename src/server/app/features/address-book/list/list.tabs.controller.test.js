@@ -5,7 +5,10 @@ import {
   addressBookPath,
   pageOf
 } from '../../../../common/test-helpers/address-book-requests.js'
-import { recordModuleLoggerInfo } from '../../../../common/test-helpers/module-logger-lines.js'
+import {
+  ecsLine,
+  recordEcsLogLines
+} from '../../../../common/test-helpers/ecs-log-lines.js'
 import { textOf } from '../../../../common/test-helpers/rendered-text.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
@@ -67,7 +70,7 @@ describe('#addressBookListTabs', () => {
   describe('logging the address type it serves in place of the one asked', () => {
     const IGNORED_ADDRESS_TYPE_MESSAGE =
       'Address book list ignored an address type it does not offer'
-    const { entriesWith: infoLogs } = recordModuleLoggerInfo()
+    const { linesWithMessage: infoLogs } = recordEcsLogLines()
 
     test('logs an unknown address type once, with the organisation and the address type served', async () => {
       stubAddressPage(
@@ -81,14 +84,16 @@ describe('#addressBookListTabs', () => {
       )
 
       expect(infoLogs(IGNORED_ADDRESS_TYPE_MESSAGE)).toEqual([
-        {
+        ecsLine({
+          level: 'info',
+          message: IGNORED_ADDRESS_TYPE_MESSAGE,
           fields: {
-            organisationId: ORGANISATION_ID,
-            requestedAddressType: UNSUPPORTED_ADDRESS_TYPE,
-            addressType: DEFAULT_ADDRESS_BOOK_TAB.addressType
-          },
-          message: IGNORED_ADDRESS_TYPE_MESSAGE
-        }
+            tenant: {
+              id: ORGANISATION_ID,
+              message: `requestedAddressType ${UNSUPPORTED_ADDRESS_TYPE}, addressType ${DEFAULT_ADDRESS_BOOK_TAB.addressType}`
+            }
+          }
+        })
       ])
     })
 

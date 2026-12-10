@@ -17,7 +17,10 @@ import {
   serveTransporterRefused,
   transporterTypePath
 } from '../../../../common/test-helpers/address-book-requests.js'
-import { recordModuleLoggerInfo } from '../../../../common/test-helpers/module-logger-lines.js'
+import {
+  noTypeChosenLine,
+  recordEcsLogLines
+} from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
   textOf,
   textsOf
@@ -63,7 +66,7 @@ const postWithPrivateTypeChosen = async (server, sessionId, payload) => {
 
 describe('#privateTransporterController', { concurrent: false }, () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { entriesWith: infoLogs } = recordModuleLoggerInfo()
+  const { linesWithMessage: infoLogs } = recordEcsLogLines()
 
   test('GET without a transporter type chosen returns to the transporter type question, logging once', async () => {
     const response = await getPage(
@@ -74,13 +77,11 @@ describe('#privateTransporterController', { concurrent: false }, () => {
 
     expectRedirectTo(response, transporterTypePath())
     expect(infoLogs(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
-      {
-        fields: {
-          organisationId: ORGANISATION_ID,
-          path: privateTransporterPath()
-        },
-        message: NO_TYPE_CHOSEN_MESSAGE
-      }
+      noTypeChosenLine({
+        path: privateTransporterPath(),
+        message: NO_TYPE_CHOSEN_MESSAGE,
+        organisationId: ORGANISATION_ID
+      })
     ])
   })
 
@@ -94,13 +95,11 @@ describe('#privateTransporterController', { concurrent: false }, () => {
 
     expectRedirectTo(response, transporterTypePath())
     expect(infoLogs(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
-      {
-        fields: {
-          organisationId: ORGANISATION_ID,
-          path: privateTransporterPath()
-        },
-        message: NO_TYPE_CHOSEN_MESSAGE
-      }
+      noTypeChosenLine({
+        path: privateTransporterPath(),
+        message: NO_TYPE_CHOSEN_MESSAGE,
+        organisationId: ORGANISATION_ID
+      })
     ])
   })
 

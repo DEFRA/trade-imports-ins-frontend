@@ -6,9 +6,10 @@ import {
   pageOf
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
-  recordModuleLoggerError,
-  recordModuleLoggerInfo
-} from '../../../../common/test-helpers/module-logger-lines.js'
+  ANY_ECS_ERROR,
+  ecsLine,
+  recordEcsLogLines
+} from '../../../../common/test-helpers/ecs-log-lines.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
 import {
@@ -32,10 +33,21 @@ const IGNORED_FILTER_VALUE_MESSAGE =
   'Address book list ignored a filter value the tab does not offer'
 const LOAD_FAILED_MESSAGE = 'Failed to load address book'
 
+const ignoredFilterValueLine = (addressType, typeFilterParam, requestedValue) =>
+  ecsLine({
+    level: 'info',
+    message: IGNORED_FILTER_VALUE_MESSAGE,
+    fields: {
+      tenant: {
+        id: ORGANISATION_ID,
+        message: `addressType ${addressType}, typeFilterParam ${typeFilterParam}, requestedTypeFilterValue ${requestedValue}`
+      }
+    }
+  })
+
 describe('#addressBookListTypeFilter', () => {
   const readPage = startServerWithPageReader()
-  const { entriesWith: infoLogs } = recordModuleLoggerInfo()
-  const { entriesWith: errorLogs } = recordModuleLoggerError()
+  const { linesWithMessage: loggedWith } = recordEcsLogLines()
 
   test.each([
     [
@@ -154,16 +166,12 @@ describe('#addressBookListTypeFilter', () => {
     expect(scope.isDone()).toBe(true)
     expect(resultsLineOf($)).toBe(ONE_MATCH_LINE)
     expect(typeSelectStateOf($).selectedTexts).toEqual([])
-    expect(infoLogs(IGNORED_FILTER_VALUE_MESSAGE)).toEqual([
-      {
-        fields: {
-          organisationId: ORGANISATION_ID,
-          addressType: ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER,
-          typeFilterParam: 'role',
-          requestedTypeFilterValue: 'CONSIGNOR'
-        },
-        message: IGNORED_FILTER_VALUE_MESSAGE
-      }
+    expect(loggedWith(IGNORED_FILTER_VALUE_MESSAGE)).toEqual([
+      ignoredFilterValueLine(
+        ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER,
+        'role',
+        'CONSIGNOR'
+      )
     ])
   })
 
@@ -181,16 +189,12 @@ describe('#addressBookListTypeFilter', () => {
     expect(scope.isDone()).toBe(true)
     expect(resultsLineOf($)).toBe(ONE_MATCH_LINE)
     expect(typeSelectStateOf($).selectedTexts).toEqual([])
-    expect(infoLogs(IGNORED_FILTER_VALUE_MESSAGE)).toEqual([
-      {
-        fields: {
-          organisationId: ORGANISATION_ID,
-          addressType: ADDRESS_TYPES.TRANSPORTER,
-          typeFilterParam: 'type',
-          requestedTypeFilterValue: 'UNSUPPORTED_TYPE'
-        },
-        message: IGNORED_FILTER_VALUE_MESSAGE
-      }
+    expect(loggedWith(IGNORED_FILTER_VALUE_MESSAGE)).toEqual([
+      ignoredFilterValueLine(
+        ADDRESS_TYPES.TRANSPORTER,
+        'type',
+        'UNSUPPORTED_TYPE'
+      )
     ])
   })
 
@@ -239,16 +243,18 @@ describe('#addressBookListTypeFilter', () => {
       emptyValueTexts: [SELECT_ONE],
       selectedTexts: ['Commercial']
     })
-    expect(errorLogs(LOAD_FAILED_MESSAGE)).toEqual([
-      {
+    expect(loggedWith(LOAD_FAILED_MESSAGE)).toEqual([
+      ecsLine({
+        level: 'error',
+        message: LOAD_FAILED_MESSAGE,
         fields: {
-          err: expect.any(Error),
-          organisationId: ORGANISATION_ID,
-          addressType: ADDRESS_TYPES.TRANSPORTER,
-          typeFilterValue: 'COMMERCIAL'
-        },
-        message: LOAD_FAILED_MESSAGE
-      }
+          error: ANY_ECS_ERROR,
+          tenant: {
+            id: ORGANISATION_ID,
+            message: `addressType ${ADDRESS_TYPES.TRANSPORTER}, typeFilterValue COMMERCIAL`
+          }
+        }
+      })
     ])
   })
 })

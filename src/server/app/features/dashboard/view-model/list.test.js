@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 
 import { config } from '../../../../../config/config.js'
-import { recordModuleLoggerWarn } from '../../../../common/test-helpers/module-logger-lines.js'
+import {
+  ecsLine,
+  recordEcsLogLines
+} from '../../../../common/test-helpers/ecs-log-lines.js'
 import { restoreConfigAfterEach } from '../../../../common/test-helpers/restore-config-after-each.js'
 import {
   buildDashboardQueryString,
@@ -95,7 +98,7 @@ describe('#buildNotificationLink', () => {
 })
 
 describe('#mapNotificationRows', () => {
-  const { entries: warned } = recordModuleLoggerWarn()
+  const { lines } = recordEcsLogLines()
 
   test('maps backend fields to row view-model, resolving country names and building the link', () => {
     const rows = mapNotificationRows(
@@ -148,15 +151,16 @@ describe('#mapNotificationRows', () => {
     ])
 
     expect(row.arrivalDate).toBe('')
-    expect(warned).toEqual([
-      {
-        fields: {
-          referenceNumber: REFERENCE_NUMBER,
-          arrivalDate: '2026-02-30'
-        },
+    expect(lines()).toEqual([
+      ecsLine({
+        level: 'warn',
         message:
-          'Arrival date from the backend is not a calendar date, showing it blank'
-      }
+          'Arrival date from the backend is not a calendar date, showing it blank',
+        fields: {
+          event: { reference: REFERENCE_NUMBER },
+          tenant: { message: 'arrivalDate 2026-02-30' }
+        }
+      })
     ])
   })
 
@@ -169,7 +173,7 @@ describe('#mapNotificationRows', () => {
       }
     ])
 
-    expect(warned).toEqual([])
+    expect(lines()).toEqual([])
   })
 
   test('shows a missing arrival date blank without warning', () => {
@@ -178,6 +182,6 @@ describe('#mapNotificationRows', () => {
     ])
 
     expect(row.arrivalDate).toBe('')
-    expect(warned).toEqual([])
+    expect(lines()).toEqual([])
   })
 })

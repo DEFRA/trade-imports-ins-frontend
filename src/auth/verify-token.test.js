@@ -150,9 +150,9 @@ describe('#verifyToken', () => {
       expect(await emf.externalCallsForOperation('jwks')).toEqual([
         { dependency: 'defra-id', operation: 'jwks', failure: 0 }
       ])
-      expect(ecsLog.externalCallLine('defra-id/jwks').message).toMatch(
-        /^External call defra-id\/jwks \(SYN-12\) success in \d+ ms$/
-      )
+      const line = ecsLog.externalCallLine('defra-id/jwks')
+      expect(line.message).toBe('External call completed')
+      expect(line.tenant).toEqual({ message: 'interfaceId SYN-12' })
     })
   })
 

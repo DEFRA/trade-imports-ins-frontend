@@ -1,3 +1,4 @@
+import { tenantFields } from '../server/common/helpers/logging/log-fields.js'
 import { getOidcConfig } from './get-oidc-config.js'
 import { providerSetting } from './identity-providers.js'
 
@@ -14,16 +15,16 @@ async function getOidcConfigWithRetry(logger, provider) {
       return await getOidcConfig(provider)
     } catch (err) {
       const delayMs = RETRY_DELAYS_MS[attempt - 1]
-      if (delayMs === undefined) {
-        throw new Error(
-          `OIDC discovery at ${discoveryUrl} failed after ${attempt} attempts`,
-          { cause: err }
-        )
+      const logFields = {
+        err,
+        url: { full: discoveryUrl },
+        ...tenantFields({ attempt })
       }
-      logger.warn(
-        { err, discoveryUrl, attempt },
-        'OIDC discovery failed, retrying'
-      )
+      if (delayMs === undefined) {
+        logger.error(logFields, 'OIDC discovery failed')
+        throw new Error('OIDC discovery failed', { cause: err })
+      }
+      logger.warn(logFields, 'OIDC discovery failed, retrying')
       await wait(delayMs)
     }
   }

@@ -45,9 +45,10 @@ import {
   ROLES_BY_PARTY
 } from '../../../../common/test-helpers/journey-handshake.js'
 import {
-  recordModuleLoggerInfo,
-  recordModuleLoggerWarn
-} from '../../../../common/test-helpers/module-logger-lines.js'
+  ecsLine,
+  noTypeChosenLine,
+  recordEcsLogLines
+} from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
   ADDRESS_FORM_TYPES,
   ADDRESS_TYPES,
@@ -85,6 +86,20 @@ const EMAIL_FORMAT_ERROR = 'Enter an email address in the correct format'
 const { consignor: CONSIGNOR_HANDSHAKE, consignee: CONSIGNEE_HANDSHAKE } =
   JOURNEY_HANDSHAKES_BY_PARTY
 const HAND_BACK_MESSAGE = 'Address handed back to the journey'
+
+const handBackLine = (handshake) =>
+  ecsLine({
+    level: 'info',
+    message: HAND_BACK_MESSAGE,
+    fields: {
+      event: { reference: handshake['notification-id'] },
+      tenant: {
+        id: ORGANISATION_ID,
+        message: `journeyType ${handshake['journey-type']}, fulfilmentId ${handshake['fulfilment-id']}, addressId ${ADDRESS_ID}, landing ${ADDRESS_LANDING.SELECT}`
+      }
+    }
+  })
+
 const CAPTION_SELECTOR = '.govuk-caption-l'
 const FORM_LABEL_SELECTOR = 'form label'
 const FORM_LINK = 'form a.govuk-link'
@@ -389,17 +404,18 @@ describe(
     const getServer = startRealModeServerServingCountries(COUNTRIES)
     const NO_TYPE_MESSAGE =
       'No address type chosen that this form serves, sending the user to choose one'
-    const { entriesWith: loggedWith } = recordModuleLoggerInfo()
+    const { linesWithMessage: loggedWith } = recordEcsLogLines()
 
     test('GET with no address type chosen redirects to the address type page and logs it once', async () => {
       const response = await getAdd(getServer(), 'add-get-no-type')
 
       expectRedirectTo(response, addressTypePath())
       expect(loggedWith(NO_TYPE_MESSAGE)).toEqual([
-        {
-          fields: { organisationId: ORGANISATION_ID, path: addressAddPath() },
-          message: NO_TYPE_MESSAGE
-        }
+        noTypeChosenLine({
+          path: addressAddPath(),
+          message: NO_TYPE_MESSAGE,
+          organisationId: ORGANISATION_ID
+        })
       ])
     })
 
@@ -415,10 +431,11 @@ describe(
       expectRedirectTo(response, addressTypePath())
       expect(createScope.isDone()).toBe(false)
       expect(loggedWith(NO_TYPE_MESSAGE)).toEqual([
-        {
-          fields: { organisationId: ORGANISATION_ID, path: addressAddPath() },
-          message: NO_TYPE_MESSAGE
-        }
+        noTypeChosenLine({
+          path: addressAddPath(),
+          message: NO_TYPE_MESSAGE,
+          organisationId: ORGANISATION_ID
+        })
       ])
     })
 
@@ -438,14 +455,17 @@ describe(
 
       expectRedirectTo(response, addressTypePath())
       expect(loggedWith(NO_TYPE_MESSAGE)).toEqual([
-        {
+        ecsLine({
+          level: 'info',
+          message: NO_TYPE_MESSAGE,
           fields: {
-            organisationId: ORGANISATION_ID,
-            path: addressAddPath(),
-            storedAddressType: ADDRESS_TYPES.TRANSPORTER
-          },
-          message: NO_TYPE_MESSAGE
-        }
+            url: { path: addressAddPath() },
+            tenant: {
+              id: ORGANISATION_ID,
+              message: `storedAddressType ${ADDRESS_TYPES.TRANSPORTER}`
+            }
+          }
+        })
       ])
     })
 
@@ -475,7 +495,7 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServerServingCountries(COUNTRIES)
-    const { entriesWith: loggedWith } = recordModuleLoggerInfo()
+    const { linesWithMessage: loggedWith } = recordEcsLogLines()
     const FIRST_ROLE_OF = (addressType) => ROLES_BY_ADDRESS_TYPE[addressType][0]
     const ROLE_CHECKBOXES = 'input[name="roles"]'
 
@@ -619,14 +639,16 @@ describe(
       expect(scope.isDone()).toBe(true)
       expect(captured.body).toMatchObject({ roles: ['CONSIGNOR'] })
       expect(loggedWith(DISCARDED_MESSAGE)).toEqual([
-        {
+        ecsLine({
+          level: 'info',
+          message: DISCARDED_MESSAGE,
           fields: {
-            organisationId: ORGANISATION_ID,
-            addressType: ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR,
-            discardedRoles: ['IMPORTER']
-          },
-          message: DISCARDED_MESSAGE
-        }
+            tenant: {
+              id: ORGANISATION_ID,
+              message: `addressType ${ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR}, discardedRoles IMPORTER`
+            }
+          }
+        })
       ])
     })
 
@@ -878,7 +900,7 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServerServingCountries(COUNTRIES)
-    const { entriesWith: loggedWith } = recordModuleLoggerInfo()
+    const { linesWithMessage: loggedWith } = recordEcsLogLines()
 
     test.each(Object.entries(ROLES_BY_PARTY))(
       'POST from the %s handshake saves the address with only its own role when the posted role is from outside its side',
@@ -955,16 +977,17 @@ describe(
       })
 
       expect(loggedWith(DISCARDED_MESSAGE)).toEqual([
-        {
+        ecsLine({
+          level: 'info',
+          message: DISCARDED_MESSAGE,
           fields: {
-            organisationId: ORGANISATION_ID,
-            journeyType: CONSIGNEE_HANDSHAKE['journey-type'],
-            notificationId: CONSIGNEE_HANDSHAKE['notification-id'],
-            fulfilmentId: CONSIGNEE_HANDSHAKE['fulfilment-id'],
-            discardedRoles: ['CONSIGNOR']
-          },
-          message: DISCARDED_MESSAGE
-        }
+            event: { reference: CONSIGNEE_HANDSHAKE['notification-id'] },
+            tenant: {
+              id: ORGANISATION_ID,
+              message: `journeyType ${CONSIGNEE_HANDSHAKE['journey-type']}, fulfilmentId ${CONSIGNEE_HANDSHAKE['fulfilment-id']}, discardedRoles CONSIGNOR`
+            }
+          }
+        })
       ])
     })
 
@@ -1134,8 +1157,7 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServerServingCountries(COUNTRIES)
-    const { entriesWith: loggedWith } = recordModuleLoggerInfo()
-    const { entriesWith: warnedWith } = recordModuleLoggerWarn()
+    const { linesWithMessage: loggedWith } = recordEcsLogLines()
 
     test('GET refuses an unrecognised journey type', async () => {
       const { statusCode } = await getAdd(
@@ -1181,17 +1203,7 @@ describe(
       )
       expect(scope.isDone()).toBe(true)
       expect(loggedWith(HAND_BACK_MESSAGE)).toEqual([
-        {
-          fields: {
-            organisationId: ORGANISATION_ID,
-            journeyType: CONSIGNOR_HANDSHAKE['journey-type'],
-            addressId: ADDRESS_ID,
-            notificationId: CONSIGNOR_HANDSHAKE['notification-id'],
-            fulfilmentId: CONSIGNOR_HANDSHAKE['fulfilment-id'],
-            landing: ADDRESS_LANDING.SELECT
-          },
-          message: HAND_BACK_MESSAGE
-        }
+        handBackLine(CONSIGNOR_HANDSHAKE)
       ])
 
       const listResponse = await openEmptyAddressBookWithCookiesFrom(
@@ -1235,15 +1247,16 @@ describe(
 
       expect(response.statusCode).toBe(statusCodes.badRequest)
       expect(createRequested.isDone()).toBe(false)
-      expect(warnedWith(INCOMPLETE_HANDSHAKE_WARNING)).toEqual([
-        {
+      expect(loggedWith(INCOMPLETE_HANDSHAKE_WARNING)).toEqual([
+        ecsLine({
+          level: 'warn',
+          message: INCOMPLETE_HANDSHAKE_WARNING,
           fields: {
-            journeyType: CONSIGNOR_HANDSHAKE['journey-type'],
-            notificationId: '',
-            fulfilmentId: ''
-          },
-          message: INCOMPLETE_HANDSHAKE_WARNING
-        }
+            tenant: {
+              message: `journeyType ${CONSIGNOR_HANDSHAKE['journey-type']}`
+            }
+          }
+        })
       ])
     })
 
@@ -1315,7 +1328,7 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServerServingCountries(COUNTRIES)
-    const { entriesWith: loggedWith } = recordModuleLoggerInfo()
+    const { linesWithMessage: loggedWith } = recordEcsLogLines()
     const GERMINAL_CONSIGNOR_HANDSHAKE =
       GERMINAL_PRODUCTS_JOURNEY_HANDSHAKES_BY_PARTY.consignor
     const HANDSHAKE_OWN_RETURN = '/live-animals/dashboard'
@@ -1426,17 +1439,7 @@ describe(
       )
       expect(scope.isDone()).toBe(true)
       expect(loggedWith(HAND_BACK_MESSAGE)).toEqual([
-        {
-          fields: {
-            organisationId: ORGANISATION_ID,
-            journeyType: GERMINAL_CONSIGNOR_HANDSHAKE['journey-type'],
-            addressId: ADDRESS_ID,
-            notificationId: GERMINAL_CONSIGNOR_HANDSHAKE['notification-id'],
-            fulfilmentId: GERMINAL_CONSIGNOR_HANDSHAKE['fulfilment-id'],
-            landing: ADDRESS_LANDING.SELECT
-          },
-          message: HAND_BACK_MESSAGE
-        }
+        handBackLine(GERMINAL_CONSIGNOR_HANDSHAKE)
       ])
     })
 

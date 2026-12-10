@@ -181,13 +181,13 @@ describe('#authPlugin, in stub mode', () => {
 describe('#authPlugin, when Defra ID discovery fails', () => {
   runInRealMode()
 
-  test('Should refuse to start, naming the discovery URL and the attempts made', async () => {
+  test('Should refuse to start after discovery retries are exhausted', async () => {
     discoveryUrlRequest({ persist: true }).reply(
       statusCodes.internalServerError
     )
 
     await expect(startServerPastDiscoveryRetries()).rejects.toThrow(
-      `OIDC discovery at ${config.get(settingKey('oidcDiscoveryUrl'))} failed after 4 attempts`
+      'OIDC discovery failed'
     )
   })
 })

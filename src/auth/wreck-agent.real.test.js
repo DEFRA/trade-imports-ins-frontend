@@ -1,12 +1,14 @@
 import { createServer } from 'node:http'
 import { createServer as createNetServer } from 'node:net'
-import { Writable } from 'node:stream'
 import Wreck from '@hapi/wreck'
-import { pino } from 'pino'
 
 import { config } from '../config/config.js'
 import { listenAsRefusingProxy } from '../server/common/test-helpers/refusing-proxy.js'
 import { restoreConfigAfterEach } from '../server/common/test-helpers/restore-config-after-each.js'
+import {
+  ECS_PLATFORM_FIELDS,
+  recordingLogger
+} from '../server/common/test-helpers/ecs-log-lines.js'
 import {
   createRetryingKeepAliveAgent,
   proxyWreckHttpsCallsTo,
@@ -49,28 +51,14 @@ const listenAsRecordingTarget = async () => {
   }
 }
 
-const loggerCalling = (onLine) =>
-  pino(
-    { level: 'warn' },
-    new Writable({
-      write(chunk, _encoding, done) {
-        onLine(JSON.parse(chunk))
-        done()
-      }
-    })
-  )
-
 describe('createRetryingKeepAliveAgent over a real connection', () => {
   test('connects on the second attempt after the first is refused, and logs the retry with the port', async () => {
     const port = await portNobodyListensOn()
     const server = answeringWithUrl()
-    const warnings = []
-    const agent = createRetryingKeepAliveAgent(
-      loggerCalling((line) => {
-        warnings.push({ msg: line.msg, port: line.port, code: line.err.code })
-        server.listen(port, '127.0.0.1')
-      })
-    )
+    const logger = recordingLogger({
+      onLine: () => server.listen(port, '127.0.0.1')
+    })
+    const agent = createRetryingKeepAliveAgent(logger)
 
     try {
       const { payload } = await Wreck.get(`http://127.0.0.1:${port}/keys`, {
@@ -78,8 +66,16 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
         json: true
       })
 
-      expect({ warnings, payload }).toEqual({
-        warnings: [{ msg: RETRY_WARNING, port, code: 'ECONNREFUSED' }],
+      expect({ lines: logger.entries, payload }).toEqual({
+        lines: [
+          {
+            ...ECS_PLATFORM_FIELDS,
+            'log.level': 'warn',
+            message: RETRY_WARNING,
+            server: { address: `127.0.0.1:${port}` },
+            error: expect.objectContaining({ code: 'ECONNREFUSED' })
+          }
+        ],
         payload: { url: '/keys' }
       })
     } finally {
@@ -90,19 +86,25 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
 
   test('fails with the second refusal when the retry is refused too', async () => {
     const port = await portNobodyListensOn()
-    const warnings = []
-    const agent = createRetryingKeepAliveAgent(
-      loggerCalling((line) => warnings.push(line.msg))
-    )
+    const logger = recordingLogger()
+    const agent = createRetryingKeepAliveAgent(logger)
 
     try {
       const failure = await Wreck.get(`http://127.0.0.1:${port}/keys`, {
         agent
       }).catch((error) => error)
 
-      expect({ code: failure.code, warnings }).toEqual({
+      expect({ code: failure.code, lines: logger.entries }).toEqual({
         code: 'ECONNREFUSED',
-        warnings: [RETRY_WARNING]
+        lines: [
+          {
+            ...ECS_PLATFORM_FIELDS,
+            'log.level': 'warn',
+            message: RETRY_WARNING,
+            server: { address: `127.0.0.1:${port}` },
+            error: expect.objectContaining({ code: 'ECONNREFUSED' })
+          }
+        ]
       })
     } finally {
       agent.destroy()
@@ -116,7 +118,7 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
       connections += 1
     })
     const port = await listen(server)
-    const agent = createRetryingKeepAliveAgent(loggerCalling(() => {}))
+    const agent = createRetryingKeepAliveAgent(recordingLogger())
 
     try {
       await Wreck.post(`http://127.0.0.1:${port}/token`, {
@@ -148,7 +150,7 @@ describe('useRetryingKeepAliveAgentForWreck', () => {
       connections += 1
     })
     const port = await listen(server)
-    useRetryingKeepAliveAgentForWreck(loggerCalling(() => {}))
+    useRetryingKeepAliveAgentForWreck(recordingLogger())
 
     try {
       await Wreck.get(`http://127.0.0.1:${port}/openid-configuration`)
@@ -164,7 +166,7 @@ describe('useRetryingKeepAliveAgentForWreck', () => {
 describe('proxyWreckHttpsCallsTo', () => {
   restoreConfigAfterEach(['httpProxy'])
   const originalHttpsAgent = Wreck.agents.https
-  const logger = loggerCalling(() => {})
+  let logger
   let proxy
   let proxyUrl
   let requestLines
@@ -175,6 +177,7 @@ describe('proxyWreckHttpsCallsTo', () => {
 
   beforeEach(() => {
     config.set('httpProxy', proxyUrl)
+    logger = recordingLogger()
   })
 
   afterEach(() => {
@@ -194,6 +197,20 @@ describe('proxyWreckHttpsCallsTo', () => {
     ).rejects.toThrow()
 
     expect(requestLines).toEqual(['CONNECT idm.example.test:443 HTTP/1.1'])
+  })
+
+  test('writes one info line with the hostnames it sends through the proxy', () => {
+    proxyWreckHttpsCallsTo(['idm.example.test', 'second.example.test'], logger)
+
+    expect(logger.entries).toEqual([
+      {
+        ...ECS_PLATFORM_FIELDS,
+        'log.level': 'info',
+        message:
+          'Wreck HTTPS calls to these hostnames go through the HTTP proxy',
+        tenant: { message: 'hostnames idm.example.test,second.example.test' }
+      }
+    ])
   })
 
   test('sends an HTTPS Wreck call to any other hostname direct, never to the proxy', async () => {

@@ -1,6 +1,10 @@
 import Boom from '@hapi/boom'
 
 import { createLogger } from '../../../common/helpers/logging/logger.js'
+import {
+  eventFields,
+  tenantFields
+} from '../../../common/helpers/logging/log-fields.js'
 import { trimmedField } from '../../../common/helpers/trimmed-field.js'
 import { isResolvableHandshake } from './journey-registry.js'
 
@@ -12,7 +16,13 @@ const logHandshakeIds = (
   { journeyType, notificationId, fulfilmentId },
   message
 ) => {
-  logger.warn({ journeyType, notificationId, fulfilmentId }, message)
+  logger.warn(
+    {
+      ...eventFields({ notificationReference: notificationId || undefined }),
+      ...tenantFields({ journeyType, fulfilmentId })
+    },
+    message
+  )
 }
 
 const buildHandshakeContext = ({

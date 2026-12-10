@@ -1,19 +1,23 @@
 import { ecsFormat } from '@elastic/ecs-pino-format'
 import { getTraceId } from '@defra/hapi-tracing'
-import { stdSerializers } from 'pino'
+import { pino, stdSerializers } from 'pino'
 
+import { mergeLineFields, responseStatusFields } from './log-fields.js'
+import { requestLogFieldsOf } from './request-log-fields.js'
 import { config } from '../../../../config/config.js'
 
 const logConfig = config.get('log')
 
-const traceMixin = () => {
-  const mixinValues = {}
+const requestScopeMixin = (_line, _level, logger) => {
   const traceId = getTraceId()
-  if (traceId) {
-    mixinValues.trace = { id: traceId }
+  return {
+    ...(traceId ? { trace: { id: traceId } } : {}),
+    ...requestLogFieldsOf(logger)
   }
-  return mixinValues
 }
+
+const mixinMergeStrategy = (lineFields, mixinFields) =>
+  mergeLineFields(mixinFields, lineFields)
 
 const errorFieldsOf = (err, ecsError) => {
   const code = err.code ?? err.cause?.code
@@ -24,17 +28,28 @@ const errorFieldsOf = (err, ecsError) => {
   }
 }
 
+const withErrorFields = ({ err: _err, ...ecsFields }, err) => {
+  if (err instanceof Error) {
+    return { ...ecsFields, error: errorFieldsOf(err, ecsFields.error) }
+  }
+  const message = typeof err === 'string' ? err : JSON.stringify(err)
+  return { ...ecsFields, error: { message } }
+}
+
 const ecsOptions = () => {
   const options = ecsFormat({
     serviceVersion: config.get('serviceVersion'),
     serviceName: config.get('serviceName')
   })
   const formatEcsFields = options.formatters.log
-  const formatFields = (fields) => {
-    const ecsFields = formatEcsFields(fields)
-    return fields.err instanceof Error
-      ? { ...ecsFields, error: errorFieldsOf(fields.err, ecsFields.error) }
-      : ecsFields
+  const formatFields = ({ res, tags: _tags, ...fields }) => {
+    const ecsFields = mergeLineFields(
+      formatEcsFields(fields),
+      responseStatusFields(res?.statusCode)
+    )
+    return fields.err === undefined
+      ? ecsFields
+      : withErrorFields(ecsFields, fields.err)
   }
   return {
     ...options,
@@ -44,18 +59,23 @@ const ecsOptions = () => {
 
 const optionsForFormat = {
   ecs: ecsOptions,
-  'pino-pretty': () => ({ transport: { target: 'pino-pretty' } })
+  'pino-pretty': () => ({})
 }
 
 export const loggerOptions = {
   enabled: logConfig.enabled,
-  ignorePaths: ['/health'],
   redact: {
     paths: logConfig.redact,
     remove: true
   },
   level: logConfig.level,
   ...optionsForFormat[logConfig.format](),
-  mixin: traceMixin,
+  mixin: requestScopeMixin,
+  mixinMergeStrategy,
   nesting: true
 }
+
+export const logDestination =
+  logConfig.format === 'ecs'
+    ? pino.destination(1)
+    : pino.transport({ target: 'pino-pretty' })

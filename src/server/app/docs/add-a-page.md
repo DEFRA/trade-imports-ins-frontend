@@ -134,7 +134,7 @@ Write `controller.test.js` in the shape of
   `common/test-helpers/test-server.js`, which runs in real mode, serves
   OIDC discovery through `serveOidcDiscovery()`, starts the server and
   stops it after the describe. Then use `restoreConfigAfterEach([...keys])`
-  and `recordModuleLoggerInfo()` where needed.
+  and `recordEcsLogLines()` where needed.
 - `getServer().inject` with `auth: sessionAuth('<unique id>')`.
 - nock scopes from `real-mode.js` for every upstream call, asserted with
   `scope.isDone()`.

@@ -10,6 +10,7 @@ import {
   transporterTypePath
 } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import { TRANSPORTER_TYPES } from '../../../services/transporters/index.js'
 import { transporterTypeBackHref } from '../transporter-navigation.js'
 import {
@@ -62,8 +63,8 @@ const get = (request, toolkit) => {
     clearTransporterAddInProgress(request)
     logger.info(
       {
-        organisationId: kit.requireOrganisationId(request),
-        path: request.path
+        url: { path: request.path },
+        ...tenantFields({ organisationId: kit.requireOrganisationId(request) })
       },
       'Starting a new transporter, clearing the transporter being added'
     )

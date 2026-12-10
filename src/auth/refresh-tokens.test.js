@@ -93,9 +93,9 @@ describe('#refreshTokens', () => {
     expect(await emf.externalCallsForOperation('token-refresh')).toEqual([
       { dependency: 'defra-id', operation: 'token-refresh', failure: 0 }
     ])
-    expect(ecsLog.externalCallLine('defra-id/token-refresh').message).toMatch(
-      /^External call defra-id\/token-refresh \(SYN-13\) success in \d+ ms$/
-    )
+    const line = ecsLog.externalCallLine('defra-id/token-refresh')
+    expect(line.message).toBe('External call completed')
+    expect(line.tenant).toEqual({ message: 'interfaceId SYN-13' })
   })
 
   test('Should reject and measure a failure when the token endpoint fails', async () => {

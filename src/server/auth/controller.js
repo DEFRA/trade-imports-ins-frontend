@@ -6,6 +6,10 @@ import { getPermissions } from '../../auth/get-permissions.js'
 import { getSafeRedirect } from '../../auth/get-safe-redirect.js'
 import { recordTokenExchange } from '../../auth/token-exchange-timer.js'
 import { base, sharedCopy } from '../app/shared/kit.js'
+import {
+  tenantFields,
+  userFields
+} from '../common/helpers/logging/log-fields.js'
 
 export const authPaths = Object.freeze({
   signIn: '/auth/sign-in',
@@ -16,20 +20,11 @@ export const authPaths = Object.freeze({
   organisation: '/auth/organisation'
 })
 
-/**
- * Renders the page saying the service is unable to sign the user in.
- *
- * @param {object} h - the Hapi response toolkit
- * @param {{ signInUrl: string }} options - where the page's try-again link goes
- * @returns {object} the rendered view
- */
 export const renderUnableToSignIn = (h, { signInUrl }) =>
   h.view('auth/unauthorised', {
     ...base(sharedCopy.unauthorised.title),
     signInUrl
   })
-
-const signInIdsOf = ({ crn, organisationId }) => ({ crn, organisationId })
 
 export const authController = {
   signin: {
@@ -43,11 +38,8 @@ export const authController = {
 
       if (!request.auth.isAuthenticated) {
         request.logger?.error(
-          {
-            err: request.auth.error,
-            state: request.query?.state
-          },
-          `Bell auth failed for ${authPaths.signInOidc}`
+          { err: request.auth.error },
+          'Bell auth failed for /auth/sign-in-oidc'
         )
         return renderUnableToSignIn(h, { signInUrl: authPaths.signIn })
       }
@@ -56,7 +48,7 @@ export const authController = {
 
       if (!profile.organisationId) {
         request.logger?.error(
-          signInIdsOf(profile),
+          userFields({ userId: profile.crn }),
           'Sign-in rejected: missing organisationId in Defra ID token'
         )
         return renderUnableToSignIn(h, { signInUrl: authPaths.signIn })
@@ -66,8 +58,12 @@ export const authController = {
         await verifyToken(token, serviceSignInProvider)
       } catch (err) {
         request.logger?.error(
-          { err, ...signInIdsOf(profile) },
-          `Token verification failed for ${authPaths.signInOidc}`
+          {
+            err,
+            ...userFields({ userId: profile.crn }),
+            ...tenantFields({ organisationId: profile.organisationId })
+          },
+          'Token verification failed for /auth/sign-in-oidc'
         )
         return renderUnableToSignIn(h, { signInUrl: authPaths.signIn })
       }
@@ -82,7 +78,11 @@ export const authController = {
         ))
       } catch (err) {
         request.logger?.error(
-          { err, ...signInIdsOf(profile) },
+          {
+            err,
+            ...userFields({ userId: profile.crn }),
+            ...tenantFields({ organisationId: profile.organisationId })
+          },
           'Failed to load user permissions at sign-in'
         )
         return renderUnableToSignIn(h, { signInUrl: authPaths.signIn })

@@ -8,7 +8,10 @@ import { beforeAll, afterAll, describe, expect, test } from 'vitest'
 
 import { config } from '../../../config/config.js'
 import { expectHealthy } from '../test-helpers/expect-healthy.js'
-import { recordModuleLoggerInfo } from '../test-helpers/module-logger-lines.js'
+import {
+  ECS_PLATFORM_FIELDS,
+  recordEcsLogLines
+} from '../test-helpers/ecs-log-lines.js'
 import { refuseOutboundHttp } from '../test-helpers/real-mode.js'
 import { restoreConfigAfterEach } from '../test-helpers/restore-config-after-each.js'
 import { serveOidcDiscovery } from '../test-helpers/serve-oidc-discovery.js'
@@ -57,7 +60,7 @@ describe('#startServer', () => {
   })
 
   describe('When no HTTP proxy is configured', () => {
-    const infoLines = recordModuleLoggerInfo()
+    const ecsLog = recordEcsLogLines()
     restoreConfigAfterEach(['httpProxy', 'port'])
 
     test('logs once that the retrying keep-alive agent is installed', async () => {
@@ -69,12 +72,13 @@ describe('#startServer', () => {
       await server.stop({ timeout: 0 })
 
       expect(
-        infoLines.entriesWith(
+        ecsLog.linesWithMessage(
           'Wreck plain-HTTP calls use the retrying keep-alive agent'
         )
       ).toEqual([
         {
-          fields: { keepAliveAgent: true },
+          ...ECS_PLATFORM_FIELDS,
+          'log.level': 'info',
           message: 'Wreck plain-HTTP calls use the retrying keep-alive agent'
         }
       ])
@@ -82,7 +86,7 @@ describe('#startServer', () => {
   })
 
   describe('When an HTTP proxy is configured', () => {
-    const infoLines = recordModuleLoggerInfo()
+    const ecsLog = recordEcsLogLines()
     restoreConfigAfterEach(['httpProxy', 'port'])
 
     test("logs once that Wreck plain-HTTP calls keep Wreck's own agent, without the proxy URL", async () => {
@@ -94,13 +98,17 @@ describe('#startServer', () => {
       await server.stop({ timeout: 0 })
 
       expect(
-        infoLines.entriesWith("Wreck plain-HTTP calls keep Wreck's own agent")
+        ecsLog.linesWithMessage(
+          'HTTP proxy configured; Wreck keeps its own agent'
+        )
       ).toEqual([
         {
-          fields: { keepAliveAgent: false, reason: 'httpProxy' },
-          message: "Wreck plain-HTTP calls keep Wreck's own agent"
+          ...ECS_PLATFORM_FIELDS,
+          'log.level': 'info',
+          message: 'HTTP proxy configured; Wreck keeps its own agent'
         }
       ])
+      expect(JSON.stringify(ecsLog.lines())).not.toContain('proxy.test')
     })
   })
 

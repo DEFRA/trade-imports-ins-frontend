@@ -11,6 +11,7 @@ import {
   transporterTypeStartPath
 } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
 import {
   storedChosenAddressType,
@@ -55,8 +56,8 @@ const get = (request, toolkit) => {
     clearAddInProgress(request)
     logger.info(
       {
-        organisationId: kit.requireOrganisationId(request),
-        path: request.path
+        url: { path: request.path },
+        ...tenantFields({ organisationId: kit.requireOrganisationId(request) })
       },
       'Starting a new address, clearing the address being added'
     )
@@ -80,9 +81,11 @@ const post = (request, toolkit) => {
   if (value.addressType === ADDRESS_TYPES.TRANSPORTER) {
     logger.info(
       {
-        organisationId: kit.requireOrganisationId(request),
-        path: request.path,
-        addressType: value.addressType
+        url: { path: request.path },
+        ...tenantFields({
+          organisationId: kit.requireOrganisationId(request),
+          addressType: value.addressType
+        })
       },
       'Address type question handed over to the add-a-transporter pages'
     )

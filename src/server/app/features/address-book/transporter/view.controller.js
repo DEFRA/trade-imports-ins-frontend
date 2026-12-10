@@ -7,6 +7,7 @@ import {
   transporterRoutePath
 } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import { redirectingRecordIdRouteOptions } from '../record-id-params.js'
 import { getAddressFormCountries } from '../address-countries.js'
 import { boomFor } from '../stored-address.js'
@@ -57,7 +58,7 @@ const get = async (request, toolkit) => {
     const live = await findLiveTransporterWithCountryLabel(organisationId, id)
     if (!live) {
       logger.info(
-        { organisationId, transporterId: id },
+        tenantFields({ organisationId, transporterId: id }),
         'No transporter is live at this id, redirecting away from its view page'
       )
       return toolkit.redirect(returnDestination)
@@ -80,7 +81,7 @@ const get = async (request, toolkit) => {
   } catch (err) {
     throw boomFor(err, () =>
       logger.error(
-        { err, organisationId, transporterId: id },
+        { err, ...tenantFields({ organisationId, transporterId: id }) },
         'Failed to load the transporter'
       )
     )
