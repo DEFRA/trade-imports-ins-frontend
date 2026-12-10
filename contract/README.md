@@ -103,8 +103,9 @@ test is an ordinary test.
 
 ### Start the stub
 
-You need Docker. The stub listens on port 3200, so it does not clash with
-the workspace stack.
+You need Docker. The stub listens on port 3200. The workspace stack uses
+3200 too when it runs its own IDM stub under `--profile idm`, so stop that
+first with `tim docker down`.
 
 1. Clone the stub into a folder of your choice, and check out the commit
    the suite is pinned to. The pin is `IDM_STUB_COMMIT` in
