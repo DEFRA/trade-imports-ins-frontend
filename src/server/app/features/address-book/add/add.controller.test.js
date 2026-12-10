@@ -1480,6 +1480,52 @@ describe(
       )
       creation.expectNotSent()
     })
+
+    test.each(Object.keys(ROLES_BY_PARTY))(
+      'GET from the germinal products %s handshake offers only the other roles on its side, unticked',
+      async (party) => {
+        const { result } = await getAdd(
+          getServer(),
+          `add-get-germinal-handshake-roles-${party}`,
+          GERMINAL_PRODUCTS_JOURNEY_HANDSHAKES_BY_PARTY[party]
+        )
+
+        const $ = load(result)
+        expect(textsOf($, ROLE_LABEL_SELECTOR)).toEqual(
+          otherRolesQuestionOf(party).labels
+        )
+        expect(tickedRolesOf($)).toEqual([])
+      }
+    )
+
+    test.each(Object.entries(ROLES_BY_PARTY))(
+      'POST from the germinal products %s handshake with nothing ticked saves the address entered with only its own role',
+      async (party, { ownRole }) => {
+        const { scope, captured } = serveAddressCreationCapturingBody()
+
+        await postAdd(
+          getServer(),
+          `add-post-germinal-handshake-none-ticked-${party}`,
+          {
+            ...GERMINAL_PRODUCTS_JOURNEY_HANDSHAKES_BY_PARTY[party],
+            ...VALID_ADDRESS_FIELDS,
+            action: ADDRESS_LANDING.SELECT
+          }
+        )
+
+        expect(scope.isDone()).toBe(true)
+        expect(captured.body).toMatchObject({
+          name: VALID_ADDRESS_FIELDS.name,
+          addressLine1: VALID_ADDRESS_FIELDS.addressLine1,
+          townOrCity: VALID_ADDRESS_FIELDS.townOrCity,
+          postcode: VALID_ADDRESS_FIELDS.postcode,
+          countryCode: VALID_ADDRESS_FIELDS.countryCode,
+          phone: VALID_ADDRESS_FIELDS.phone,
+          email: VALID_ADDRESS_FIELDS.email
+        })
+        expect(captured.body.roles).toEqual([ownRole])
+      }
+    )
   }
 )
 
