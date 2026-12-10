@@ -1,5 +1,5 @@
 const stubAdminUrl = 'http://localhost:3200/admin'
-const stubAdminApiKey = 'contract-test-admin-key'
+const stubAdminApiKey = 'stack-idm-admin-key'
 
 /**
  * The service the stub's contract test users hold their roles for.
