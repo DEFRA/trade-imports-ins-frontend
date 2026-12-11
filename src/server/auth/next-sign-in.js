@@ -75,14 +75,16 @@ const beginSignInFor = async (request, h) => {
   }
 
   try {
-    const { authorizeUrl, bindingValue } = await beginSignIn({
+    const { authorizeUrl, bindingValue, bindingExpiresAt } = await beginSignIn({
       returnPath,
       ...(relationshipId && { relationshipId }),
       ...(forceReselection && { forceReselection })
     })
     return h
       .redirect(authorizeUrl)
-      .state(nextSignInCookies.binding, bindingValue)
+      .state(nextSignInCookies.binding, bindingValue, {
+        ttl: msUntil(bindingExpiresAt)
+      })
   } catch (err) {
     logger.error({ err }, 'Auth service did not begin a sign-in')
     return renderUnableToSignIn(h, { signInUrl: signInUrl() }).code(
@@ -158,24 +160,26 @@ const completeSignInFor = async (request, h) => {
   }
 
   try {
-    const { sealedSessionValue, returnPath } = await completeSignIn({
-      state,
-      code,
-      error,
-      errorDescription,
-      bindingValue: request.state[nextSignInCookies.binding]
-    })
+    const { sealedSessionValue, returnPath, sessionExpiresAt } =
+      await completeSignIn({
+        state,
+        code,
+        error,
+        errorDescription,
+        bindingValue: request.state[nextSignInCookies.binding]
+      })
     return h
       .redirect(insPublicUrl(honouredReturnPath(returnPath)))
-      .state(nextSignInCookies.session, sealedSessionValue)
+      .state(nextSignInCookies.session, sealedSessionValue, {
+        ttl: msUntil(sessionExpiresAt)
+      })
       .unstate(nextSignInCookies.binding)
   } catch (err) {
     return answerCompletionError(err, h)
   }
 }
 
-const hostCookie = (ttl) => ({
-  ttl,
+const hostCookie = {
   isSecure: true,
   isHttpOnly: true,
   isSameSite: 'Lax',
@@ -183,7 +187,17 @@ const hostCookie = (ttl) => ({
   encoding: 'none',
   clearInvalid: true,
   ignoreErrors: true
-})
+}
+
+const msUntil = (expiresAt) => {
+  const ms = Date.parse(expiresAt) - Date.now()
+  if (Number.isNaN(ms)) {
+    throw new TypeError(
+      `The auth service answered an expiry that is not a time: ${expiresAt}`
+    )
+  }
+  return Math.max(ms, 0)
+}
 
 const RETURN_PATH_MAX_LENGTH = 2048
 const RELATIONSHIP_ID_MAX_LENGTH = 64
@@ -245,18 +259,8 @@ export const nextSignInRoutes = {
         return
       }
 
-      const msPerMinute = 60_000
-      const minutesPerHour = 60
-      const signInRoundTripMinutes = 10
-      const sessionHours = 8
-      server.state(
-        nextSignInCookies.binding,
-        hostCookie(signInRoundTripMinutes * msPerMinute)
-      )
-      server.state(
-        nextSignInCookies.session,
-        hostCookie(sessionHours * minutesPerHour * msPerMinute)
-      )
+      server.state(nextSignInCookies.binding, hostCookie)
+      server.state(nextSignInCookies.session, hostCookie)
       server.route(routes)
     }
   }

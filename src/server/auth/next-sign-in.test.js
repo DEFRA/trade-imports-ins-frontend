@@ -1,5 +1,14 @@
 import * as cheerio from 'cheerio'
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi
+} from 'vitest'
 
 import { unauthorisedPage } from '../app/auth/page.js'
 import { copy as sharedEn } from '../app/shared/copy.en.js'
@@ -70,9 +79,28 @@ const requestBodyRecorder = () => {
   return { requestBodies, recordBody }
 }
 
+const now = new Date('2026-12-11T09:11:00Z')
+const tenMinutesOn = '2026-12-11T09:21:00Z'
+const eightHoursOn = '2026-12-11T17:11:00Z'
+
+const fixTheClockForEachTest = () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(now)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+}
+
+const withExpiry = (status, name, expiresAt, body) =>
+  status === statusCodes.created ? { [name]: expiresAt, ...body } : body
+
 const answerBeginRecordingRequests = (status, body) => {
   const recorder = requestBodyRecorder()
-  authApi().post('/sign-ins', recorder.recordBody).reply(status, body)
+  authApi()
+    .post('/sign-ins', recorder.recordBody)
+    .reply(status, withExpiry(status, 'bindingExpiresAt', tenMinutesOn, body))
   return recorder.requestBodies
 }
 
@@ -80,7 +108,7 @@ const answerCompletionRecordingRequests = (status, body) => {
   const recorder = requestBodyRecorder()
   authApi()
     .post('/sign-ins/completions', recorder.recordBody)
-    .reply(status, body)
+    .reply(status, withExpiry(status, 'sessionExpiresAt', eightHoursOn, body))
   return recorder.requestBodies
 }
 
@@ -169,6 +197,7 @@ describe('#nextSignInRoutes pages', () => {
 
 describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
   configureNextSignIn()
+  fixTheClockForEachTest()
   const getServer = startRealModeServer()
   const info = recordModuleLoggerInfo()
   const errors = recordModuleLoggerError()
@@ -254,6 +283,48 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
     expect(beginRequests).toEqual([{ returnPath: '/', forceReselection: true }])
   })
 
+  test('Should keep the binding cookie until the binding expiry the auth service answers with', async () => {
+    answerBeginRecordingRequests(statusCodes.created, {
+      authorizeUrl,
+      bindingValue: 'binding-1',
+      bindingExpiresAt: '2026-12-11T09:16:00Z'
+    })
+
+    const { headers } = await getServer().inject({
+      method: 'GET',
+      url: nextSignInPaths.signIn
+    })
+
+    expect(setCookieNamed(headers, nextSignInCookies.binding)).toBe(
+      `${nextSignInCookies.binding}=binding-1; Max-Age=300; Secure; HttpOnly; SameSite=Lax; Path=/`
+    )
+  })
+
+  test('Should answer 500 with the unable-to-sign-in page, set no binding cookie and log the error, when the binding expiry is not a time', async () => {
+    answerBeginRecordingRequests(statusCodes.created, {
+      authorizeUrl,
+      bindingValue: 'binding-1',
+      bindingExpiresAt: 'soon'
+    })
+
+    const { statusCode, headers, payload } = await getServer().inject({
+      method: 'GET',
+      url: nextSignInPaths.signIn
+    })
+
+    expect({
+      statusCode,
+      page: unableToSignInPageOf(payload),
+      binding: setCookieNamed(headers, nextSignInCookies.binding),
+      logged: errors.entriesWith('Auth service did not begin a sign-in').length
+    }).toEqual({
+      statusCode: statusCodes.internalServerError,
+      page: unableToSignInPage,
+      binding: null,
+      logged: 1
+    })
+  })
+
   test('Should answer 500 with the unable-to-sign-in page linking to sign in again, and log the error, when the auth service fails', async () => {
     answerBeginRecordingRequests(statusCodes.internalServerError, {})
 
@@ -276,6 +347,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
 
 describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
   configureNextSignIn()
+  fixTheClockForEachTest()
   const getServer = startRealModeServer()
   const info = recordModuleLoggerInfo()
   const errors = recordModuleLoggerError()
@@ -348,6 +420,53 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
       completionRequests: [
         { state: 'state-1', code: 'code-1', bindingValue: 'binding-1' }
       ]
+    })
+  })
+
+  test('Should keep the session cookie until the session expiry the auth service answers with', async () => {
+    answerCompletionRecordingRequests(statusCodes.created, {
+      sealedSessionValue: 'sealed-1',
+      returnPath: '/',
+      sessionExpiresAt: '2026-12-11T11:11:00Z'
+    })
+
+    const { headers } = await getServer().inject({
+      method: 'GET',
+      url: `${nextSignInPaths.callback}?${callbackQuery}`,
+      headers: withBinding
+    })
+
+    expect(setCookieNamed(headers, nextSignInCookies.session)).toBe(
+      `${nextSignInCookies.session}=sealed-1; Max-Age=7200; Secure; HttpOnly; SameSite=Lax; Path=/`
+    )
+  })
+
+  test('Should answer 500 with the unable-to-sign-in page, set no session cookie and log the error, when the session expiry is not a time', async () => {
+    answerCompletionRecordingRequests(statusCodes.created, {
+      sealedSessionValue: 'sealed-1',
+      returnPath: '/',
+      sessionExpiresAt: 'later'
+    })
+
+    const { statusCode, headers, payload } = await getServer().inject({
+      method: 'GET',
+      url: `${nextSignInPaths.callback}?${callbackQuery}`,
+      headers: withBinding
+    })
+
+    expect({
+      statusCode,
+      page: unableToSignInPageOf(payload),
+      session: setCookieNamed(headers, nextSignInCookies.session),
+      binding: setCookieNamed(headers, nextSignInCookies.binding),
+      logged: errors.entriesWith('Auth service did not complete a sign-in')
+        .length
+    }).toEqual({
+      statusCode: statusCodes.internalServerError,
+      page: unableToSignInPage,
+      session: null,
+      binding: clearedBinding,
+      logged: 1
     })
   })
 

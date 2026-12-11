@@ -41,11 +41,12 @@ Next, whatever the mode, it registers the sign-in under `/auth/next`
 the auth service, `trade-imports-auth`. It serves its routes only when both
 `TRADE_IMPORTS_AUTH_URL` and `INS_PUBLIC_BASE_URL` are set, and otherwise logs
 why. It does no OpenID Connect itself: `/auth/next/sign-in` asks the auth
-service to begin a sign-in, sets the `__Host-ins-signin-binding` cookie and
-sends the browser to the authorize URL the auth service answers with;
-`/auth/next/callback` asks the auth service to complete it, then sets the
-`__Host-ins-session` cookie and sends the browser to the return path. Every
-redirect back into INS goes to `INS_PUBLIC_BASE_URL`, the routing proxy's
+service to begin a sign-in, sets the `__Host-ins-signin-binding` cookie to
+last until the binding expiry the auth service answers with, and sends the
+browser to the authorize URL it answers with; `/auth/next/callback` asks the
+auth service to complete it, then sets the `__Host-ins-session` cookie to last
+until the session expiry it answers with, and sends the browser to the return
+path. Every redirect back into INS goes to `INS_PUBLIC_BASE_URL`, the routing proxy's
 address, never to a host from the request. A return path is honoured only
 when `getSafeRedirect` keeps it and it is outside `/auth/`; otherwise the
 user returns to the dashboard. The auth service's refusals choose the
