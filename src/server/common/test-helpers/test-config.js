@@ -20,8 +20,8 @@ export const applyConfig = (settings) => {
 }
 
 /**
- * Sets the given config keys for the enclosing `describe`: before its
- * `beforeAll` hooks that follow, such as a server start, and before each
+ * Sets the given config keys for the enclosing `describe`: before the
+ * `beforeAll` hooks that follow it, and before each
  * test, restoring each key after each test.
  *
  * @param {Record<string, unknown>} settings - the config values, by key

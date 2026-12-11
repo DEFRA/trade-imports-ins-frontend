@@ -150,7 +150,7 @@ names the stub lists at that page size),
 `startServerPastDiscoveryRetries()`, which starts the server on fake timers
 so start-up runs through every OIDC discovery retry, `startRealModeServer()`,
 `startRealModeServerServingCountries(countries)`, which returns a getter
-for the started server), `restore-config-after-each.js`
+for the started server), `test-config.js`
 (`restoreConfigAfterEach(keys)`, which restores the named config keys after
 each test, and is how every test restores config it changes;
 `applyConfig(settings)`, which sets config values by key; and

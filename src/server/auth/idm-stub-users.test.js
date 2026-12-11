@@ -14,7 +14,7 @@ import {
   runInRealMode
 } from '../common/test-helpers/real-mode.js'
 import { textOf, textsOf } from '../common/test-helpers/rendered-text.js'
-import { restoreConfigAfterEach } from '../common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../common/test-helpers/test-config.js'
 import { serveOidcDiscovery } from '../common/test-helpers/serve-oidc-discovery.js'
 import {
   startRealModeServer,

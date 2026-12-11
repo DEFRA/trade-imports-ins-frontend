@@ -11,7 +11,7 @@ import {
   addressBookApi,
   runInRealMode
 } from '../../../common/test-helpers/real-mode.js'
-import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../../../common/test-helpers/test-config.js'
 import { ORGANISATION_ID } from '../../../common/test-helpers/session-auth.js'
 import * as transporters from './index.js'
 import {

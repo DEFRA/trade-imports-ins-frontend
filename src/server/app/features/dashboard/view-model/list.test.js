@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 
 import { config } from '../../../../../config/config.js'
 import { recordModuleLoggerWarn } from '../../../../common/test-helpers/module-logger-lines.js'
-import { restoreConfigAfterEach } from '../../../../common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../../../../common/test-helpers/test-config.js'
 import {
   buildDashboardQueryString,
   buildNotificationLink,

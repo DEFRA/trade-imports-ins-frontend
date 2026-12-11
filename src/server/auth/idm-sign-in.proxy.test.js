@@ -15,7 +15,7 @@ import {
 } from '../common/test-helpers/idm-sign-in-settings.js'
 import { recordModuleLoggerInfo } from '../common/test-helpers/module-logger-lines.js'
 import { listenAsRefusingProxy } from '../common/test-helpers/refusing-proxy.js'
-import { restoreConfigAfterEach } from '../common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../common/test-helpers/test-config.js'
 import {
   startServerPastDiscoveryRetries,
   stopTestServer

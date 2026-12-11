@@ -31,7 +31,7 @@ import {
   recordModuleLoggerError,
   recordModuleLoggerWarn
 } from '../common/test-helpers/module-logger-lines.js'
-import { restoreConfigAfterEach } from '../common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../common/test-helpers/test-config.js'
 import { textOf, textsOf } from '../common/test-helpers/rendered-text.js'
 import { runInRealMode } from '../common/test-helpers/real-mode.js'
 import { sessionCookieFor } from '../common/test-helpers/session-auth.js'

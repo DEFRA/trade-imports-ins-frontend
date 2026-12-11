@@ -13,7 +13,7 @@ import {
   UNREGISTERED_JOURNEY_TYPE,
   ROLES_BY_PARTY
 } from '../../../common/test-helpers/journey-handshake.js'
-import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../../../common/test-helpers/test-config.js'
 import {
   ADDRESS_LANDING,
   rolesToSaveForParty,

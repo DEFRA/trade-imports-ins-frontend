@@ -10,7 +10,7 @@ import { config } from '../../../config/config.js'
 import { statusCodes } from '../constants/status-codes.js'
 import { mockOidcConfig } from './mock-oidc-config.js'
 import { refuseOutboundHttp } from './real-mode.js'
-import { restoreConfigAfterEach } from './restore-config-after-each.js'
+import { restoreConfigAfterEach } from './test-config.js'
 
 const serviceDiscoveryUrlKey = providerSettingKey(
   serviceSignInProvider,

@@ -1,8 +1,8 @@
 import { recordEmfDocuments } from '../../common/test-helpers/emf-documents.js'
 import { recordModuleLoggerWarn } from '../../common/test-helpers/module-logger-lines.js'
 import {
-  idmStubSettings,
-  nextSignInSettings
+  configureIdmStub,
+  configureNextSignIn
 } from '../../common/test-helpers/next-sign-in-settings.js'
 import {
   addressBookApi,
@@ -12,7 +12,6 @@ import {
   referenceDataApi,
   refuseOutboundHttp
 } from '../../common/test-helpers/real-mode.js'
-import { setConfigForDescribe } from '../../common/test-helpers/restore-config-after-each.js'
 import { ORGANISATION_ID } from '../../common/test-helpers/session-auth.js'
 import * as addressBook from './address-book/client.js'
 import * as addressLookup from './address-lookup/client.js'
@@ -83,7 +82,8 @@ const operationCatalogue = [
 
 describe('each dependency call is recorded under its fixed operation name', () => {
   refuseOutboundHttp()
-  setConfigForDescribe({ ...nextSignInSettings, ...idmStubSettings })
+  configureNextSignIn()
+  configureIdmStub()
   const emf = recordEmfDocuments()
 
   const answerEveryRequest = (api, status, body) => {

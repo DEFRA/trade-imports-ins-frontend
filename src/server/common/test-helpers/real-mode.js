@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll } from 'vitest'
 
 import { config } from '../../../config/config.js'
 import { statusCodes } from '../constants/status-codes.js'
-import { setConfigForDescribe } from './restore-config-after-each.js'
+import { setConfigForDescribe } from './test-config.js'
 
 export const refuseOutboundHttp = () => {
   beforeAll(() => {

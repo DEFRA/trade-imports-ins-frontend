@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { restoreConfigAfterEach } from '../server/common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../server/common/test-helpers/test-config.js'
 import { config } from './config.js'
 
 describe('config URL validation', () => {

@@ -2,10 +2,7 @@ import {
   hiddenIdmSignInProvider,
   providerSettingKey
 } from '../../../auth/identity-providers.js'
-import {
-  applyConfig,
-  setConfigForDescribe
-} from './restore-config-after-each.js'
+import { applyConfig, setConfigForDescribe } from './test-config.js'
 
 const IDM_ORIGIN = 'https://idm.example.test'
 

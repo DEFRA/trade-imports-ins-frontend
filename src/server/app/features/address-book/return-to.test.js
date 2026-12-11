@@ -9,7 +9,7 @@ import {
   addressEditPath,
   MALFORMED_ADDRESS_ID
 } from '../../../common/test-helpers/address-book-requests.js'
-import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../../../common/test-helpers/test-config.js'
 import {
   deadLinkDestination,
   editLeaveDestinationOf,

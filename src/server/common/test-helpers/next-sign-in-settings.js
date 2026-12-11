@@ -1,4 +1,4 @@
-import { setConfigForDescribe } from './restore-config-after-each.js'
+import { setConfigForDescribe } from './test-config.js'
 
 export const nextSignInSettings = Object.freeze({
   'tradeImportsAuthApi.baseUrl': 'http://auth.test',
