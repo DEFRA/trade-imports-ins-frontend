@@ -160,7 +160,7 @@ const completeSignInFor = async (request, h) => {
   }
 
   try {
-    const { sealedSessionValue, returnPath, sessionExpiresAt } =
+    const { sealedSessionValue, returnPath, sessionAbsoluteExpiresAt } =
       await completeSignIn({
         state,
         code,
@@ -171,7 +171,7 @@ const completeSignInFor = async (request, h) => {
     return h
       .redirect(insPublicUrl(honouredReturnPath(returnPath)))
       .state(nextSignInCookies.session, sealedSessionValue, {
-        ttl: msUntil(sessionExpiresAt)
+        ttl: msUntil(sessionAbsoluteExpiresAt)
       })
       .unstate(nextSignInCookies.binding)
   } catch (err) {

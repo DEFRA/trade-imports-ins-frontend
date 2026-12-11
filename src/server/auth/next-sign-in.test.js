@@ -93,22 +93,25 @@ const fixTheClockForEachTest = () => {
   })
 }
 
-const withExpiry = (status, name, expiresAt, body) =>
-  status === statusCodes.created ? { [name]: expiresAt, ...body } : body
-
 const answerBeginRecordingRequests = (status, body) => {
   const recorder = requestBodyRecorder()
-  authApi()
-    .post('/sign-ins', recorder.recordBody)
-    .reply(status, withExpiry(status, 'bindingExpiresAt', tenMinutesOn, body))
+  const answer =
+    status === statusCodes.created
+      ? { bindingExpiresAt: tenMinutesOn, ...body }
+      : body
+  authApi().post('/sign-ins', recorder.recordBody).reply(status, answer)
   return recorder.requestBodies
 }
 
 const answerCompletionRecordingRequests = (status, body) => {
   const recorder = requestBodyRecorder()
+  const answer =
+    status === statusCodes.created
+      ? { sessionAbsoluteExpiresAt: eightHoursOn, ...body }
+      : body
   authApi()
     .post('/sign-ins/completions', recorder.recordBody)
-    .reply(status, withExpiry(status, 'sessionExpiresAt', eightHoursOn, body))
+    .reply(status, answer)
   return recorder.requestBodies
 }
 
@@ -186,7 +189,7 @@ describe('#nextSignInRoutes pages', () => {
   const getServer = startRealModeServer()
 
   test.each(Object.values(nextSignInPaths))(
-    'Should give %s the unable-to-sign-in page it can render',
+    'Should carry the unauthorised page from auth/page.js on %s',
     (path) => {
       expect(getServer().match('GET', path).settings.app.page).toEqual(
         unauthorisedPage
@@ -370,6 +373,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
   fixTheClockForEachTest()
   const getServer = startRealModeServer()
   const info = recordModuleLoggerInfo()
+  const warnings = recordModuleLoggerWarn()
   const errors = recordModuleLoggerError()
 
   test.each(['//evil.example.com/', '/auth/next/sign-in'])(
@@ -399,15 +403,20 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
     expect({
       statusCode,
       location: headers.location,
-      loggedAtInfo: info.entries.filter(
-        ({ fields }) => fields?.event?.reason === 'malformed-callback'
-      ).length,
-      loggedAtError: errors.entries.length
+      loggedAtInfo: info.entries,
+      loggedAtWarn: warnings.entries,
+      loggedAtError: errors.entries
     }).toEqual({
       statusCode: statusCodes.redirectFound,
       location: signInAgainUrl,
-      loggedAtInfo: 1,
-      loggedAtError: 0
+      loggedAtInfo: [
+        {
+          fields: { event: { reason: 'malformed-callback' } },
+          message: 'Sign-in not completed, starting it again'
+        }
+      ],
+      loggedAtWarn: [],
+      loggedAtError: []
     })
   })
 
@@ -447,7 +456,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
     answerCompletionRecordingRequests(statusCodes.created, {
       sealedSessionValue: 'sealed-1',
       returnPath: '/',
-      sessionExpiresAt: '2026-12-11T11:11:00Z'
+      sessionAbsoluteExpiresAt: '2026-12-11T11:11:00Z'
     })
 
     const { headers } = await getServer().inject({
@@ -465,7 +474,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
     answerCompletionRecordingRequests(statusCodes.created, {
       sealedSessionValue: 'sealed-1',
       returnPath: '/',
-      sessionExpiresAt: 'later'
+      sessionAbsoluteExpiresAt: 'later'
     })
 
     const { statusCode, headers, payload } = await getServer().inject({
