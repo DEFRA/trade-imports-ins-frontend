@@ -269,6 +269,26 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
     ])
   })
 
+  test.each(['rel rebels', 'rel<script>', 'rel_rebels'])(
+    'Should answer 400 without asking the auth service to begin a sign-in when the relationshipId is %j, not letters, digits and hyphens',
+    async (relationshipId) => {
+      const beginRequests = answerBeginRecordingRequests(statusCodes.created, {
+        authorizeUrl,
+        bindingValue: 'binding-1'
+      })
+
+      const { statusCode } = await getServer().inject({
+        method: 'GET',
+        url: `${nextSignInPaths.signIn}?${new URLSearchParams({ relationshipId })}`
+      })
+
+      expect({ statusCode, beginRequests }).toEqual({
+        statusCode: statusCodes.badRequest,
+        beginRequests: []
+      })
+    }
+  )
+
   test('Should ask the auth service for the organisation picker again when forceReselection is true', async () => {
     const beginRequests = answerBeginRecordingRequests(statusCodes.created, {
       authorizeUrl,
