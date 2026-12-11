@@ -160,6 +160,10 @@ const SIGN_IN_ROUND_TRIP_MINUTES = 10
 const SESSION_HOURS = 8
 const RETURN_PATH_MAX_LENGTH = 2048
 const RELATIONSHIP_ID_MAX_LENGTH = 64
+const CALLBACK_STATE_MAX_LENGTH = 256
+const CALLBACK_CODE_MAX_LENGTH = 4096
+const CALLBACK_ERROR_MAX_LENGTH = 256
+const CALLBACK_ERROR_DESCRIPTION_MAX_LENGTH = 1024
 
 const minutesInMs = (minutes) => minutes * SECONDS_PER_MINUTE * MS_PER_SECOND
 
@@ -169,10 +173,13 @@ const routes = [
     path: nextSignInPaths.signIn,
     options: {
       auth: false,
+      app: { page: unauthorisedPage },
       validate: {
         query: Joi.object({
           returnPath: Joi.string().max(RETURN_PATH_MAX_LENGTH),
-          relationshipId: Joi.string().max(RELATIONSHIP_ID_MAX_LENGTH),
+          relationshipId: Joi.string()
+            .max(RELATIONSHIP_ID_MAX_LENGTH)
+            .pattern(/^[A-Za-z0-9-]+$/),
           forceReselection: Joi.boolean()
         })
       }
@@ -184,7 +191,19 @@ const routes = [
     path: nextSignInPaths.callback,
     options: {
       auth: false,
-      app: { page: unauthorisedPage }
+      app: { page: unauthorisedPage },
+      validate: {
+        query: Joi.object({
+          state: Joi.string().max(CALLBACK_STATE_MAX_LENGTH),
+          code: Joi.string().max(CALLBACK_CODE_MAX_LENGTH),
+          error: Joi.string().max(CALLBACK_ERROR_MAX_LENGTH),
+          error_description: Joi.string().max(
+            CALLBACK_ERROR_DESCRIPTION_MAX_LENGTH
+          )
+        }).unknown(true),
+        failAction: (_request, h) =>
+          startSignInAgain(h, 'malformed-callback').takeover()
+      }
     },
     handler: completeSignInFor
   }

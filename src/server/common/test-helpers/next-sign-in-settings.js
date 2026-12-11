@@ -38,6 +38,19 @@ export const configureNextSignIn = () =>
   configureForDescribe(nextSignInSettings)
 
 /**
+ * Turns on every setting of the sign-in under /auth/next but one, for the
+ * enclosing `describe`, before its server starts.
+ *
+ * @param {string} unsetKey - the setting left unset, one of `nextSignInSettings`' keys
+ */
+export const configureNextSignInWithout = (unsetKey) =>
+  configureForDescribe(
+    Object.fromEntries(
+      Object.entries(nextSignInSettings).filter(([key]) => key !== unsetKey)
+    )
+  )
+
+/**
  * Points the front door at the IDM stub's Admin API for the enclosing
  * `describe`, before its server starts, and puts the settings back afterwards.
  * The page it serves also needs the sign-in under /auth/next on.

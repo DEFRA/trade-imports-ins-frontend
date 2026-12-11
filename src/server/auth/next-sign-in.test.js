@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
+import { unauthorisedPage } from '../app/auth/page.js'
 import { copy as sharedEn } from '../app/shared/copy.en.js'
 import { statusCodes } from '../common/constants/status-codes.js'
 import {
@@ -9,6 +10,7 @@ import {
 } from '../common/test-helpers/module-logger-lines.js'
 import {
   configureNextSignIn,
+  configureNextSignInWithout,
   nextSignInSettings
 } from '../common/test-helpers/next-sign-in-settings.js'
 import { authApi } from '../common/test-helpers/real-mode.js'
@@ -107,6 +109,45 @@ describe('#nextSignInRoutes switched off', () => {
       const { statusCode } = await server.inject({ method: 'GET', url: path })
 
       expect(statusCode).toBe(statusCodes.notFound)
+    }
+  )
+})
+
+describe.each(Object.keys(nextSignInSettings))(
+  '#nextSignInRoutes with only %s unset',
+  (unsetKey) => {
+    configureNextSignInWithout(unsetKey)
+    let server
+
+    beforeAll(async () => {
+      server = await startTestServer()
+    })
+
+    afterAll(async () => {
+      await stopTestServer(server)
+    })
+
+    test.each(Object.values(nextSignInPaths))(
+      'Should answer %s with 404',
+      async (path) => {
+        const { statusCode } = await server.inject({ method: 'GET', url: path })
+
+        expect(statusCode).toBe(statusCodes.notFound)
+      }
+    )
+  }
+)
+
+describe('#nextSignInRoutes pages', () => {
+  configureNextSignIn()
+  const getServer = startRealModeServer()
+
+  test.each(Object.values(nextSignInPaths))(
+    'Should give %s the unable-to-sign-in page it can render',
+    (path) => {
+      expect(getServer().match('GET', path).settings.app.page).toEqual(
+        unauthorisedPage
+      )
     }
   )
 })
@@ -215,9 +256,50 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
 describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
   configureNextSignIn()
   const getServer = startRealModeServer()
+  const info = recordModuleLoggerInfo()
   const errors = recordModuleLoggerError()
 
   const withBinding = { cookie: `${nextSignInCookies.binding}=binding-1` }
+  const clearedBinding = `${nextSignInCookies.binding}=; Max-Age=0; Secure; HttpOnly; SameSite=Lax; Path=/`
+
+  test.each(['//evil.example.com/', '/auth/next/sign-in'])(
+    'Should send the browser to the dashboard on INS when the auth service hands back %s as the return path',
+    async (returnPath) => {
+      answerCompletion(statusCodes.created, {
+        sealedSessionValue: 'sealed-1',
+        returnPath
+      })
+
+      const { headers } = await getServer().inject({
+        method: 'GET',
+        url: `${nextSignInPaths.callback}?${callbackQuery}`,
+        headers: withBinding
+      })
+
+      expect(headers.location).toBe(`${insPublicBaseUrl}/`)
+    }
+  )
+
+  test('Should start the sign-in again without asking the auth service, and log it at info only, when the callback repeats a value', async () => {
+    const { statusCode, headers } = await getServer().inject({
+      method: 'GET',
+      url: `${nextSignInPaths.callback}?state=state-1&state=state-2&code=code-1`
+    })
+
+    expect({
+      statusCode,
+      location: headers.location,
+      loggedAtInfo: info.entries.filter(
+        ({ fields }) => fields?.event?.reason === 'malformed-callback'
+      ).length,
+      loggedAtError: errors.entries.length
+    }).toEqual({
+      statusCode: statusCodes.redirectFound,
+      location: signInAgainUrl,
+      loggedAtInfo: 1,
+      loggedAtError: 0
+    })
+  })
 
   test('Should complete the sign-in with the code, state and binding value, set the session cookie, clear the binding cookie and send the browser to the return path on INS', async () => {
     const completed = answerCompletion(statusCodes.created, {
@@ -329,7 +411,8 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
         text: textOf($, 'main a.govuk-button'),
         href: $('main a.govuk-button').attr('href')
       },
-      session: setCookieNamed(headers, nextSignInCookies.session)
+      session: setCookieNamed(headers, nextSignInCookies.session),
+      binding: setCookieNamed(headers, nextSignInCookies.binding)
     }).toEqual({
       statusCode: statusCodes.forbidden,
       heading: sharedEn.accessRefused.title,
@@ -338,7 +421,8 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
         text: sharedEn.accessRefused.chooseAnotherOrganisation,
         href: `${signInAgainUrl}?forceReselection=true`
       },
-      session: null
+      session: null,
+      binding: clearedBinding
     })
   })
 
@@ -358,19 +442,21 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
       statusCode,
       heading: textOf($, 'h1'),
       tryAgain: $('main a.govuk-link').attr('href'),
-      session: setCookieNamed(headers, nextSignInCookies.session)
+      session: setCookieNamed(headers, nextSignInCookies.session),
+      binding: setCookieNamed(headers, nextSignInCookies.binding)
     }).toEqual({
       statusCode: statusCodes.unauthorized,
       heading: sharedEn.unauthorised.heading,
       tryAgain: signInAgainUrl,
-      session: null
+      session: null,
+      binding: clearedBinding
     })
   })
 
-  test('Should answer 500 with the unable-to-sign-in page, and log the error, when the auth service fails', async () => {
+  test('Should answer 500 with the unable-to-sign-in page, clear the binding cookie and log the error when the auth service fails', async () => {
     answerCompletion(statusCodes.internalServerError, {})
 
-    const { statusCode } = await getServer().inject({
+    const { statusCode, headers } = await getServer().inject({
       method: 'GET',
       url: `${nextSignInPaths.callback}?${callbackQuery}`,
       headers: withBinding
@@ -378,8 +464,13 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
 
     expect({
       statusCode,
+      binding: setCookieNamed(headers, nextSignInCookies.binding),
       logged: errors.entriesWith('Auth service did not complete a sign-in')
         .length
-    }).toEqual({ statusCode: statusCodes.internalServerError, logged: 1 })
+    }).toEqual({
+      statusCode: statusCodes.internalServerError,
+      binding: clearedBinding,
+      logged: 1
+    })
   })
 })
