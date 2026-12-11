@@ -274,10 +274,12 @@ them, and we do not control IDM.
   on the account.
 - **"IDM returned an error to the callback"**: IDM refused the sign-in
   request. The message gives IDM's error and its description.
-- **"The stub's Admin API answered …"**: the stub refused the suite's
-  Admin API key. It was started from a workspace whose
-  `docker/stack/stubs.compose.yml` sets a different `ADMIN_API_KEY` from the
-  suite's `stack-idm-admin-key`.
+- **"The stub's Admin API answered …"**: the stub would not write a test
+  account. The message gives its status and body. A refused key means the
+  workspace's `docker/stack/stubs.compose.yml` sets a different
+  `ADMIN_API_KEY` from the suite's `stack-idm-admin-key`. Any other status
+  means the stub refused the account or failed: read its body, and the
+  stub's logs with `tim docker logs customer-identity-performance-stub --no-follow`.
 - **`fetch failed`** on a test user's set-up: the stub is not running. Start
   it with `tim docker up --profile idm`, as in [Start the stub](#start-the-stub).
 - **A claim, relationship or role does not match**: IDM sent back

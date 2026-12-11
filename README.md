@@ -34,8 +34,10 @@ repository `trade-imports-ins-tests`, as its `ins` domain (`tests/ins/`)
 - [Server-side caching](#server-side-caching)
 - [Redis](#redis)
 - [Local development](#local-development)
+- [Sign-ins](#sign-ins)
 - [Auth](#authentication-trade-imports-defra-id-stub)
 - [Sign-in through the real Defra ID (IDM)](#sign-in-through-the-real-defra-id-idm)
+- [Sign-in through the auth service](#sign-in-through-the-auth-service)
 - [Docker](#docker)
 - [Lighthouse](#lighthouse)
 - [SonarCloud](#sonarcloud)
@@ -161,6 +163,17 @@ apart from the animals frontend's when both run locally.
 `cdpEnvironment` defaults to `local` when CDP sets no environment, as
 `trade-imports-ins-backend` does.
 
+## Sign-ins
+
+The service has three sign-ins:
+
+- [Through the Defra ID stub](#authentication-trade-imports-defra-id-stub),
+  which the dashboard and address book use.
+- [A hidden one through the real Defra ID](#sign-in-through-the-real-defra-id-idm),
+  to show what IDM returns.
+- [The sign-in under `/auth/next`](#sign-in-through-the-auth-service), through
+  the INS auth service.
+
 ## AUTHENTICATION (trade-imports-defra-id-stub)
 
 For local cross-service development the recommended path is the workspace
@@ -186,11 +199,6 @@ refused in production. The Playwright suite sets it for its own web
 server, so `npm run test:fit` needs no other service running.
 
 ## Sign-in through the real Defra ID (IDM)
-
-The service has three sign-ins: the one above, which the dashboard and
-address book use; a hidden one through the real Defra ID, described here;
-and the sign-in under `/auth/next`, through the auth service, described in
-[Sign-in through the auth service](#sign-in-through-the-auth-service).
 
 A hidden sign-in goes through the real Defra ID in CP-Dev, to show
 what IDM returns. Nothing in the service links to it. Open
