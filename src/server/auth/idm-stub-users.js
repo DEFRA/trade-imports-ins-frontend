@@ -4,7 +4,7 @@ import { listStubAccounts } from '../app/services/idm-stub/client.js'
 import { escapeHtml } from '../app/shared/escape-html.js'
 import { base } from '../app/shared/kit.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
-import { nextSignInPaths } from './next-sign-in.js'
+import { isNextSignInOn, signInUrl } from './next-sign-in.js'
 
 const logger = createLogger()
 
@@ -26,16 +26,13 @@ const roleStatusLabel = (status) => {
 const describeRole = ({ roleName, status }) =>
   `${roleName}, ${roleStatusLabel(status)}`
 
-const signInUrlFor = (relationshipId) =>
-  `${nextSignInPaths.signIn}?${new URLSearchParams({ relationshipId })}`
-
 const roleItem = (role) => `<li>${escapeHtml(describeRole(role))}</li>`
 
 const rolesList = (roles) =>
   `<ul class="govuk-list">${roles.map(roleItem).join('')}</ul>`
 
 const signInLink = (relationshipId, name, organisationName) =>
-  `<a class="govuk-link" href="${escapeHtml(signInUrlFor(relationshipId))}">Sign in<span class="govuk-visually-hidden"> as ${escapeHtml(name)} at ${escapeHtml(organisationName)}</span></a>`
+  `<a class="govuk-link" href="${escapeHtml(signInUrl({ relationshipId }))}">Sign in<span class="govuk-visually-hidden"> as ${escapeHtml(name)} at ${escapeHtml(organisationName)}</span></a>`
 
 const tableRowsOf = (accounts) =>
   accounts.flatMap(({ email, firstName, lastName, relationships = [] }) => {
@@ -80,10 +77,7 @@ export const idmStubUsersRoutes = {
           `IDM_STUB_ADMIN_URL is set in ${environment}, which signs in through real IDM`
         )
       }
-      if (
-        !config.get('tradeImportsAuthApi.baseUrl') ||
-        !config.get('insPublic.baseUrl')
-      ) {
+      if (!isNextSignInOn()) {
         logger.info(
           'Sign-in under /auth/next is off, stub users page not served'
         )

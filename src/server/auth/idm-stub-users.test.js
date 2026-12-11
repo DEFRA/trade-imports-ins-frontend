@@ -6,7 +6,8 @@ import { statusCodes } from '../common/constants/status-codes.js'
 import {
   configureIdmStub,
   configureNextSignIn,
-  idmStubSettings
+  idmStubSettings,
+  nextSignInSettings
 } from '../common/test-helpers/next-sign-in-settings.js'
 import {
   idmStubAdminApi,
@@ -23,6 +24,7 @@ import {
 import { idmStubUsersPath } from './idm-stub-users.js'
 
 const serviceId = 'b6f7b9be-4b3e-4b1a-9c3a-111111111111'
+const insPublicBaseUrl = nextSignInSettings['insPublic.baseUrl']
 
 const relationship = (relationshipId, organisationName, status) => ({
   relationshipId,
@@ -88,12 +90,12 @@ describe(`#idmStubUsersRoutes GET ${idmStubUsersPath}`, () => {
         {
           cells: ['Luke Skywalker', luke.email, 'Rebels'],
           roles: ['Notifier, Complete (approved)'],
-          signInUrl: '/auth/next/sign-in?relationshipId=rel-rebels'
+          signInUrl: `${insPublicBaseUrl}/auth/next/sign-in?relationshipId=rel-rebels`
         },
         {
           cells: ['Luke Skywalker', luke.email, 'Empire'],
           roles: ['Notifier, Pending'],
-          signInUrl: '/auth/next/sign-in?relationshipId=rel-empire'
+          signInUrl: `${insPublicBaseUrl}/auth/next/sign-in?relationshipId=rel-empire`
         }
       ]
     })
@@ -181,7 +183,7 @@ describe('#idmStubUsersRoutes with the sign-in under /auth/next off', () => {
   })
 })
 
-describe('#idmStubUsersRoutes where real IDM is used', () => {
+describe('#idmStubUsersRoutes by CDP environment', () => {
   configureNextSignIn()
   configureIdmStub()
   runInRealMode()
@@ -192,7 +194,7 @@ describe('#idmStubUsersRoutes where real IDM is used', () => {
   })
 
   test.each(['test', 'ext-test', 'prod'])(
-    'Should refuse to start in %s',
+    'Should refuse to start in %s, which uses real IDM',
     async (environment) => {
       config.set('cdpEnvironment', environment)
 
@@ -203,7 +205,7 @@ describe('#idmStubUsersRoutes where real IDM is used', () => {
   )
 
   test.each(['local', 'dev', 'perf-test'])(
-    'Should start in %s',
+    'Should start in %s, serving the stub users page',
     async (environment) => {
       config.set('cdpEnvironment', environment)
 

@@ -22,9 +22,8 @@ export const nextSignInCookies = Object.freeze({
   session: '__Host-ins-session'
 })
 
-const dashboardPath = '/'
-
 export const honouredReturnPath = (returnPath) => {
+  const dashboardPath = '/'
   const safeReturnPath = getSafeRedirect(returnPath)
   const isAuthPath =
     safeReturnPath === '/auth' || safeReturnPath.startsWith('/auth/')
@@ -34,7 +33,29 @@ export const honouredReturnPath = (returnPath) => {
 const insPublicUrl = (path) =>
   `${config.get('insPublic.baseUrl').replace(/\/$/, '')}${path}`
 
-const signInAgainUrl = () => insPublicUrl(nextSignInPaths.signIn)
+/**
+ * The sign-in under /auth/next on INS's public base URL, with the query given.
+ *
+ * @param {{ relationshipId?: string, forceReselection?: boolean }} [query] - the organisation IDM pre-selects, and whether IDM shows its organisation picker again
+ * @returns {string} the absolute sign-in URL
+ */
+export const signInUrl = (query = {}) => {
+  const search = new URLSearchParams(query).toString()
+  return insPublicUrl(
+    search ? `${nextSignInPaths.signIn}?${search}` : nextSignInPaths.signIn
+  )
+}
+
+/**
+ * Whether the sign-in under /auth/next is served: both the auth service's URL
+ * and INS's public base URL are set.
+ *
+ * @returns {boolean} true when both settings are set
+ */
+export const isNextSignInOn = () =>
+  Boolean(
+    config.get('tradeImportsAuthApi.baseUrl') && config.get('insPublic.baseUrl')
+  )
 
 const refusalCodeOf = (err) =>
   err instanceof RefusedCallError ? err.body?.code : undefined
@@ -47,7 +68,10 @@ const beginSignInFor = async (request, h) => {
   } = request.query
   const returnPath = honouredReturnPath(askedReturnPath)
   if (askedReturnPath !== undefined && returnPath !== askedReturnPath) {
-    logger.info('Sign-in return path refused, returning to the dashboard')
+    logger.info(
+      { event: { reason: 'return-path-refused' } },
+      'Sign-in return path refused, returning to the dashboard'
+    )
   }
 
   try {
@@ -61,49 +85,57 @@ const beginSignInFor = async (request, h) => {
       .state(nextSignInCookies.binding, bindingValue)
   } catch (err) {
     logger.error({ err }, 'Auth service did not begin a sign-in')
-    return renderUnableToSignIn(h, { signInUrl: signInAgainUrl() }).code(
+    return renderUnableToSignIn(h, { signInUrl: signInUrl() }).code(
       statusCodes.internalServerError
     )
   }
 }
 
-const startSignInAgain = (h, refusalCode) => {
-  logger.info(
+const startSignInAgain = (h) =>
+  h.redirect(signInUrl()).unstate(nextSignInCookies.binding)
+
+const restartUnusableCallback = (h, reason) => {
+  logger.info({ event: { reason } }, 'Sign-in not completed, starting it again')
+  return startSignInAgain(h)
+}
+
+const restartRefusedSignIn = (h, refusalCode) => {
+  logger.warn(
     { event: { reason: refusalCode } },
-    'Sign-in not completed, starting it again'
+    'Auth service refused the sign-in, starting it again'
   )
-  return h.redirect(signInAgainUrl()).unstate(nextSignInCookies.binding)
+  return startSignInAgain(h)
 }
 
 const showAccessRefused = (h) => {
-  logger.info(
+  logger.warn(
     { event: { reason: 'access-refused' } },
     'No approved role at the organisation chosen'
   )
   return h
     .view('auth/access-refused', {
       ...base(sharedCopy.accessRefused.title),
-      chooseAnotherOrganisationUrl: `${signInAgainUrl()}?forceReselection=true`
+      chooseAnotherOrganisationUrl: signInUrl({ forceReselection: true })
     })
     .code(statusCodes.forbidden)
     .unstate(nextSignInCookies.binding)
 }
 
 const showUnableToSignIn = (h, statusCode) =>
-  renderUnableToSignIn(h, { signInUrl: signInAgainUrl() })
+  renderUnableToSignIn(h, { signInUrl: signInUrl() })
     .code(statusCode)
     .unstate(nextSignInCookies.binding)
 
-const answerRefusedCompletion = (err, h) => {
+const answerCompletionError = (err, h) => {
   const refusalCode = refusalCodeOf(err)
   switch (refusalCode) {
     case 'sign-in-unknown':
     case 'sign-in-refused':
-      return startSignInAgain(h, refusalCode)
+      return restartRefusedSignIn(h, refusalCode)
     case 'access-refused':
       return showAccessRefused(h)
     case 'sign-in-inconsistent':
-      logger.info(
+      logger.warn(
         { event: { reason: refusalCode } },
         'Sign-in token inconsistent, not signed in'
       )
@@ -122,7 +154,7 @@ const completeSignInFor = async (request, h) => {
     error_description: errorDescription
   } = request.query
   if (!state) {
-    return startSignInAgain(h, 'no-state')
+    return restartUnusableCallback(h, 'no-state')
   }
 
   try {
@@ -138,7 +170,7 @@ const completeSignInFor = async (request, h) => {
       .state(nextSignInCookies.session, sealedSessionValue)
       .unstate(nextSignInCookies.binding)
   } catch (err) {
-    return answerRefusedCompletion(err, h)
+    return answerCompletionError(err, h)
   }
 }
 
@@ -153,19 +185,12 @@ const hostCookie = (ttl) => ({
   ignoreErrors: true
 })
 
-const MS_PER_SECOND = 1000
-const SECONDS_PER_MINUTE = 60
-const MINUTES_PER_HOUR = 60
-const SIGN_IN_ROUND_TRIP_MINUTES = 10
-const SESSION_HOURS = 8
 const RETURN_PATH_MAX_LENGTH = 2048
 const RELATIONSHIP_ID_MAX_LENGTH = 64
 const CALLBACK_STATE_MAX_LENGTH = 256
 const CALLBACK_CODE_MAX_LENGTH = 4096
 const CALLBACK_ERROR_MAX_LENGTH = 256
 const CALLBACK_ERROR_DESCRIPTION_MAX_LENGTH = 1024
-
-const minutesInMs = (minutes) => minutes * SECONDS_PER_MINUTE * MS_PER_SECOND
 
 const routes = [
   {
@@ -202,7 +227,7 @@ const routes = [
           )
         }).unknown(true),
         failAction: (_request, h) =>
-          startSignInAgain(h, 'malformed-callback').takeover()
+          restartUnusableCallback(h, 'malformed-callback').takeover()
       }
     },
     handler: completeSignInFor
@@ -213,23 +238,24 @@ export const nextSignInRoutes = {
   plugin: {
     name: 'next-sign-in-routes',
     register(server) {
-      if (
-        !config.get('tradeImportsAuthApi.baseUrl') ||
-        !config.get('insPublic.baseUrl')
-      ) {
+      if (!isNextSignInOn()) {
         logger.info(
           'No auth service or INS public base URL set, sign-in under /auth/next not served'
         )
         return
       }
 
+      const msPerMinute = 60_000
+      const minutesPerHour = 60
+      const signInRoundTripMinutes = 10
+      const sessionHours = 8
       server.state(
         nextSignInCookies.binding,
-        hostCookie(minutesInMs(SIGN_IN_ROUND_TRIP_MINUTES))
+        hostCookie(signInRoundTripMinutes * msPerMinute)
       )
       server.state(
         nextSignInCookies.session,
-        hostCookie(minutesInMs(SESSION_HOURS * MINUTES_PER_HOUR))
+        hostCookie(sessionHours * minutesPerHour * msPerMinute)
       )
       server.route(routes)
     }

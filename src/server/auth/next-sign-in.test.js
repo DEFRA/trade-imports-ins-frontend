@@ -6,7 +6,8 @@ import { copy as sharedEn } from '../app/shared/copy.en.js'
 import { statusCodes } from '../common/constants/status-codes.js'
 import {
   recordModuleLoggerError,
-  recordModuleLoggerInfo
+  recordModuleLoggerInfo,
+  recordModuleLoggerWarn
 } from '../common/test-helpers/module-logger-lines.js'
 import {
   configureNextSignIn,
@@ -15,6 +16,7 @@ import {
 } from '../common/test-helpers/next-sign-in-settings.js'
 import { authApi } from '../common/test-helpers/real-mode.js'
 import { textOf } from '../common/test-helpers/rendered-text.js'
+import { setCookiesOf } from '../common/test-helpers/set-cookies.js'
 import {
   startRealModeServer,
   startTestServer,
@@ -31,8 +33,21 @@ const signInAgainUrl = `${insPublicBaseUrl}${nextSignInPaths.signIn}`
 const authorizeUrl =
   'http://localhost:3200/b2c_1a_signupsignin/oidc/auth?state=state-1'
 const callbackQuery = 'code=code-1&state=state-1'
+const withBinding = { cookie: `${nextSignInCookies.binding}=binding-1` }
+const clearedBinding = `${nextSignInCookies.binding}=; Max-Age=0; Secure; HttpOnly; SameSite=Lax; Path=/`
 
-const setCookiesOf = (headers) => [headers['set-cookie']].flat().filter(Boolean)
+const unableToSignInPageOf = (payload) => {
+  const $ = cheerio.load(payload)
+  return {
+    heading: textOf($, 'h1'),
+    tryAgain: $('main a.govuk-link').attr('href')
+  }
+}
+
+const unableToSignInPage = {
+  heading: sharedEn.unauthorised.heading,
+  tryAgain: signInAgainUrl
+}
 
 const setCookieNamed = (headers, name) => {
   const cookie = setCookiesOf(headers).find((setCookie) =>
@@ -46,27 +61,27 @@ const setCookieNamed = (headers, name) => {
     : null
 }
 
-const capture = () => {
-  const requests = []
+const requestBodyRecorder = () => {
+  const requestBodies = []
   const recordBody = (body) => {
-    requests.push(body)
+    requestBodies.push(body)
     return true
   }
-  return { requests, recordBody }
+  return { requestBodies, recordBody }
 }
 
-const answerBegin = (status, body) => {
-  const begin = capture()
-  authApi().post('/sign-ins', begin.recordBody).reply(status, body)
-  return begin.requests
+const answerBeginRecordingRequests = (status, body) => {
+  const recorder = requestBodyRecorder()
+  authApi().post('/sign-ins', recorder.recordBody).reply(status, body)
+  return recorder.requestBodies
 }
 
-const answerCompletion = (status, body) => {
-  const completion = capture()
+const answerCompletionRecordingRequests = (status, body) => {
+  const recorder = requestBodyRecorder()
   authApi()
-    .post('/sign-ins/completions', completion.recordBody)
+    .post('/sign-ins/completions', recorder.recordBody)
     .reply(status, body)
-  return completion.requests
+  return recorder.requestBodies
 }
 
 const refusal = (status, code) => [
@@ -159,7 +174,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
   const errors = recordModuleLoggerError()
 
   test("Should begin a sign-in for the return path, set the binding cookie and send the browser to IDM's authorize URL", async () => {
-    const begun = answerBegin(statusCodes.created, {
+    const beginRequests = answerBeginRecordingRequests(statusCodes.created, {
       authorizeUrl,
       bindingValue: 'binding-1'
     })
@@ -173,17 +188,17 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
       statusCode,
       location: headers.location,
       binding: setCookieNamed(headers, nextSignInCookies.binding),
-      begun
+      beginRequests
     }).toEqual({
       statusCode: statusCodes.redirectFound,
       location: authorizeUrl,
       binding: `${nextSignInCookies.binding}=binding-1; Max-Age=600; Secure; HttpOnly; SameSite=Lax; Path=/`,
-      begun: [{ returnPath: '/gbn-ag/notifications/123' }]
+      beginRequests: [{ returnPath: '/gbn-ag/notifications/123' }]
     })
   })
 
   test('Should begin a sign-in for the dashboard when the return path is under /auth/, and log that it was refused', async () => {
-    const begun = answerBegin(statusCodes.created, {
+    const beginRequests = answerBeginRecordingRequests(statusCodes.created, {
       authorizeUrl,
       bindingValue: 'binding-1'
     })
@@ -194,16 +209,23 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
     })
 
     expect({
-      begun,
-      logged: info.entries.filter(
-        ({ fields }) =>
-          fields === 'Sign-in return path refused, returning to the dashboard'
-      ).length
-    }).toEqual({ begun: [{ returnPath: '/' }], logged: 1 })
+      beginRequests,
+      logged: info.entriesWith(
+        'Sign-in return path refused, returning to the dashboard'
+      )
+    }).toEqual({
+      beginRequests: [{ returnPath: '/' }],
+      logged: [
+        {
+          fields: { event: { reason: 'return-path-refused' } },
+          message: 'Sign-in return path refused, returning to the dashboard'
+        }
+      ]
+    })
   })
 
   test('Should ask the auth service to pre-select the organisation a relationshipId names', async () => {
-    const begun = answerBegin(statusCodes.created, {
+    const beginRequests = answerBeginRecordingRequests(statusCodes.created, {
       authorizeUrl,
       bindingValue: 'binding-1'
     })
@@ -213,11 +235,13 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
       url: `${nextSignInPaths.signIn}?relationshipId=rel-rebels`
     })
 
-    expect(begun).toEqual([{ returnPath: '/', relationshipId: 'rel-rebels' }])
+    expect(beginRequests).toEqual([
+      { returnPath: '/', relationshipId: 'rel-rebels' }
+    ])
   })
 
   test('Should ask the auth service for the organisation picker again when forceReselection is true', async () => {
-    const begun = answerBegin(statusCodes.created, {
+    const beginRequests = answerBeginRecordingRequests(statusCodes.created, {
       authorizeUrl,
       bindingValue: 'binding-1'
     })
@@ -227,27 +251,24 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
       url: `${nextSignInPaths.signIn}?forceReselection=true`
     })
 
-    expect(begun).toEqual([{ returnPath: '/', forceReselection: true }])
+    expect(beginRequests).toEqual([{ returnPath: '/', forceReselection: true }])
   })
 
   test('Should answer 500 with the unable-to-sign-in page linking to sign in again, and log the error, when the auth service fails', async () => {
-    answerBegin(statusCodes.internalServerError, {})
+    answerBeginRecordingRequests(statusCodes.internalServerError, {})
 
     const { statusCode, payload } = await getServer().inject({
       method: 'GET',
       url: nextSignInPaths.signIn
     })
-    const $ = cheerio.load(payload)
 
     expect({
       statusCode,
-      heading: textOf($, 'h1'),
-      tryAgain: $('main a.govuk-link').attr('href'),
+      page: unableToSignInPageOf(payload),
       logged: errors.entriesWith('Auth service did not begin a sign-in').length
     }).toEqual({
       statusCode: statusCodes.internalServerError,
-      heading: sharedEn.unauthorised.heading,
-      tryAgain: signInAgainUrl,
+      page: unableToSignInPage,
       logged: 1
     })
   })
@@ -259,13 +280,10 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
   const info = recordModuleLoggerInfo()
   const errors = recordModuleLoggerError()
 
-  const withBinding = { cookie: `${nextSignInCookies.binding}=binding-1` }
-  const clearedBinding = `${nextSignInCookies.binding}=; Max-Age=0; Secure; HttpOnly; SameSite=Lax; Path=/`
-
   test.each(['//evil.example.com/', '/auth/next/sign-in'])(
     'Should send the browser to the dashboard on INS when the auth service hands back %s as the return path',
     async (returnPath) => {
-      answerCompletion(statusCodes.created, {
+      answerCompletionRecordingRequests(statusCodes.created, {
         sealedSessionValue: 'sealed-1',
         returnPath
       })
@@ -302,10 +320,13 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
   })
 
   test('Should complete the sign-in with the code, state and binding value, set the session cookie, clear the binding cookie and send the browser to the return path on INS', async () => {
-    const completed = answerCompletion(statusCodes.created, {
-      sealedSessionValue: 'sealed-1',
-      returnPath: '/gbn-ag/notifications/123'
-    })
+    const completionRequests = answerCompletionRecordingRequests(
+      statusCodes.created,
+      {
+        sealedSessionValue: 'sealed-1',
+        returnPath: '/gbn-ag/notifications/123'
+      }
+    )
 
     const { statusCode, headers } = await getServer().inject({
       method: 'GET',
@@ -318,20 +339,20 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
       location: headers.location,
       session: setCookieNamed(headers, nextSignInCookies.session),
       binding: setCookieNamed(headers, nextSignInCookies.binding),
-      completed
+      completionRequests
     }).toEqual({
       statusCode: statusCodes.redirectFound,
       location: `${insPublicBaseUrl}/gbn-ag/notifications/123`,
       session: `${nextSignInCookies.session}=sealed-1; Max-Age=28800; Secure; HttpOnly; SameSite=Lax; Path=/`,
-      binding: `${nextSignInCookies.binding}=; Max-Age=0; Secure; HttpOnly; SameSite=Lax; Path=/`,
-      completed: [
+      binding: clearedBinding,
+      completionRequests: [
         { state: 'state-1', code: 'code-1', bindingValue: 'binding-1' }
       ]
     })
   })
 
   test("Should pass IDM's error and its description on instead of a code", async () => {
-    const completed = answerCompletion(
+    const completionRequests = answerCompletionRecordingRequests(
       ...refusal(statusCodes.unprocessableEntity, 'sign-in-refused')
     )
 
@@ -341,7 +362,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
       headers: withBinding
     })
 
-    expect(completed).toEqual([
+    expect(completionRequests).toEqual([
       {
         state: 'state-1',
         error: 'access_denied',
@@ -350,34 +371,6 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
       }
     ])
   })
-
-  test.each([
-    [statusCodes.notFound, 'sign-in-unknown'],
-    [statusCodes.unprocessableEntity, 'sign-in-refused']
-  ])(
-    'Should start the sign-in again, clear the binding cookie and set no session cookie on a %i %s',
-    async (status, code) => {
-      answerCompletion(...refusal(status, code))
-
-      const { statusCode, headers } = await getServer().inject({
-        method: 'GET',
-        url: `${nextSignInPaths.callback}?${callbackQuery}`,
-        headers: withBinding
-      })
-
-      expect({
-        statusCode,
-        location: headers.location,
-        binding: setCookieNamed(headers, nextSignInCookies.binding),
-        session: setCookieNamed(headers, nextSignInCookies.session)
-      }).toEqual({
-        statusCode: statusCodes.redirectFound,
-        location: signInAgainUrl,
-        binding: `${nextSignInCookies.binding}=; Max-Age=0; Secure; HttpOnly; SameSite=Lax; Path=/`,
-        session: null
-      })
-    }
-  )
 
   test('Should start the sign-in again without asking the auth service when the callback carries no state', async () => {
     const { statusCode, headers } = await getServer().inject({
@@ -390,9 +383,51 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
       location: signInAgainUrl
     })
   })
+})
 
-  test('Should answer 403 with the access refused page, whose button asks IDM for its organisation picker again, on access-refused', async () => {
-    answerCompletion(
+describe(`#nextSignInRoutes GET ${nextSignInPaths.callback} when the auth service does not complete the sign-in`, () => {
+  configureNextSignIn()
+  const getServer = startRealModeServer()
+  const warnings = recordModuleLoggerWarn()
+  const errors = recordModuleLoggerError()
+
+  test.each([
+    [statusCodes.notFound, 'sign-in-unknown'],
+    [statusCodes.unprocessableEntity, 'sign-in-refused']
+  ])(
+    'Should start the sign-in again, clear the binding cookie, set no session cookie and log the refusal at warn on a %i %s',
+    async (status, code) => {
+      answerCompletionRecordingRequests(...refusal(status, code))
+
+      const { statusCode, headers } = await getServer().inject({
+        method: 'GET',
+        url: `${nextSignInPaths.callback}?${callbackQuery}`,
+        headers: withBinding
+      })
+
+      expect({
+        statusCode,
+        location: headers.location,
+        binding: setCookieNamed(headers, nextSignInCookies.binding),
+        session: setCookieNamed(headers, nextSignInCookies.session),
+        warned: warnings.entries
+      }).toEqual({
+        statusCode: statusCodes.redirectFound,
+        location: signInAgainUrl,
+        binding: clearedBinding,
+        session: null,
+        warned: [
+          {
+            fields: { event: { reason: code } },
+            message: 'Auth service refused the sign-in, starting it again'
+          }
+        ]
+      })
+    }
+  )
+
+  test('Should answer 403 with the access refused page, whose button asks IDM for its organisation picker again, and log the refusal at warn, on access-refused', async () => {
+    answerCompletionRecordingRequests(
       ...refusal(statusCodes.unprocessableEntity, 'access-refused')
     )
 
@@ -412,7 +447,8 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
         href: $('main a.govuk-button').attr('href')
       },
       session: setCookieNamed(headers, nextSignInCookies.session),
-      binding: setCookieNamed(headers, nextSignInCookies.binding)
+      binding: setCookieNamed(headers, nextSignInCookies.binding),
+      warned: warnings.entries
     }).toEqual({
       statusCode: statusCodes.forbidden,
       heading: sharedEn.accessRefused.title,
@@ -422,12 +458,18 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
         href: `${signInAgainUrl}?forceReselection=true`
       },
       session: null,
-      binding: clearedBinding
+      binding: clearedBinding,
+      warned: [
+        {
+          fields: { event: { reason: 'access-refused' } },
+          message: 'No approved role at the organisation chosen'
+        }
+      ]
     })
   })
 
-  test('Should answer 401 with the unable-to-sign-in page on sign-in-inconsistent', async () => {
-    answerCompletion(
+  test('Should answer 401 with the unable-to-sign-in page, and log the refusal at warn, on sign-in-inconsistent', async () => {
+    answerCompletionRecordingRequests(
       ...refusal(statusCodes.unprocessableEntity, 'sign-in-inconsistent')
     )
 
@@ -436,27 +478,31 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
       url: `${nextSignInPaths.callback}?${callbackQuery}`,
       headers: withBinding
     })
-    const $ = cheerio.load(payload)
 
     expect({
       statusCode,
-      heading: textOf($, 'h1'),
-      tryAgain: $('main a.govuk-link').attr('href'),
+      page: unableToSignInPageOf(payload),
       session: setCookieNamed(headers, nextSignInCookies.session),
-      binding: setCookieNamed(headers, nextSignInCookies.binding)
+      binding: setCookieNamed(headers, nextSignInCookies.binding),
+      warned: warnings.entries
     }).toEqual({
       statusCode: statusCodes.unauthorized,
-      heading: sharedEn.unauthorised.heading,
-      tryAgain: signInAgainUrl,
+      page: unableToSignInPage,
       session: null,
-      binding: clearedBinding
+      binding: clearedBinding,
+      warned: [
+        {
+          fields: { event: { reason: 'sign-in-inconsistent' } },
+          message: 'Sign-in token inconsistent, not signed in'
+        }
+      ]
     })
   })
 
-  test('Should answer 500 with the unable-to-sign-in page, clear the binding cookie and log the error when the auth service fails', async () => {
-    answerCompletion(statusCodes.internalServerError, {})
+  test('Should answer 500 with the unable-to-sign-in page linking to sign in again, clear the binding cookie and log the error when the auth service fails', async () => {
+    answerCompletionRecordingRequests(statusCodes.internalServerError, {})
 
-    const { statusCode, headers } = await getServer().inject({
+    const { statusCode, payload, headers } = await getServer().inject({
       method: 'GET',
       url: `${nextSignInPaths.callback}?${callbackQuery}`,
       headers: withBinding
@@ -464,11 +510,13 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
 
     expect({
       statusCode,
+      page: unableToSignInPageOf(payload),
       binding: setCookieNamed(headers, nextSignInCookies.binding),
       logged: errors.entriesWith('Auth service did not complete a sign-in')
         .length
     }).toEqual({
       statusCode: statusCodes.internalServerError,
+      page: unableToSignInPage,
       binding: clearedBinding,
       logged: 1
     })
