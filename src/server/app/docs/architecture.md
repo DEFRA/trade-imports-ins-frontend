@@ -51,9 +51,14 @@ when `getSafeRedirect` keeps it and it is outside `/auth/`; otherwise the
 user returns to the dashboard. The auth service's refusals choose the
 answer: `sign-in-unknown` and `sign-in-refused` start the sign-in again,
 `access-refused` shows a page offering to choose another organisation, and
-`sign-in-inconsistent` shows the unable-to-sign-in page. `/auth/next/sign-in`
-passes an optional `relationshipId` on, which asks IDM to pre-select that
-organisation. Nothing else in the service reads the two cookies yet. The API
+`sign-in-inconsistent` shows the unable-to-sign-in page; each refusal is
+logged at warn with its code. `/auth/next/sign-in` passes two optional query
+parameters on: `relationshipId`, which asks IDM to pre-select that
+organisation, and `forceReselection`, which asks IDM to show its organisation
+picker again. The access-refused page's button to choose another organisation
+sets `forceReselection=true`; the IDM stub ignores it. Whether the sign-in is
+served, and its URL with those parameters, each have one owner in
+`next-sign-in.js`: `isNextSignInOn()` and `signInUrl(query)`. Nothing else in the service reads the two cookies yet. The API
 it calls is described in `trade-imports-auth`'s
 [`docs/openapi/api-contract.locked.yaml`](https://github.com/DEFRA/trade-imports-auth/blob/main/docs/openapi/api-contract.locked.yaml).
 
@@ -62,8 +67,9 @@ Then it registers the IDM stub's users page
 organisation picker the IDM stub does not have. When `IDM_STUB_ADMIN_URL` is
 set and the sign-in under `/auth/next` is on, `/auth/next/stub-users` lists a
 row for each user and organisation the stub holds, read from its Admin API,
-and each row links to `/auth/next/sign-in` with that organisation's
-`relationshipId`. The tester then enters the user's email address on the
+and each row links to `/auth/next/sign-in` on `INS_PUBLIC_BASE_URL` with
+that organisation's `relationshipId`, so the binding cookie is set on the
+origin the callback returns to. The tester then enters the user's email address on the
 stub's own login page. Where real IDM is used (`ENVIRONMENT` is `test`,
 `ext-test` or `prod`), the service refuses to start with
 `IDM_STUB_ADMIN_URL` set. Delete the page when the stub has a picker.
@@ -133,11 +139,17 @@ status-keyed message from `sharedCopy.errorPage`.
 signInUrl })`, which renders `unauthorised.njk` with
 `base(sharedCopy.unauthorised.title)` and a try-again link to the
 `signInUrl` it is given: `/auth/sign-in` from the auth controller,
-`/auth/idm/sign-in` from the IDM sign-in. The IDM sign-in's own pages
-(`idm-sign-in.njk`, `idm-signed-in.njk`, `idm-signed-out.njk`) are internal
-test pages, in English only, with their text in the templates and in
-`idm-sign-in.js` (the page titles, which are also the headings, and the
-token-response row labels), not in `copy.en.js`/`copy.cy.js`.
+`/auth/idm/sign-in` from the IDM sign-in, and `/auth/next/sign-in` on
+`INS_PUBLIC_BASE_URL` from the sign-in under `/auth/next`.
+`access-refused.njk`, which the sign-in under `/auth/next` renders on an
+`access-refused` refusal, takes its copy from `sharedCopy.accessRefused`, as
+`unauthorised.njk` takes its from `sharedCopy.unauthorised`, both in
+`copy.en.js`/`copy.cy.js`. The IDM sign-in's own pages (`idm-sign-in.njk`,
+`idm-signed-in.njk`, `idm-signed-out.njk`) and the IDM stub's users page
+(`idm-stub-users.njk`) are internal test pages, in English only, with their
+text in the templates and in `idm-sign-in.js` (the page titles, which are
+also the headings, and the token-response row labels) or `idm-stub-users.js`
+(the page title and the table's rows), not in `copy.en.js`/`copy.cy.js`.
 
 **The Defra ID sign-in and sign-out callbacks**: the sign-in callback
 (`/auth/sign-in-oidc`) runs Bell in `try` mode, so a callback Bell cannot
@@ -217,9 +229,11 @@ Four directories:
 
 - `features/` — one folder per feature: `dashboard/`, `notification-type/`,
   `address-book/`, `address-lookup-spike/` (temporary, dev/local only).
-- `services/` — one folder per upstream: `address-book/`, `countries/`,
-  `ins-backend/`, `address-lookup/`, `transporters/`, each `index.js` + `client.js` +
-  `stub.js`.
+- `services/` — one folder per upstream: `address-book/`, `address-lookup/`,
+  `auth/`, `countries/`, `idm-stub/`, `ins-backend/`, `transporters/`, plus
+  `http/` (the shared request helper) and `_capture/` (the stub's captured
+  fixtures). [services.md](services.md) gives each folder's files and who may
+  import them.
 - `shared/` — `kit.js`, `paths.js`, `list-page.js`, `escape-html.js`, `copy.js`, `copy-leaves.js`,
   `copy.en.js`, `copy.cy.js`, `layout.njk`, `error.njk`,
   `error-summary.njk`.

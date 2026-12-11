@@ -311,7 +311,7 @@ export const config = convict({
   },
   insPublic: {
     baseUrl: {
-      doc: "INS's public base URL, the routing proxy's address: every redirect the sign-in under /auth/next sends the browser to back into INS goes there, never to a host taken from the request. Unset leaves that sign-in unserved.",
+      doc: "INS's public base URL, the routing proxy's address, where the sign-in under /auth/next sends the browser back into INS. With tradeImportsAuthApi.baseUrl, turns that sign-in on; unset leaves it unserved.",
       format: 'url',
       nullable: true,
       default: null,
@@ -320,7 +320,7 @@ export const config = convict({
   },
   idmStub: {
     adminBaseUrl: {
-      doc: "The IDM stub's base URL, for its Admin API. With the sign-in under /auth/next on, serves a page listing the stub's users and organisations to sign in as, standing in for the organisation picker the stub lacks. Refused in test, ext-test and prod, which use real IDM; unset leaves the page unserved.",
+      doc: "The IDM stub's base URL, for its Admin API. With the sign-in under /auth/next on, serves a page listing the stub's users and organisations to sign in as. Refused in test, ext-test and prod; unset leaves the page unserved.",
       format: 'url',
       nullable: true,
       default: null,

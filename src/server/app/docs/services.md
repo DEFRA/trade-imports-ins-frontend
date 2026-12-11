@@ -1,8 +1,13 @@
 # Services
 
-`src/server/app/services/` holds one folder per upstream. Each holds
-**`index.js`** the barrel a feature imports, **`client.js`** the HTTP client
-and **`stub.js`** the in-memory stand-in, plus any module those share. The
+`src/server/app/services/` holds one folder per upstream. The folders a
+feature calls (`address-book/`, `address-lookup/`, `countries/`,
+`ins-backend/`, `transporters/`) each hold **`index.js`** the barrel a
+feature imports, **`client.js`** the HTTP client and **`stub.js`** the
+in-memory stand-in, plus any module those share. The folders only the sign-in
+under `/auth/next` and its IDM stub users page call (`auth/`, `idm-stub/`)
+hold only **`client.js`**, with no barrel and no stub, and those routes in
+`src/server/auth/` import it directly. The
 address book also holds **`typed-seed.js`** (the stub's typed seed addresses,
 each with its roles) and **`address-types.js`**, which exports:
 
@@ -17,7 +22,7 @@ each with its roles) and **`address-types.js`**, which exports:
 - `PLACE_ROLES`, the roles that name a place.
 
 The barrel exports both. A feature imports only the barrel, and nothing
-imports any other file from outside its folder.
+imports any other file of a barrel-backed folder from outside it.
 
 Three of the four address types group roles for this service's screens (the
 add flow's first step and the list's tabs): a role set
@@ -235,6 +240,8 @@ the client passes, never taken from the URL:
 | `address-book`   | `address-book/client.js`, `transporters/client.js`, through `addressBookResourceClient` in `address-book-request.js` | `list-addresses`, `get-address`, `create-address`, `update-address`, `delete-address`, `list-transporters`, `get-transporter`, `create-transporter`, `update-transporter`, `delete-transporter` |
 | `ins-backend`    | `ins-backend/client.js`, `address-lookup/client.js`                                                                  | `list-notifications`, `lookup-address`                                                                                                                                                          |
 | `reference-data` | `countries/client.js`                                                                                                | `get-countries`                                                                                                                                                                                 |
+| `auth`           | `auth/client.js`                                                                                                     | `begin-sign-in`, `complete-sign-in`                                                                                                                                                             |
+| `idm-stub`       | `idm-stub/client.js`                                                                                                 | `list-accounts`                                                                                                                                                                                 |
 
 A 4xx answer is the dependency answering, so it is recorded as a success; a
 5xx answer, or no answer, is a failure.
@@ -243,8 +250,10 @@ A 4xx answer is the dependency answering, so it is recorded as a success; a
 builds every outbound call's headers: `tracingHeaders()` sends the trace id
 under the header named by `tracing.header` (empty when the request has
 none), and `jsonDependencyHeaders()` adds a JSON `Content-Type`.
-`organisationScopedHeaders` adds only the organisation id to them, and the
-sign-in calls take `tracingHeaders()`.
+`organisationScopedHeaders` adds only the organisation id to them. The Defra
+ID sign-in's calls (`src/auth/`) and the IDM stub client take
+`tracingHeaders()`, and the auth service client, which posts JSON for the
+sign-in under `/auth/next`, takes `jsonDependencyHeaders()`.
 [`lib/http-status.js`](../lib/http-status.js): the three constants
 controllers use.
 

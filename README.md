@@ -187,7 +187,12 @@ server, so `npm run test:fit` needs no other service running.
 
 ## Sign-in through the real Defra ID (IDM)
 
-A second, hidden sign-in goes through the real Defra ID in CP-Dev, to show
+The service has three sign-ins: the one above, which the dashboard and
+address book use; a hidden one through the real Defra ID, described here;
+and the sign-in under `/auth/next`, through the auth service, described in
+[Sign-in through the auth service](#sign-in-through-the-auth-service).
+
+A hidden sign-in goes through the real Defra ID in CP-Dev, to show
 what IDM returns. Nothing in the service links to it. Open
 `/auth/idm/sign-in` and choose the button. IDM returns to `/auth/callback`,
 and `/auth/idm/signed-in` then shows the ID token claims, the access token
@@ -222,6 +227,28 @@ secrets. These must be set in `cdp-app-config` for each environment:
 - `IDM_REDIRECT_URL`: the environment's own `/auth/callback` URL, such as
   `https://trade-imports-ins-frontend.dev.cdp-int.defra.cloud/auth/callback`;
   without it IDM is told to return to `localhost`
+
+## Sign-in through the auth service
+
+The sign-in under `/auth/next` signs in through IDM by way of the auth
+service, `trade-imports-auth`, which does the OpenID Connect itself.
+`/auth/next/sign-in` asks it to begin a sign-in and sends the browser to
+IDM; `/auth/next/callback` asks it to complete the sign-in and sets the
+`__Host-ins-session` cookie. Nothing else in the service reads that cookie
+yet, so the dashboard and address book still use the sign-in above.
+
+It is served only when both of its settings are set, and otherwise left
+unserved with a log line saying why:
+
+- `TRADE_IMPORTS_AUTH_URL`: the auth service's URL, as this service reaches it
+- `INS_PUBLIC_BASE_URL`: INS's public address, the routing proxy's, where
+  the sign-in sends the browser back into INS
+
+Against the IDM stub, `IDM_STUB_ADMIN_URL` and `IDM_STUB_ADMIN_API_KEY`
+also serve `/auth/next/stub-users`, a page listing the stub's users and
+organisations to sign in as. The service refuses to start with
+`IDM_STUB_ADMIN_URL` set in `test`, `ext-test` or `prod`. See
+[architecture.md](src/server/app/docs/architecture.md) for how it works.
 
 ## Docker
 

@@ -125,6 +125,12 @@ registers the suite's client (`ins-frontend-contract`, with the
 `http://localhost:3002/auth/callback` redirect) and answers the Admin API on
 the key `stack-idm-admin-key`. These are local test values, not secrets.
 
+The suite is pinned to the stack's stub: `idm/idm-under-test.test-support.js`
+and `idm/stub-accounts.test-support.js` name its address
+(`http://localhost:3200`) and Admin API key directly. It does not read the
+service's own `IDM_STUB_ADMIN_URL` and `IDM_STUB_ADMIN_API_KEY` settings,
+which point the running service at a stub, wherever that runs.
+
 The stub also loads the stack's own test users when it starts. The tests do
 not use them: each test user's set-up writes its own account through the
 stub's Admin API before it signs in.
@@ -268,8 +274,12 @@ them, and we do not control IDM.
   on the account.
 - **"IDM returned an error to the callback"**: IDM refused the sign-in
   request. The message gives IDM's error and its description.
-- **"The stub's Admin API answered …"**: the stub is not running, or was
-  started without the `.env` above.
+- **"The stub's Admin API answered …"**: the stub refused the suite's
+  Admin API key. It was started from a workspace whose
+  `docker/stack/stubs.compose.yml` sets a different `ADMIN_API_KEY` from the
+  suite's `stack-idm-admin-key`.
+- **`fetch failed`** on a test user's set-up: the stub is not running. Start
+  it with `tim docker up --profile idm`, as in [Start the stub](#start-the-stub).
 - **A claim, relationship or role does not match**: IDM sent back
   something different from what the test user should have. The failure
   shows the real values from the token, which for cpdev are the test
