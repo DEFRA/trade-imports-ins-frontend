@@ -56,6 +56,7 @@ const rowsOf = (payload) => {
     .map((_, row) => ({
       cells: textsOf($, $(row).find('td').slice(0, 3)),
       roles: textsOf($, $(row).find('td').eq(3).find('li')),
+      signInLinkText: textOf($, $(row).find('a')),
       signInUrl: $(row).find('a').attr('href')
     }))
     .get()
@@ -90,14 +91,60 @@ describe(`#idmStubUsersRoutes GET ${idmStubUsersPath}`, () => {
         {
           cells: ['Luke Skywalker', luke.email, 'Rebels'],
           roles: ['Notifier, Complete (approved)'],
+          signInLinkText: 'Sign in as Luke Skywalker at Rebels',
           signInUrl: `${insPublicBaseUrl}/auth/next/sign-in?relationshipId=rel-rebels`
         },
         {
           cells: ['Luke Skywalker', luke.email, 'Empire'],
           roles: ['Notifier, Pending'],
+          signInLinkText: 'Sign in as Luke Skywalker at Empire',
           signInUrl: `${insPublicBaseUrl}/auth/next/sign-in?relationshipId=rel-empire`
         }
       ]
+    })
+  })
+
+  test('Should show a name, organisation or role holding markup as text, never as markup', async () => {
+    answerAccounts(statusCodes.ok, [
+      {
+        ...luke,
+        firstName: '<b>Han</b>',
+        lastName: 'Solo',
+        relationships: [
+          {
+            ...relationship('rel-smugglers', 'Smugglers & <i>Co</i>', 3),
+            roles: [
+              { serviceId, roleName: '<script>Pilot</script>', status: 3 }
+            ]
+          }
+        ]
+      }
+    ])
+
+    const { payload } = await getServer().inject({
+      method: 'GET',
+      url: idmStubUsersPath
+    })
+
+    const $ = cheerio.load(payload)
+    expect({
+      rows: rowsOf(payload).map(({ cells, roles, signInLinkText }) => ({
+        cells,
+        roles,
+        signInLinkText
+      })),
+      markupElements: $(
+        '[data-testid="idm-stub-users"] tbody b, [data-testid="idm-stub-users"] tbody i, [data-testid="idm-stub-users"] tbody script'
+      ).length
+    }).toEqual({
+      rows: [
+        {
+          cells: ['<b>Han</b> Solo', luke.email, 'Smugglers & <i>Co</i>'],
+          roles: ['<script>Pilot</script>, Complete (approved)'],
+          signInLinkText: 'Sign in as <b>Han</b> Solo at Smugglers & <i>Co</i>'
+        }
+      ],
+      markupElements: 0
     })
   })
 
