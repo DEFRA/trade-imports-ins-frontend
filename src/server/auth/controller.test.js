@@ -27,7 +27,6 @@ vi.mock('../../config/config.js', async (importOriginal) => {
   return mockAuthConfig(importOriginal)
 })
 
-const HTTP_STATUS_FOUND = 302
 const SIGN_IN_OIDC_URL = '/auth/sign-in-oidc'
 
 const signingKey = generateSigningKey('defra-id-key')
@@ -53,7 +52,17 @@ const serveSigningKey = () =>
   })
 
 const expectSessionCookieCleared = (headers) => {
-  expect(setCookiesOf(headers).join('\n')).toContain('sid=')
+  const sessionCookieName = config.get('auth.cookieName')
+  const sessionCookies = setCookiesOf(headers).filter((setCookie) =>
+    setCookie.startsWith(`${sessionCookieName}=`)
+  )
+  expect(sessionCookies).toEqual([
+    expect.stringMatching(
+      new RegExp(
+        `^${sessionCookieName}=;.*(Max-Age=0|Expires=Thu, 01 Jan 1970)`
+      )
+    )
+  ])
 }
 
 const expectDefraIdSignOut = (location) => {
@@ -87,7 +96,7 @@ describe('#authController', () => {
       }
     })
 
-    expect(statusCode).toBe(HTTP_STATUS_FOUND)
+    expect(statusCode).toBe(statusCodes.redirectFound)
     expect(headers.location).toBe('/')
   })
 
@@ -97,7 +106,7 @@ describe('#authController', () => {
       url: '/auth/sign-out'
     })
 
-    expect(statusCode).toBe(HTTP_STATUS_FOUND)
+    expect(statusCode).toBe(statusCodes.redirectFound)
     expect(headers.location).toBe('/')
   })
 
@@ -111,7 +120,7 @@ describe('#authController', () => {
       auth: sessionAuth(sessionId)
     })
 
-    expect(statusCode).toBe(HTTP_STATUS_FOUND)
+    expect(statusCode).toBe(statusCodes.redirectFound)
     expectDefraIdSignOut(headers.location)
     expect(await getServer().app.cache.get(sessionId)).toBeNull()
     expectSessionCookieCleared(headers)
@@ -123,7 +132,7 @@ describe('#authController', () => {
       url: '/auth/sign-out-oidc'
     })
 
-    expect(statusCode).toBe(HTTP_STATUS_FOUND)
+    expect(statusCode).toBe(statusCodes.redirectFound)
     expect(headers.location).toBe('/')
   })
 
@@ -137,7 +146,7 @@ describe('#authController', () => {
       auth: sessionAuth(sessionId)
     })
 
-    expect(statusCode).toBe(HTTP_STATUS_FOUND)
+    expect(statusCode).toBe(statusCodes.redirectFound)
     expectDefraIdSignOut(headers.location)
     expect(await getServer().app.cache.get(sessionId)).toBeNull()
     expectSessionCookieCleared(headers)
@@ -250,7 +259,7 @@ describe('#authController', () => {
         app: { tokenExchangeStartedAt: performance.now() }
       })
 
-      expect(statusCode).toBe(HTTP_STATUS_FOUND)
+      expect(statusCode).toBe(statusCodes.redirectFound)
       expect(headers.location).toBe('/')
       expect(await emf.externalCallsForOperation(tokenExchange)).toEqual([
         defraIdTokenExchange(0)

@@ -64,16 +64,29 @@ const authCookieName = () => config.get('auth.cookieName')
 const setCookieNames = (headers) =>
   setCookiesOf(headers).map((cookie) => cookie.split('=')[0])
 
+const expectSentToDefraIdAuthorize = ({ statusCode, headers }) => {
+  expect(statusCode).toBe(statusCodes.redirectFound)
+  expect(headers.location).toMatch(
+    new RegExp(`^${mockOidcConfig.authorization_endpoint}\\?`)
+  )
+}
+
+const statusCodesOfIdmPaths = async (server) => {
+  const answered = {}
+  for (const path of Object.values(idmPaths)) {
+    const { statusCode } = await server.inject({ method: 'GET', url: path })
+    answered[path] = statusCode
+  }
+  return answered
+}
+
+const everyIdmPathAnswering = (statusCode) =>
+  Object.fromEntries(Object.values(idmPaths).map((path) => [path, statusCode]))
+
 const sendsServiceSignInToDefraId = (getServer) =>
   test('Should send /auth/sign-in to the Defra ID authorize endpoint', async () => {
-    const { statusCode, headers } = await getServer().inject({
-      method: 'GET',
-      url: '/auth/sign-in'
-    })
-
-    expect(statusCode).toBe(statusCodes.redirectFound)
-    expect(headers.location).toMatch(
-      new RegExp(`^${mockOidcConfig.authorization_endpoint}\\?`)
+    expectSentToDefraIdAuthorize(
+      await getServer().inject({ method: 'GET', url: '/auth/sign-in' })
     )
   })
 
@@ -132,16 +145,12 @@ describe('IDM sign-in, when IDM discovery fails', () => {
 
     server = await startServerPastDiscoveryRetries()
 
-    const signIn = await server.inject({ method: 'GET', url: '/auth/sign-in' })
-    expect(signIn.statusCode).toBe(statusCodes.redirectFound)
-    expect(signIn.headers.location).toMatch(
-      new RegExp(`^${mockOidcConfig.authorization_endpoint}\\?`)
+    expectSentToDefraIdAuthorize(
+      await server.inject({ method: 'GET', url: '/auth/sign-in' })
     )
-    const idmSignIn = await server.inject({
-      method: 'GET',
-      url: idmPaths.signIn
-    })
-    expect(idmSignIn.statusCode).toBe(statusCodes.notFound)
+    expect(await statusCodesOfIdmPaths(server)).toEqual(
+      everyIdmPathAnswering(statusCodes.notFound)
+    )
     expect(errorLogs(discoveryFailed)).toEqual([
       {
         fields: {
@@ -178,11 +187,9 @@ describe('IDM sign-in, with an IDM discovery URL but no client secret', () => {
 
     server = await startTestServer()
 
-    const { statusCode } = await server.inject({
-      method: 'GET',
-      url: idmPaths.signIn
-    })
-    expect(statusCode).toBe(statusCodes.notFound)
+    expect(await statusCodesOfIdmPaths(server)).toEqual(
+      everyIdmPathAnswering(statusCodes.notFound)
+    )
     expect(warnLogs(settingsMissing)).toEqual([
       {
         fields: { missingSettings: [clientSecretKey] },
