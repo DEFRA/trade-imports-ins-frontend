@@ -35,6 +35,7 @@ import { restoreConfigAfterEach } from '../common/test-helpers/restore-config-af
 import { textOf, textsOf } from '../common/test-helpers/rendered-text.js'
 import { runInRealMode } from '../common/test-helpers/real-mode.js'
 import { sessionCookieFor } from '../common/test-helpers/session-auth.js'
+import { setCookiesOf } from '../common/test-helpers/set-cookies.js'
 import {
   discoveryUrlRequest,
   keysRequest,
@@ -61,10 +62,7 @@ const IDM_ERROR_QUERY = `error=access_denied&error_description=${IDM_ERROR_DESCR
 const authCookieName = () => config.get('auth.cookieName')
 
 const setCookieNames = (headers) =>
-  [headers['set-cookie']]
-    .flat()
-    .filter(Boolean)
-    .map((cookie) => cookie.split('=')[0])
+  setCookiesOf(headers).map((cookie) => cookie.split('=')[0])
 
 const sendsServiceSignInToDefraId = (getServer) =>
   test('Should send /auth/sign-in to the Defra ID authorize endpoint', async () => {

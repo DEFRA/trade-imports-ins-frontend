@@ -1,9 +1,9 @@
 import nock from 'nock'
-import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
+import { afterAll, afterEach, beforeAll } from 'vitest'
 
 import { config } from '../../../config/config.js'
 import { statusCodes } from '../constants/status-codes.js'
-import { restoreConfigAfterEach } from './restore-config-after-each.js'
+import { setConfigForDescribe } from './restore-config-after-each.js'
 
 export const refuseOutboundHttp = () => {
   beforeAll(() => {
@@ -21,13 +21,7 @@ export const refuseOutboundHttp = () => {
 
 const runWithStubMode = (stubMode) => {
   refuseOutboundHttp()
-  restoreConfigAfterEach(['stubMode'])
-
-  const setStubMode = () => {
-    config.set('stubMode', stubMode)
-  }
-  beforeAll(setStubMode)
-  beforeEach(setStubMode)
+  setConfigForDescribe({ stubMode })
 }
 
 export const runInRealMode = () => runWithStubMode(false)

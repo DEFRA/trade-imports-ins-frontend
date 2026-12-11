@@ -1,6 +1,4 @@
-import { afterAll, beforeAll } from 'vitest'
-
-import { config } from '../../../config/config.js'
+import { setConfigForDescribe } from './restore-config-after-each.js'
 
 export const nextSignInSettings = Object.freeze({
   'tradeImportsAuthApi.baseUrl': 'http://auth.test',
@@ -12,30 +10,12 @@ export const idmStubSettings = Object.freeze({
   'idmStub.adminApiKey': 'idm-stub-admin-key'
 })
 
-const configureForDescribe = (settings) => {
-  const originalValues = Object.fromEntries(
-    Object.keys(settings).map((key) => [key, config.get(key)])
-  )
-
-  beforeAll(() => {
-    for (const [key, value] of Object.entries(settings)) {
-      config.set(key, value)
-    }
-  })
-
-  afterAll(() => {
-    for (const [key, value] of Object.entries(originalValues)) {
-      config.set(key, value)
-    }
-  })
-}
-
 /**
  * Turns the sign-in under /auth/next on for the enclosing `describe`, before
- * its server starts, and puts the settings back afterwards.
+ * its server starts, and restores the settings after each test.
  */
 export const configureNextSignIn = () =>
-  configureForDescribe(nextSignInSettings)
+  setConfigForDescribe(nextSignInSettings)
 
 /**
  * Turns on every setting of the sign-in under /auth/next but one, for the
@@ -44,7 +24,7 @@ export const configureNextSignIn = () =>
  * @param {string} unsetKey - the setting left unset, one of `nextSignInSettings`' keys
  */
 export const configureNextSignInWithout = (unsetKey) =>
-  configureForDescribe(
+  setConfigForDescribe(
     Object.fromEntries(
       Object.entries(nextSignInSettings).filter(([key]) => key !== unsetKey)
     )
@@ -52,7 +32,7 @@ export const configureNextSignInWithout = (unsetKey) =>
 
 /**
  * Points the front door at the IDM stub's Admin API for the enclosing
- * `describe`, before its server starts, and puts the settings back afterwards.
- * The page it serves also needs the sign-in under /auth/next on.
+ * `describe`, before its server starts, and restores the settings after each
+ * test.
  */
-export const configureIdmStub = () => configureForDescribe(idmStubSettings)
+export const configureIdmStub = () => setConfigForDescribe(idmStubSettings)

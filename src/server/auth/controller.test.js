@@ -14,6 +14,7 @@ import {
   runAgainstServedOidcDiscovery
 } from '../common/test-helpers/serve-oidc-discovery.js'
 import { sessionAuth } from '../common/test-helpers/session-auth.js'
+import { setCookiesOf } from '../common/test-helpers/set-cookies.js'
 import {
   generateSigningKey,
   signToken
@@ -52,9 +53,7 @@ const serveSigningKey = () =>
   })
 
 const expectSessionCookieCleared = (headers) => {
-  const setCookie = headers['set-cookie'] ?? []
-  const cookies = Array.isArray(setCookie) ? setCookie : [setCookie]
-  expect(cookies.join('\n')).toContain('sid=')
+  expect(setCookiesOf(headers).join('\n')).toContain('sid=')
 }
 
 const expectDefraIdSignOut = (location) => {
@@ -166,7 +165,7 @@ describe('#authController', () => {
         )
         .attr('href')
     ).toBe('/auth/sign-in')
-    expect(headers['set-cookie'] ?? []).not.toContainEqual(
+    expect(setCookiesOf(headers)).not.toContainEqual(
       expect.stringContaining('sid=')
     )
     expect(keys.isDone()).toBe(false)
@@ -194,7 +193,7 @@ describe('#authController', () => {
     expect(payload).toContain(
       `${sharedEn.unauthorised.title} - ${sharedEn.layout.serviceName} - ${sharedEn.layout.govukSuffix}`
     )
-    expect(headers['set-cookie'] ?? []).not.toContainEqual(
+    expect(setCookiesOf(headers)).not.toContainEqual(
       expect.stringContaining('sid=')
     )
     expect(await getServer().app.cache.get(sessionId)).toBeNull()
