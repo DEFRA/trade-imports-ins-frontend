@@ -2,7 +2,7 @@ import { beforeAll, afterAll, describe, expect, test } from 'vitest'
 
 import { createServer } from '../server/server.js'
 import { statusCodes } from '../server/common/constants/status-codes.js'
-import { restoreConfigAfterEach } from '../server/common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../server/common/test-helpers/test-config.js'
 import { serveOidcDiscovery } from '../server/common/test-helpers/serve-oidc-discovery.js'
 import { sessionAuth } from '../server/common/test-helpers/session-auth.js'
 import { config } from '../config/config.js'

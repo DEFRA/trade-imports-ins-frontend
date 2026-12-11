@@ -300,6 +300,40 @@ export const config = convict({
       env: 'IDM_REDIRECT_URL'
     }
   },
+  tradeImportsAuthApi: {
+    baseUrl: {
+      doc: 'Base URL of the auth service, trade-imports-auth, as this service reaches it. With insPublic.baseUrl, turns on the sign-in under /auth/next; unset leaves it unserved.',
+      format: 'url',
+      nullable: true,
+      default: null,
+      env: 'TRADE_IMPORTS_AUTH_URL'
+    }
+  },
+  insPublic: {
+    baseUrl: {
+      doc: "INS's public base URL, the routing proxy's address, where the sign-in under /auth/next sends the browser back into INS. With tradeImportsAuthApi.baseUrl, turns that sign-in on; unset leaves it unserved.",
+      format: 'url',
+      nullable: true,
+      default: null,
+      env: 'INS_PUBLIC_BASE_URL'
+    }
+  },
+  idmStub: {
+    adminBaseUrl: {
+      doc: "The IDM stub's base URL, for its Admin API. With the sign-in under /auth/next on, serves a page listing the stub's users and organisations to sign in as. Refused in test, ext-test and prod; unset leaves the page unserved.",
+      format: 'url',
+      nullable: true,
+      default: null,
+      env: 'IDM_STUB_ADMIN_URL'
+    },
+    adminApiKey: {
+      doc: "The IDM stub's Admin API key",
+      format: String,
+      default: '',
+      env: 'IDM_STUB_ADMIN_API_KEY',
+      sensitive: true
+    }
+  },
   cdpEnvironment: {
     doc: "The CDP-injected environment name, or 'local' when it is unset",
     format: [

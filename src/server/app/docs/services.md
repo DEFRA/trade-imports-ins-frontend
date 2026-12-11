@@ -1,8 +1,13 @@
 # Services
 
-`src/server/app/services/` holds one folder per upstream. Each holds
-**`index.js`** the barrel a feature imports, **`client.js`** the HTTP client
-and **`stub.js`** the in-memory stand-in, plus any module those share. The
+`src/server/app/services/` holds one folder per upstream. The folders a
+feature calls (`address-book/`, `address-lookup/`, `countries/`,
+`ins-backend/`, `transporters/`) each hold **`index.js`** the barrel a
+feature imports, **`client.js`** the HTTP client and **`stub.js`** the
+in-memory stand-in, plus any module those share. The folders only the sign-in
+under `/auth/next` and its IDM stub users page call (`auth/`, `idm-stub/`)
+hold only **`client.js`**, with no barrel and no stub, and those routes in
+`src/server/auth/` import it directly. The
 address book also holds **`typed-seed.js`** (the stub's typed seed addresses,
 each with its roles) and **`address-types.js`**, which exports:
 
@@ -17,7 +22,7 @@ each with its roles) and **`address-types.js`**, which exports:
 - `PLACE_ROLES`, the roles that name a place.
 
 The barrel exports both. A feature imports only the barrel, and nothing
-imports any other file from outside its folder.
+imports any other file of a barrel-backed folder from outside it.
 
 Three of the four address types group roles for this service's screens (the
 add flow's first step and the list's tabs): a role set
@@ -151,6 +156,29 @@ renders its network-error state. The stub serves the same three
 SW1A 1AA addresses for every search. The service is used only by the
 temporary dev/local `address-lookup-spike` page.
 
+### auth
+
+[`client.js`](../services/auth/client.js) exports
+`beginSignIn({ returnPath, relationshipId, forceReselection })` and
+`completeSignIn({ state, code, error, errorDescription, bindingValue })`,
+which call `POST /sign-ins` and `POST /sign-ins/completions` on the auth
+service, `trade-imports-auth` (`tradeImportsAuthApi.baseUrl`). Only the sign-in under `/auth/next`
+calls them, so there is no stub and no facade: that sign-in is off unless
+the auth service's URL is set. A refusal is thrown as described in
+[Shared HTTP helpers](#shared-http-helpers); its problem body's `code`
+names it (`sign-in-unknown`, `sign-in-refused`, `access-refused`,
+`sign-in-inconsistent`). The API is described in `trade-imports-auth`'s
+[`docs/openapi/api-contract.locked.yaml`](https://github.com/DEFRA/trade-imports-auth/blob/main/docs/openapi/api-contract.locked.yaml).
+
+### idm-stub
+
+[`client.js`](../services/idm-stub/client.js) exports `listStubAccounts()`,
+which calls the IDM stub's Admin API, `GET /admin/accounts`
+(`idmStub.adminBaseUrl`, with `idmStub.adminApiKey` in its `api-key`
+header), and returns every account the stub holds. Only the IDM stub's users
+page calls it, so there is no stub and no facade. A refusal is thrown as
+described in [Shared HTTP helpers](#shared-http-helpers).
+
 ## Configuration
 
 | Convict key                            | Env var                              | Default                 |
@@ -160,8 +188,19 @@ temporary dev/local `address-lookup-spike` page.
 | `tradeImportsInsBackendApi.baseUrl`    | `TRADE_IMPORTS_INS_BACKEND_URL`      | `http://localhost:8090` |
 | `tradeImportsAnimalsFrontend.baseUrl`  | `TRADE_IMPORTS_ANIMALS_FRONTEND_URL` | `http://localhost:3000` |
 | `tradeImportsPlantsFrontend.baseUrl`   | `TRADE_IMPORTS_PLANTS_FRONTEND_URL`  | `http://localhost:3003` |
+| `tradeImportsAuthApi.baseUrl`          | `TRADE_IMPORTS_AUTH_URL`             | none                    |
+| `insPublic.baseUrl`                    | `INS_PUBLIC_BASE_URL`                | none                    |
+| `idmStub.adminBaseUrl`                 | `IDM_STUB_ADMIN_URL`                 | none                    |
+| `idmStub.adminApiKey`                  | `IDM_STUB_ADMIN_API_KEY`             | empty                   |
 
-The last two are browser-visible (the dashboard's row links, the notification
+`TRADE_IMPORTS_AUTH_URL` and `INS_PUBLIC_BASE_URL` turn on the sign-in under
+`/auth/next`, which is off while either is unset. `INS_PUBLIC_BASE_URL` is
+browser-visible: the routing proxy's address, where that sign-in sends the
+browser back into INS. `IDM_STUB_ADMIN_URL` turns on the IDM stub's users
+page, which also needs that sign-in on; the service refuses to start with it
+set in `test`, `ext-test` or `prod`, which use real IDM.
+
+`TRADE_IMPORTS_ANIMALS_FRONTEND_URL` and `TRADE_IMPORTS_PLANTS_FRONTEND_URL` are browser-visible (the dashboard's row links, the notification
 type question's hand-over to `<base><set>/start` and its return to a
 notification's origin page, and the journey origins the
 content-security-policy trusts for the handshake's form-action), so under the
@@ -201,6 +240,8 @@ the client passes, never taken from the URL:
 | `address-book`   | `address-book/client.js`, `transporters/client.js`, through `addressBookResourceClient` in `address-book-request.js` | `list-addresses`, `get-address`, `create-address`, `update-address`, `delete-address`, `list-transporters`, `get-transporter`, `create-transporter`, `update-transporter`, `delete-transporter` |
 | `ins-backend`    | `ins-backend/client.js`, `address-lookup/client.js`                                                                  | `list-notifications`, `lookup-address`                                                                                                                                                          |
 | `reference-data` | `countries/client.js`                                                                                                | `get-countries`                                                                                                                                                                                 |
+| `auth`           | `auth/client.js`                                                                                                     | `begin-sign-in`, `complete-sign-in`                                                                                                                                                             |
+| `idm-stub`       | `idm-stub/client.js`                                                                                                 | `list-accounts`                                                                                                                                                                                 |
 
 A 4xx answer is the dependency answering, so it is recorded as a success; a
 5xx answer, or no answer, is a failure.
@@ -209,8 +250,10 @@ A 4xx answer is the dependency answering, so it is recorded as a success; a
 builds every outbound call's headers: `tracingHeaders()` sends the trace id
 under the header named by `tracing.header` (empty when the request has
 none), and `jsonDependencyHeaders()` adds a JSON `Content-Type`.
-`organisationScopedHeaders` adds only the organisation id to them, and the
-sign-in calls take `tracingHeaders()`.
+`organisationScopedHeaders` adds only the organisation id to them. The Defra
+ID sign-in's calls (`src/auth/`) and the IDM stub client take
+`tracingHeaders()`, and the auth service client, which posts JSON for the
+sign-in under `/auth/next`, takes `jsonDependencyHeaders()`.
 [`lib/http-status.js`](../lib/http-status.js): the three constants
 controllers use.
 

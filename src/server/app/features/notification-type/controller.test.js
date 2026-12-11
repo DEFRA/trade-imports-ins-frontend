@@ -1,6 +1,6 @@
 import { load } from 'cheerio'
 import nock from 'nock'
-import { beforeEach, describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 
 import { startRealModeServer } from '../../../common/test-helpers/test-server.js'
 import { statusCodes } from '../../../common/constants/status-codes.js'
@@ -8,9 +8,8 @@ import {
   recordModuleLoggerInfo,
   recordModuleLoggerWarn
 } from '../../../common/test-helpers/module-logger-lines.js'
-import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
+import { setConfigForDescribe } from '../../../common/test-helpers/test-config.js'
 import { ORGANISATION_ID } from '../../../common/test-helpers/session-auth.js'
-import { config } from '../../../../config/config.js'
 import {
   LABELS_IN_ORDER,
   SAMPLE_REFERENCE,
@@ -51,20 +50,14 @@ const HAND_OVERS = handOversFor({
 })
 
 describe('#notificationTypeController', { concurrent: false }, () => {
-  restoreConfigAfterEach([
-    'csrf.enabled',
-    'tradeImportsAnimalsFrontend.baseUrl',
-    'tradeImportsPlantsFrontend.baseUrl'
-  ])
+  setConfigForDescribe({
+    'csrf.enabled': false,
+    'tradeImportsAnimalsFrontend.baseUrl': ANIMALS_BASE_URL,
+    'tradeImportsPlantsFrontend.baseUrl': PLANTS_BASE_URL
+  })
   const getServer = startRealModeServer()
   const { entries: loggedInfo, entriesWith: loggedWith } =
     recordModuleLoggerInfo()
-
-  beforeEach(() => {
-    config.set('csrf.enabled', false)
-    config.set('tradeImportsAnimalsFrontend.baseUrl', ANIMALS_BASE_URL)
-    config.set('tradeImportsPlantsFrontend.baseUrl', PLANTS_BASE_URL)
-  })
 
   const { getPage, postType } = requestsTo(getServer)
 

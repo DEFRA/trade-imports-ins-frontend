@@ -7,6 +7,7 @@ import { statusCodes } from '../constants/status-codes.js'
 import { ORGANISATION_ID_HEADER } from '../helpers/organisation-scoped-headers.js'
 import { addressBookApi } from './real-mode.js'
 import { ORGANISATION_ID, sessionAuth } from './session-auth.js'
+import { cookiePairOf, setCookiesOf } from './set-cookies.js'
 
 export { ORGANISATION_ID_HEADER }
 
@@ -198,11 +199,7 @@ export const pageOf = (items, overrides = {}) => ({
 const headersWithCookie = (cookie) => (cookie ? { cookie } : {})
 
 export const cookieHeaderOf = (headers) =>
-  [headers['set-cookie']]
-    .flat()
-    .filter(Boolean)
-    .map((cookie) => cookie.split(';')[0])
-    .join('; ')
+  setCookiesOf(headers).map(cookiePairOf).join('; ')
 
 export const getPage = (server, url, sessionId, cookie) =>
   server.inject({

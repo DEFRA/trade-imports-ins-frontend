@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 
 import { config } from '../../../../config/config.js'
-import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
+import { setConfigForDescribe } from '../../../common/test-helpers/test-config.js'
 import {
   NOTIFICATION_TYPES,
   returnUrlFor,
@@ -22,11 +22,9 @@ const PLANTS_BASE_URL = 'http://plants.example.test'
 const LIVE_ANIMALS = 'live-animals'
 
 describe('notification types', () => {
-  restoreConfigAfterEach([ANIMALS_KEY, PLANTS_KEY])
-
-  beforeEach(() => {
-    config.set(ANIMALS_KEY, ANIMALS_BASE_URL)
-    config.set(PLANTS_KEY, PLANTS_BASE_URL)
+  setConfigForDescribe({
+    [ANIMALS_KEY]: ANIMALS_BASE_URL,
+    [PLANTS_KEY]: PLANTS_BASE_URL
   })
 
   test('are offered in the order the question shows them', () => {

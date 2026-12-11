@@ -1,9 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import Cookie from '@hapi/cookie'
 import Hapi from '@hapi/hapi'
+import {
+  cookiePairOf,
+  setCookiesOf
+} from '../common/test-helpers/set-cookies.js'
+import { statusCodes } from '../common/constants/status-codes.js'
 import { stubSignInRoutes } from './stub-sign-in.js'
 
-const HTTP_STATUS_FOUND = 302
 const COOKIE_PASSWORD = 'stub-sign-in-test-cookie-password-32-chars-long'
 
 const buildServer = async () => {
@@ -30,11 +34,10 @@ const buildServer = async () => {
   return { server, cached }
 }
 
-const sessionCookieOf = (response) => {
-  const setCookie = response.headers['set-cookie'] ?? []
-  const cookies = Array.isArray(setCookie) ? setCookie : [setCookie]
-  return cookies.find((cookie) => cookie.startsWith('sid=')).split(';')[0]
-}
+const sessionCookieOf = (response) =>
+  cookiePairOf(
+    setCookiesOf(response.headers).find((cookie) => cookie.startsWith('sid='))
+  )
 
 const onlySession = (cached) => [...cached.values()][0]
 
@@ -46,7 +49,7 @@ describe('stub sign-in', () => {
 
       const response = await server.inject({ method: 'GET', url: path })
 
-      expect(response.statusCode).toBe(HTTP_STATUS_FOUND)
+      expect(response.statusCode).toBe(statusCodes.redirectFound)
       expect(sessionCookieOf(response)).not.toBe('sid=')
       expect(cached.size).toBe(1)
       const session = onlySession(cached)
@@ -72,17 +75,17 @@ describe('stub sign-in', () => {
 
   test.each([
     {
-      case: 'returns to the page the caller was sent here from',
+      case: 'return to the page the caller was sent here from',
       url: '/auth/sign-in?redirect=%2Fdashboard%3Fpage%3D2',
       location: '/dashboard?page=2'
     },
     {
-      case: 'refuses to redirect off-site',
+      case: 'refuse to redirect off-site',
       url: '/auth/stub-sign-in?redirect=https%3A%2F%2Fevil.example.com%2Fharvest',
       location: '/'
     },
     {
-      case: 'redirects to the root when no destination is given',
+      case: 'redirect to the root when no destination is given',
       url: '/auth/stub-sign-in',
       location: '/'
     }
@@ -109,7 +112,7 @@ describe('stub sign-out', () => {
       headers: { cookie: sessionCookieOf(signedIn) }
     })
 
-    expect(response.statusCode).toBe(HTTP_STATUS_FOUND)
+    expect(response.statusCode).toBe(statusCodes.redirectFound)
     expect(response.headers.location).toBe('/')
     expect(cached.size).toBe(0)
     expect(sessionCookieOf(response)).toBe('sid=')
@@ -123,7 +126,7 @@ describe('stub sign-out', () => {
       url: '/auth/sign-out'
     })
 
-    expect(response.statusCode).toBe(HTTP_STATUS_FOUND)
+    expect(response.statusCode).toBe(statusCodes.redirectFound)
     expect(response.headers.location).toBe('/')
     expect(cached.size).toBe(0)
   })

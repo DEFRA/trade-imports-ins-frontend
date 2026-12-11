@@ -10,7 +10,7 @@ import { config } from '../../../config/config.js'
 import { expectHealthy } from '../test-helpers/expect-healthy.js'
 import { recordModuleLoggerInfo } from '../test-helpers/module-logger-lines.js'
 import { refuseOutboundHttp } from '../test-helpers/real-mode.js'
-import { restoreConfigAfterEach } from '../test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../test-helpers/test-config.js'
 import { serveOidcDiscovery } from '../test-helpers/serve-oidc-discovery.js'
 import { startServer } from './start-server.js'
 

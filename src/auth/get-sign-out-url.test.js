@@ -1,5 +1,5 @@
 import { config } from '../config/config.js'
-import { restoreConfigAfterEach } from '../server/common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../server/common/test-helpers/test-config.js'
 import {
   setStackDefraIdRewrite,
   STACK_DEFRA_ID_REWRITE_KEYS

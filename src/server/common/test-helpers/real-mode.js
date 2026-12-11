@@ -1,9 +1,9 @@
 import nock from 'nock'
-import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
+import { afterAll, afterEach, beforeAll } from 'vitest'
 
 import { config } from '../../../config/config.js'
 import { statusCodes } from '../constants/status-codes.js'
-import { restoreConfigAfterEach } from './restore-config-after-each.js'
+import { setConfigForDescribe } from './test-config.js'
 
 export const refuseOutboundHttp = () => {
   beforeAll(() => {
@@ -21,13 +21,7 @@ export const refuseOutboundHttp = () => {
 
 const runWithStubMode = (stubMode) => {
   refuseOutboundHttp()
-  restoreConfigAfterEach(['stubMode'])
-
-  const setStubMode = () => {
-    config.set('stubMode', stubMode)
-  }
-  beforeAll(setStubMode)
-  beforeEach(setStubMode)
+  setConfigForDescribe({ stubMode })
 }
 
 export const runInRealMode = () => runWithStubMode(false)
@@ -42,6 +36,10 @@ export const referenceDataApi = () =>
 
 export const insBackendApi = () =>
   nock(config.get('tradeImportsInsBackendApi.baseUrl'))
+
+export const authApi = () => nock(config.get('tradeImportsAuthApi.baseUrl'))
+
+export const idmStubAdminApi = () => nock(config.get('idmStub.adminBaseUrl'))
 
 export const serveCountries = (countries) =>
   referenceDataApi()

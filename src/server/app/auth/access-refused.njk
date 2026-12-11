@@ -1,0 +1,12 @@
+{% extends 'shared/layout.njk' %}
+
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block journeyContent %}
+  <h1 class="govuk-heading-l">{{ sharedCopy.accessRefused.title }}</h1>
+  <p class="govuk-body">{{ sharedCopy.accessRefused.body }}</p>
+  {{ govukButton({
+    text: sharedCopy.accessRefused.chooseAnotherOrganisation,
+    href: chooseAnotherOrganisationUrl
+  }) }}
+{% endblock %}

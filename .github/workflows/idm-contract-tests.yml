@@ -21,11 +21,9 @@ permissions:
   contents: read
   pull-requests: read
 
-env:
-  # The IDM stub commit the suite runs against. A pull request that changes
-  # it runs the suite, so bump it here, not in a step. The workspace stack
-  # builds the same commit in docker/stack/stubs.compose.yml: bump it there too.
-  IDM_STUB_COMMIT: bd74cc0dc333f4c5806fcd05dedd41a59fe488a3
+# The suite runs against the workspace stack's IDM stub, whose version is the
+# commit in trade-imports-workspace's docker/stack/stubs.compose.yml. A
+# workspace pull request that changes it runs this suite there.
 
 jobs:
   changes:
@@ -50,7 +48,7 @@ jobs:
           if grep -qE '^(contract/|vitest\.contract\.config\.js$|\.github/workflows/idm-contract-tests\.yml$)' <<< "$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
-            echo "This pull request changes neither the contract tests nor the stub commit"
+            echo "This pull request does not change the contract tests"
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -59,42 +57,49 @@ jobs:
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      TIM_NO_AUTO_PULL: '1'
+      WORKSPACE: workspace
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Checkout the IDM stub
+      - name: Resolve workspace ref
+        id: workspace-ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ github.head_ref || github.ref_name }}
+        run: |
+          ref_enc=$(printf 'heads/%s' "$REQUESTED" | jq -sRr @uri)
+          if gh api "repos/DEFRA/trade-imports-workspace/git/ref/${ref_enc}" >/dev/null 2>&1; then
+            echo "ref=${REQUESTED}" >> "$GITHUB_OUTPUT"
+            echo "Workspace ref: ${REQUESTED}"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+            echo "Workspace ref: main (no branch ${REQUESTED})"
+          fi
+
+      - name: Checkout the workspace
         uses: actions/checkout@v7
         with:
-          repository: DEFRA/customer-identity-performance-stub
-          ref: ${{ env.IDM_STUB_COMMIT }}
-          path: idm-stub
+          repository: DEFRA/trade-imports-workspace
+          ref: ${{ steps.workspace-ref.outputs.ref }}
+          path: ${{ env.WORKSPACE }}
 
-      - name: Configure the IDM stub
-        working-directory: idm-stub
-        run: |
-          cat > .env <<'ENV'
-          PORT=3200
-          PUBLIC_URL=http://localhost:3200
-          ADMIN_API_KEY=contract-test-admin-key
-          MONGO_URL=mongodb://mongoadmin:secret@db:27017/?authSource=admin
-          OIDC_CLIENTS=[{"client_id":"ins-frontend-contract","client_secret":"ins-frontend-contract-secret","redirect_uris":["http://localhost:3002/auth/callback"]}]
-          ENV
-          cat > docker-compose.ins-contract.yaml <<'YAML'
-          name: cidm-stub
-          services:
-            db:
-              image: mongo:7.0
-              container_name: cidm-stub-contract-db
-              ports: !reset []
-            cidm-stub:
-              container_name: cidm-stub-contract
-          YAML
+      - name: Set up Node for tim
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ${{ env.WORKSPACE }}/tim/package-lock.json
 
-      - name: Start the IDM stub
-        working-directory: idm-stub
-        run: docker compose -f docker-compose.yaml -f docker-compose.ins-contract.yaml up -d --wait
+      - name: Install tim
+        working-directory: ${{ env.WORKSPACE }}/tim
+        run: npm ci
+
+      - name: Start the workspace stack's IDM stub
+        run: node "$WORKSPACE/tim/src/cli.js" docker up --workspace "$GITHUB_WORKSPACE/$WORKSPACE" --profile database --profile idm
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -110,8 +115,7 @@ jobs:
 
       - name: Show the IDM stub's logs
         if: failure()
-        working-directory: idm-stub
-        run: docker compose -f docker-compose.yaml -f docker-compose.ins-contract.yaml logs
+        run: docker logs trade-imports-customer-identity-performance-stub-1
 
   cpdev:
     name: Against IDM in cpdev

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, vi } from 'vitest'
 
 import { config } from '../../../config/config.js'
 import { countEventInBackground } from '../helpers/metrics/publish-metrics.js'
-import { restoreConfigAfterEach } from './restore-config-after-each.js'
+import { restoreConfigAfterEach } from './test-config.js'
 
 export const EMF_TEST_NAMESPACE = 'test-namespace'
 export const DEPENDENCY_AVAILABLE = 'external.dependency.available'
