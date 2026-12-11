@@ -12,7 +12,7 @@ import {
   idmStubAdminApi,
   runInRealMode
 } from '../common/test-helpers/real-mode.js'
-import { textsOf } from '../common/test-helpers/rendered-text.js'
+import { textOf, textsOf } from '../common/test-helpers/rendered-text.js'
 import { restoreConfigAfterEach } from '../common/test-helpers/restore-config-after-each.js'
 import { serveOidcDiscovery } from '../common/test-helpers/serve-oidc-discovery.js'
 import {
@@ -52,10 +52,16 @@ const rowsOf = (payload) => {
   const $ = cheerio.load(payload)
   return $('[data-testid="idm-stub-users"] tbody tr')
     .map((_, row) => ({
-      cells: textsOf($, $(row).find('td').slice(0, 4)),
+      cells: textsOf($, $(row).find('td').slice(0, 3)),
+      roles: textsOf($, $(row).find('td').eq(3).find('li')),
       signInUrl: $(row).find('a').attr('href')
     }))
     .get()
+}
+
+const captionOf = (payload) => {
+  const $ = cheerio.load(payload)
+  return textOf($, '[data-testid="idm-stub-users"] caption')
 }
 
 describe(`#idmStubUsersRoutes GET ${idmStubUsersPath}`, () => {
@@ -71,24 +77,52 @@ describe(`#idmStubUsersRoutes GET ${idmStubUsersPath}`, () => {
       url: idmStubUsersPath
     })
 
-    expect({ statusCode, rows: rowsOf(payload) }).toEqual({
+    expect({
+      statusCode,
+      caption: captionOf(payload),
+      rows: rowsOf(payload)
+    }).toEqual({
       statusCode: statusCodes.ok,
+      caption: 'Choose who to sign in as',
       rows: [
         {
-          cells: [
-            'Luke Skywalker',
-            luke.email,
-            'Rebels',
-            'Notifier, Complete (approved)'
-          ],
+          cells: ['Luke Skywalker', luke.email, 'Rebels'],
+          roles: ['Notifier, Complete (approved)'],
           signInUrl: '/auth/next/sign-in?relationshipId=rel-rebels'
         },
         {
-          cells: ['Luke Skywalker', luke.email, 'Empire', 'Notifier, Pending'],
+          cells: ['Luke Skywalker', luke.email, 'Empire'],
+          roles: ['Notifier, Pending'],
           signInUrl: '/auth/next/sign-in?relationshipId=rel-empire'
         }
       ]
     })
+  })
+
+  test('Should list each role at an organisation on its own, naming a status IDM does not list by its number', async () => {
+    answerAccounts(statusCodes.ok, [
+      {
+        ...luke,
+        relationships: [
+          {
+            ...relationship('rel-jedi', 'Jedi', 3),
+            roles: [
+              { serviceId, roleName: 'Notifier', status: 3 },
+              { serviceId, roleName: 'Inspector', status: 9 }
+            ]
+          }
+        ]
+      }
+    ])
+
+    const { payload } = await getServer().inject({
+      method: 'GET',
+      url: idmStubUsersPath
+    })
+
+    expect(rowsOf(payload).map(({ roles }) => roles)).toEqual([
+      ['Notifier, Complete (approved)', 'Inspector, status 9']
+    ])
   })
 
   test('Should list no rows, and say so, when no user has an organisation', async () => {

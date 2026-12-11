@@ -1,6 +1,7 @@
 import { config } from '../../config/config.js'
 import { idmStubUsersPage } from '../app/auth/page.js'
 import { listStubAccounts } from '../app/services/idm-stub/client.js'
+import { escapeHtml } from '../app/shared/escape-html.js'
 import { base } from '../app/shared/kit.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
 import { nextSignInPaths } from './next-sign-in.js'
@@ -28,21 +29,32 @@ const describeRole = ({ roleName, status }) =>
 const signInUrlFor = (relationshipId) =>
   `${nextSignInPaths.signIn}?${new URLSearchParams({ relationshipId })}`
 
-const rowsOf = (accounts) =>
-  accounts.flatMap(({ email, firstName, lastName, relationships = [] }) =>
-    relationships.map(({ relationshipId, organisationName, roles = [] }) => ({
-      name: [firstName, lastName].filter(Boolean).join(' '),
-      email,
-      organisationName,
-      roles: roles.map(describeRole),
-      signInUrl: signInUrlFor(relationshipId)
-    }))
-  )
+const roleItem = (role) => `<li>${escapeHtml(describeRole(role))}</li>`
+
+const rolesList = (roles) =>
+  `<ul class="govuk-list">${roles.map(roleItem).join('')}</ul>`
+
+const signInLink = (relationshipId, name, organisationName) =>
+  `<a class="govuk-link" href="${escapeHtml(signInUrlFor(relationshipId))}">Sign in<span class="govuk-visually-hidden"> as ${escapeHtml(name)} at ${escapeHtml(organisationName)}</span></a>`
+
+const tableRowsOf = (accounts) =>
+  accounts.flatMap(({ email, firstName, lastName, relationships = [] }) => {
+    const name = [firstName, lastName].filter(Boolean).join(' ')
+    return relationships.map(
+      ({ relationshipId, organisationName, roles = [] }) => [
+        { text: name },
+        { text: email },
+        { text: organisationName },
+        { html: rolesList(roles) },
+        { html: signInLink(relationshipId, name, organisationName) }
+      ]
+    )
+  })
 
 const showStubUsers = async (_request, h) =>
   h.view('auth/idm-stub-users', {
     ...base('Choose who to sign in as'),
-    users: rowsOf(await listStubAccounts())
+    tableRows: tableRowsOf(await listStubAccounts())
   })
 
 const isRealIdmEnvironment = (environment) =>

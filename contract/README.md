@@ -198,13 +198,13 @@ A run signs in to Government Gateway five times.
 `.github/workflows/idm-contract-tests.yml` runs the suite against the
 workspace stack's IDM stub and against IDM in cpdev, in two jobs.
 
-| When                                                                                            | Against the stub | Against IDM in cpdev | A failure                                           |
-| ----------------------------------------------------------------------------------------------- | ---------------- | -------------------- | --------------------------------------------------- |
-| A pull request that changes `contract/`, `vitest.contract.config.js` or the workflow            | yes              | no                   | fails the pull request's `IDM contract tests` check |
-| Any other pull request                                                                          | no               | no                   | `IDM contract tests` passes                         |
-| A workspace pull request that changes the stub (its own workflow, in `trade-imports-workspace`) | yes              | no                   | fails that pull request's `IDM contract tests`      |
-| Daily at 06:00 UTC                                                                              | yes              | yes                  | fails the run, and blocks nothing                   |
-| On demand, from the Actions tab or `gh workflow run`                                            | yes              | yes                  | fails the run, and blocks nothing                   |
+| When                                                                                                                 | Against the stub | Against IDM in cpdev | A failure                                           |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------- | -------------------- | --------------------------------------------------- |
+| A pull request that changes `contract/`, `vitest.contract.config.js` or the workflow                                 | yes              | no                   | fails the pull request's `IDM contract tests` check |
+| Any other pull request                                                                                               | no               | no                   | `IDM contract tests` passes                         |
+| A workspace pull request that changes the stub or how tim starts it (its own workflow, in `trade-imports-workspace`) | yes              | no                   | fails that pull request's `IDM contract tests`      |
+| Daily at 06:00 UTC                                                                                                   | yes              | yes                  | fails the run, and blocks nothing                   |
+| On demand, from the Actions tab or `gh workflow run`                                                                 | yes              | yes                  | fails the run, and blocks nothing                   |
 
 `IDM contract tests` reports on every pull request, so it can be a
 required check. On a pull request it reflects the stub at the workspace's
@@ -229,8 +229,10 @@ branch name, or `main` when the workspace has no such branch, starts its IDM
 stub with `tim docker up --profile database --profile idm`, and runs
 `npm run test:contract`. It needs no secrets. The stub has no releases yet,
 so its version is a commit in the workspace's `docker/stack/stubs.compose.yml`.
-A workspace pull request that changes it runs this suite against the new
-stub, checking this repository out on the same branch name, or `main`.
+A workspace pull request that changes the stub or how tim starts it runs this
+suite against the stub it then starts: a change under `docker/stack/`, to tim's
+stack or `docker` command code or its packages, or to that workflow. It checks
+this repository out on the same branch name, or `main`.
 
 The cpdev job runs `npm run test:contract` with `IDM_UNDER_TEST=cpdev`. It
 reads the seven values in [Before you start](#before-you-start) from
