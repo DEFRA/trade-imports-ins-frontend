@@ -128,7 +128,7 @@ export const destinationAwayFrom = (ownPagePath, honouredReturn, fallback) =>
     : fallback
 
 export const addressTabPathOf = (roles) =>
-  addressBookPageHref(1, { addressType: addressTypeOfRole(roles[0]) })
+  addressBookPageHref(1, { addressType: addressTypeOfRole(roles?.[0]) })
 
 export const returnDestinationOf = (addressId, honouredReturn) =>
   destinationAwayFrom(addressPath(addressId), honouredReturn, addressBookPath())

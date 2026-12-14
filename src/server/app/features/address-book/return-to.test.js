@@ -255,8 +255,12 @@ describe('#addressTabPathOf', () => {
     expect(addressTabPathOf(roles)).toBe(tabPath)
   })
 
-  test('Should give the address book when there are no roles', () => {
-    expect(addressTabPathOf([])).toBe(addressBookPath())
+  test.each([
+    ['an empty list', []],
+    ['undefined', undefined],
+    ['null', null]
+  ])('Should give the address book when the roles are %s', (_name, roles) => {
+    expect(addressTabPathOf(roles)).toBe(addressBookPath())
   })
 })
 
