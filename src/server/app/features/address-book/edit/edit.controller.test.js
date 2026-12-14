@@ -11,6 +11,8 @@ import {
   BACK_LINK,
   COUNTRIES,
   COUNTRY_OPTIONS,
+  DESTINATION_TAB_PATH,
+  ORIGIN_OR_CONSIGNOR_TAB_PATH,
   addressEditPath,
   expectRedirectTo,
   expectServerErrorPage,
@@ -26,6 +28,7 @@ import {
   serveAddressNotFoundForOtherOrganisation,
   serveStoredAddress,
   STORED_ADDRESS,
+  STORED_DESTINATION_ADDRESS,
   VALID_ADDRESS_FIELDS,
   VALID_ADDRESS_RECORD
 } from '../../../../common/test-helpers/address-book-requests.js'
@@ -271,7 +274,7 @@ describe('POST /address-book/{addressId}/edit', () => {
   const interceptUnwantedUpdate = () =>
     interceptAddressBookRequest('PUT', addressApiPath(ADDRESS_ID))
 
-  test('Should send the edited fields with the stored roles and no address type, ignoring any posted roles, and redirect to the address book', async () => {
+  test("Should send the edited fields with the stored roles and no address type, ignoring any posted roles, and redirect to the address's tab", async () => {
     serveStoredAddress()
     let sent
     const scope = addressBookApi()
@@ -287,7 +290,7 @@ describe('POST /address-book/{addressId}/edit', () => {
       roles: 'IMPORTER'
     })
 
-    expectRedirectTo(response, addressBookPath())
+    expectRedirectTo(response, ORIGIN_OR_CONSIGNOR_TAB_PATH)
     expect(scope.isDone()).toBe(true)
     expect(sent).toEqual({ ...VALID_ADDRESS_RECORD, name: UPDATED_NAME })
   })
@@ -483,5 +486,33 @@ describe('POST /address-book/{addressId}/edit', () => {
       '/'
     )
     update.expectNotSent()
+  })
+})
+
+describe('POST /address-book/{addressId}/edit for a destination address', () => {
+  const getServer = startRealModeServerServingCountries(COUNTRIES)
+
+  test('Should redirect to the destination tab and show the updated banner', async () => {
+    serveStoredAddress(STORED_DESTINATION_ADDRESS)
+    addressBookApi()
+      .put(addressApiPath(ADDRESS_ID))
+      .reply(200, { ...STORED_DESTINATION_ADDRESS, name: UPDATED_NAME })
+
+    const response = await postPage(
+      getServer(),
+      addressEditPath(ADDRESS_ID),
+      'edit-post-destination',
+      { ...VALID_ADDRESS_FIELDS, name: UPDATED_NAME }
+    )
+
+    expectRedirectTo(response, DESTINATION_TAB_PATH)
+    const listResponse = await openEmptyAddressBookWithCookiesFrom(
+      getServer(),
+      'edit-post-destination',
+      response.headers
+    )
+    expect(
+      load(listResponse.result)('.govuk-notification-banner').text()
+    ).toContain(`${UPDATED_NAME} address updated`)
   })
 })

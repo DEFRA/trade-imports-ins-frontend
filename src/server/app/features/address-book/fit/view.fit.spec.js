@@ -1,12 +1,15 @@
 import { test, expect } from '@playwright/test'
 
+import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
 import {
   expectAddressBookList,
+  expectAddressBookTabSelected,
   openAddressBookList
 } from './address-book-list.js'
 import { expectNoSeriousOrCriticalViolations } from '../../../../../../fit/axe.js'
 import {
   addValidAddressToFreshOrganisation,
+  originOrConsignorListUrl,
   validAddress,
   validAddressViewLink
 } from './address-form.js'
@@ -18,7 +21,6 @@ import {
   UNKNOWN_ADDRESS_ID
 } from './seed-address.js'
 import {
-  addressBookPath,
   addressDeletePath,
   addressEditPath,
   addressPath,
@@ -199,12 +201,31 @@ test.describe('view address', () => {
     })
   })
 
-  test('Back returns to the address book', async ({ page }) => {
+  test('Back returns to the Origin and Consignor tab for an origin address', async ({
+    page
+  }) => {
     await openAddressDetails(page, 'stub-org-view-back')
 
     await page.getByRole('link', { name: 'Back', exact: true }).click()
 
-    await expectAddressBookList(page)
+    await expectAddressBookTabSelected(page, ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR)
+  })
+
+  test('Back returns to the Destination, Consignee and Importer tab for a destination address', async ({
+    page
+  }) => {
+    await addValidAddressToFreshOrganisation(page, {
+      organisationPrefix: 'stub-org-view-back-destination',
+      addressType: ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER
+    })
+    await validAddressViewLink(page).click()
+
+    await page.getByRole('link', { name: 'Back', exact: true }).click()
+
+    await expectAddressBookTabSelected(
+      page,
+      ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER
+    )
   })
 
   test('has no serious or critical axe violations', async ({ page }) => {
@@ -244,7 +265,7 @@ test.describe('view address return', () => {
 
       await expect(
         page.getByRole('link', { name: 'Back', exact: true })
-      ).toHaveAttribute('href', addressBookPath())
+      ).toHaveAttribute('href', originOrConsignorListUrl)
       await expect(
         page.getByRole('button', { name: 'Edit', exact: true })
       ).toHaveAttribute('href', seedEditPath)
@@ -263,6 +284,6 @@ test.describe('view address return', () => {
 
     await expect(
       page.getByRole('link', { name: 'Back', exact: true })
-    ).toHaveAttribute('href', addressBookPath())
+    ).toHaveAttribute('href', originOrConsignorListUrl)
   })
 })

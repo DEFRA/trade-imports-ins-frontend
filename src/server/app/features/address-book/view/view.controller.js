@@ -13,6 +13,7 @@ import { boomFor, findLiveAddressWithCountryLabel } from '../stored-address.js'
 import {
   deadLinkDestination,
   honouredReturnOf,
+  liveAddressReturnDestinationOf,
   returnDestinationOf,
   pathWithReturn
 } from '../return-to.js'
@@ -54,7 +55,6 @@ const get = async (request, toolkit) => {
   const organisationId = kit.requireOrganisationId(request)
   const { id } = request.params
   const honouredReturn = honouredReturnOf(request)
-  const returnDestination = returnDestinationOf(id, honouredReturn)
 
   try {
     const liveAddressWithCountryLabel = await findLiveAddressWithCountryLabel(
@@ -67,7 +67,11 @@ const get = async (request, toolkit) => {
         addressViewOf(liveAddressWithCountryLabel, {
           id,
           honouredReturn,
-          returnDestination
+          returnDestination: liveAddressReturnDestinationOf(
+            id,
+            liveAddressWithCountryLabel.address.roles,
+            honouredReturn
+          )
         })
       )
     }
@@ -76,7 +80,7 @@ const get = async (request, toolkit) => {
       { organisationId, id },
       'No address is live at this id, redirecting away from its view page'
     )
-    return toolkit.redirect(returnDestination)
+    return toolkit.redirect(returnDestinationOf(id, honouredReturn))
   } catch (err) {
     throw boomFor(err, () =>
       logger.error(

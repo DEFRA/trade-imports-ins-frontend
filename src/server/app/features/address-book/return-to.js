@@ -6,6 +6,8 @@ import { isStubMode } from '../../../common/services/mode.js'
 import { buildSetBaseUrl } from '../../../common/helpers/set-base-url.js'
 import { createLogger } from '../../../common/helpers/logging/logger.js'
 import { addressBookPath, addressPath } from '../../shared/paths.js'
+import { addressTypeOfRole } from '../../services/address-book/address-types.js'
+import { addressBookPageHref } from './view-model/list.js'
 
 const logger = createLogger()
 
@@ -125,8 +127,22 @@ export const destinationAwayFrom = (ownPagePath, honouredReturn, fallback) =>
     ? honouredReturn
     : fallback
 
+export const addressTabPathOf = (roles) =>
+  addressBookPageHref(1, { addressType: addressTypeOfRole(roles[0]) })
+
 export const returnDestinationOf = (addressId, honouredReturn) =>
   destinationAwayFrom(addressPath(addressId), honouredReturn, addressBookPath())
+
+export const liveAddressReturnDestinationOf = (
+  addressId,
+  roles,
+  honouredReturn
+) =>
+  destinationAwayFrom(
+    addressPath(addressId),
+    honouredReturn,
+    addressTabPathOf(roles)
+  )
 
 export const editLeaveDestinationOf = (addressId, honouredReturn) =>
   honouredReturn ?? addressPath(addressId)

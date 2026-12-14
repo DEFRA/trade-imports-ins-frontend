@@ -17,6 +17,7 @@ import {
   deadLinkDestination,
   landsOnAddressBook,
   honouredReturnOf,
+  liveAddressReturnDestinationOf,
   returnDestinationOf,
   pathWithReturn
 } from '../return-to.js'
@@ -80,7 +81,8 @@ const get = async (request, toolkit) => {
 const post = async (request, toolkit) => {
   const organisationId = kit.requireOrganisationId(request)
   const { id: addressId } = request.params
-  const destination = returnDestinationOf(addressId, honouredReturnOf(request))
+  const honouredReturn = honouredReturnOf(request)
+  const notLiveDestination = returnDestinationOf(addressId, honouredReturn)
 
   try {
     const address = await findLiveAddress(organisationId, addressId)
@@ -89,9 +91,14 @@ const post = async (request, toolkit) => {
         { organisationId, addressId },
         'Address not live, nothing to delete'
       )
-      return toolkit.redirect(destination)
+      return toolkit.redirect(notLiveDestination)
     }
     await deleteAddress(organisationId, addressId)
+    const destination = liveAddressReturnDestinationOf(
+      addressId,
+      address.roles,
+      honouredReturn
+    )
     if (landsOnAddressBook(destination)) {
       setSuccessMessage(request, deletedSuccessMessage(address.name))
     }
@@ -102,7 +109,7 @@ const post = async (request, toolkit) => {
         { organisationId, addressId },
         'Address already gone when deleted'
       )
-      return toolkit.redirect(destination)
+      return toolkit.redirect(notLiveDestination)
     }
     throw boomFor(err, () =>
       logger.error(

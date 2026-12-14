@@ -2,7 +2,11 @@ import { expect } from 'vitest'
 
 import { ADDRESS_TYPES } from '../../app/services/address-book/index.js'
 import { TRANSPORTER_TYPES } from '../../app/services/transporters/index.js'
-import { addressTypePath, transporterTypePath } from '../../app/shared/paths.js'
+import {
+  addressBookPath,
+  addressTypePath,
+  transporterTypePath
+} from '../../app/shared/paths.js'
 import { statusCodes } from '../constants/status-codes.js'
 import { ORGANISATION_ID_HEADER } from '../helpers/organisation-scoped-headers.js'
 import { addressBookApi } from './real-mode.js'
@@ -84,6 +88,15 @@ export const STORED_ADDRESS = {
   roles: ['PLACE_OF_ORIGIN', 'CONSIGNOR'],
   deleted: false
 }
+
+export const STORED_DESTINATION_ADDRESS = {
+  ...STORED_ADDRESS,
+  roles: ['CONSIGNEE', 'PLACE_OF_DESTINATION']
+}
+
+export const ORIGIN_OR_CONSIGNOR_TAB_PATH = `${addressBookPath()}?addressType=${ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR}`
+
+export const DESTINATION_TAB_PATH = `${addressBookPath()}?addressType=${ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER}`
 
 export const STORED_TRANSPORTER = {
   id: TRANSPORTER_ID,

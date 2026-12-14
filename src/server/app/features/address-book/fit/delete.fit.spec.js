@@ -1,7 +1,14 @@
 import { test, expect } from '@playwright/test'
 
+import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
+import {
+  addValidAddressToFreshOrganisation,
+  validAddress,
+  validAddressViewLink
+} from './address-form.js'
 import {
   expectAddressBookList,
+  expectAddressBookTabSelected,
   expectEmptyAddressBookList
 } from './address-book-list.js'
 import { expectNoSeriousOrCriticalViolations } from '../../../../../../fit/axe.js'
@@ -96,9 +103,30 @@ test.describe('delete address', () => {
 
     await confirmButtonOf(page).click()
 
-    await expect(page).toHaveURL(addressBookPath())
+    await expectAddressBookTabSelected(page, ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR)
     await expect(page.getByText(DELETED_BANNER)).toBeVisible()
     await expectEmptyAddressBookList(page)
+  })
+
+  test('confirming deletion of a destination address lands on the Destination, Consignee and Importer tab with the deleted banner', async ({
+    page
+  }) => {
+    await addValidAddressToFreshOrganisation(page, {
+      organisationPrefix: 'stub-org-delete-destination',
+      addressType: ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER
+    })
+    await validAddressViewLink(page).click()
+    await page.getByRole('button', { name: 'Delete' }).click()
+
+    await confirmButtonOf(page).click()
+
+    await expectAddressBookTabSelected(
+      page,
+      ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER
+    )
+    await expect(
+      page.getByText(`${validAddress.name} address deleted`)
+    ).toBeVisible()
   })
 
   test('has no serious or critical axe violations', async ({ page }) => {
@@ -145,7 +173,7 @@ test.describe('delete address', () => {
       await expectEmptyAddressBookList(page)
     })
 
-    test("Yes, delete with a return to the deleted address's own page lands on the list", async ({
+    test("Yes, delete with a return to the deleted address's own page lands on the address's tab", async ({
       page
     }) => {
       await openDeleteConfirmation(
@@ -156,7 +184,10 @@ test.describe('delete address', () => {
 
       await confirmButtonOf(page).click()
 
-      await expect(page).toHaveURL(addressBookPath())
+      await expectAddressBookTabSelected(
+        page,
+        ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR
+      )
       await expect(page.getByText(DELETED_BANNER)).toBeVisible()
     })
 
@@ -174,7 +205,10 @@ test.describe('delete address', () => {
 
       await confirmButtonOf(page).click()
 
-      await expect(page).toHaveURL(addressBookPath())
+      await expectAddressBookTabSelected(
+        page,
+        ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR
+      )
       await expect(page.getByText(DELETED_BANNER)).toBeVisible()
     })
   })

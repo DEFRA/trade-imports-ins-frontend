@@ -13,7 +13,7 @@ import { validate } from '../../../lib/validate/index.js'
 import * as kit from '../../../shared/kit.js'
 import { addressEditPage } from './page.js'
 import { copyFor } from '../../../shared/copy.js'
-import { addressBookPath, addressEditRoutePath } from '../../../shared/paths.js'
+import { addressEditRoutePath } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
 import {
   buildEditCountrySelectItems,
@@ -23,6 +23,7 @@ import { redirectingRecordIdRouteOptions } from '../record-id-params.js'
 import { addressRules, formValuesOf } from '../fields.js'
 import { boomFor, findLiveAddress, isNotFound } from '../stored-address.js'
 import {
+  addressTabPathOf,
   deadLinkDestination,
   editLeaveDestinationOf,
   honouredReturnOf,
@@ -159,7 +160,7 @@ const submitEdit = async (
       roles: address.roles
     })
     setSuccessMessage(request, copy.successBanner.updated(updatedAddress.name))
-    return toolkit.redirect(addressBookPath())
+    return toolkit.redirect(addressTabPathOf(address.roles))
   } catch (err) {
     if (isNotFound(err)) {
       logger.info(

@@ -7,14 +7,18 @@ import {
   addressPath,
   addressDeletePath,
   addressEditPath,
-  MALFORMED_ADDRESS_ID
+  DESTINATION_TAB_PATH,
+  MALFORMED_ADDRESS_ID,
+  ORIGIN_OR_CONSIGNOR_TAB_PATH
 } from '../../../common/test-helpers/address-book-requests.js'
 import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
 import {
+  addressTabPathOf,
   deadLinkDestination,
   editLeaveDestinationOf,
   landsOnAddressBook,
   honouredReturnOf,
+  liveAddressReturnDestinationOf,
   returnDestinationOf,
   pathWithReturn
 } from './return-to.js'
@@ -238,6 +242,53 @@ describe('#returnDestinationOf', () => {
     expect(returnDestinationOf(ADDRESS_ID, LIVE_ANIMALS_URL)).toBe(
       LIVE_ANIMALS_URL
     )
+  })
+})
+
+describe('#addressTabPathOf', () => {
+  test.each([
+    [['PLACE_OF_ORIGIN', 'CONSIGNOR'], ORIGIN_OR_CONSIGNOR_TAB_PATH],
+    [['CONSIGNOR'], ORIGIN_OR_CONSIGNOR_TAB_PATH],
+    [['CONSIGNEE', 'PLACE_OF_DESTINATION'], DESTINATION_TAB_PATH],
+    [['IMPORTER'], DESTINATION_TAB_PATH]
+  ])('Should give the tab listing the roles %j', (roles, tabPath) => {
+    expect(addressTabPathOf(roles)).toBe(tabPath)
+  })
+
+  test('Should give the address book when there are no roles', () => {
+    expect(addressTabPathOf([])).toBe(addressBookPath())
+  })
+})
+
+describe('#liveAddressReturnDestinationOf', () => {
+  const destinationRoles = ['CONSIGNEE', 'PLACE_OF_DESTINATION']
+
+  test.each([
+    ['no return', null],
+    ['its view page', addressPath(ADDRESS_ID)],
+    ['its edit page', addressEditPath(ADDRESS_ID)],
+    ['its delete page with a query', `${addressDeletePath(ADDRESS_ID)}?x=1`]
+  ])('Should give the address’s tab for %s', (_name, honouredReturn) => {
+    expect(
+      liveAddressReturnDestinationOf(
+        ADDRESS_ID,
+        destinationRoles,
+        honouredReturn
+      )
+    ).toBe(DESTINATION_TAB_PATH)
+  })
+
+  test('Should give a return that is not one of the address’s own pages', () => {
+    expect(
+      liveAddressReturnDestinationOf(ADDRESS_ID, destinationRoles, '/')
+    ).toBe('/')
+    expect(
+      liveAddressReturnDestinationOf(
+        ADDRESS_ID,
+        destinationRoles,
+        LIVE_ANIMALS_URL
+      )
+    ).toBe(LIVE_ANIMALS_URL)
   })
 })
 
