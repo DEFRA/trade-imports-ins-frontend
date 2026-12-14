@@ -23,7 +23,8 @@ permissions:
 
 env:
   # The IDM stub commit the suite runs against. A pull request that changes
-  # it runs the suite, so bump it here, not in a step.
+  # it runs the suite, so bump it here, not in a step. The workspace stack
+  # builds the same commit in docker/stack/stubs.compose.yml: bump it there too.
   IDM_STUB_COMMIT: bd74cc0dc333f4c5806fcd05dedd41a59fe488a3
 
 jobs:
