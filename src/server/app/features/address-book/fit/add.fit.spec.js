@@ -698,6 +698,22 @@ test.describe('add address validation', () => {
     })
   })
 
+  test('a phone number holding letters links to and focuses the preserved value', async ({
+    page
+  }) => {
+    await signInAndOpenAddForm(page, 'stub-org-add-phone-letters')
+
+    await fillValidAddress(page, { phone: 'abcdef' })
+    await saveAndContinueButton(page).click()
+
+    await expectErrorFocusOn(page, {
+      message: copy.errors.phone.format,
+      label: fieldLabels.phone,
+      expectedValue: 'abcdef',
+      url: addressAddPath()
+    })
+  })
+
   test('validation error page has no serious or critical axe violations', async ({
     page
   }) => {
