@@ -431,7 +431,7 @@ describe('#requiredPhone — save-blocking phone number with a length cap', () =
   })
 
   it.each(['abcdef', '01632 960 00x', '01632.960.001', '#01632960001'])(
-    'Should reject %s with the format message',
+    'Should reject the phone number %s with the format message',
     (phone) => {
       expect(run(schema, { phone }).errors).toEqual({
         phone: PHONE_FORMAT_MESSAGE
