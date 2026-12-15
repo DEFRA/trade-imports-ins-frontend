@@ -14,6 +14,7 @@ import {
   serveTransporterCreationCapturingBody,
   serveTransporterCreationUnavailable,
   serveTransporterRefused,
+  transportersApiPath,
   transporterTypePath,
   TRANSPORTER_TAB_PATH
 } from '../../../../common/test-helpers/address-book-requests.js'
@@ -152,7 +153,7 @@ describe('#privateTransporterController', { concurrent: false }, () => {
   test('POST with invalid fields shows the errors and makes no create call', async () => {
     const { expectNotSent } = interceptAddressBookRequest(
       'POST',
-      '/organisation/5a8d2b19-6f4e-4d21-9c1b-7e3f0a2d5c88/transporters'
+      transportersApiPath()
     )
 
     const { result, statusCode } = await postWithPrivateTypeChosen(

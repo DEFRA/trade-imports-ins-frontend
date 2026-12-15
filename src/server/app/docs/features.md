@@ -147,8 +147,9 @@ root:
   the field values and `tickedRoles` posted with the add form, and `clearAddInProgress`
   removes everything, on a new add and on a save.
 - [`field-rule.js`](../features/address-book/field-rule.js) — `fieldRuleFor`,
-  the shared text/email field-rule builder `fields.js` and
-  `transporter-fields.js` each call with their own field-rules map.
+  the shared text, email and phone number field-rule builder `fields.js`
+  and `transporter-fields.js` each call with their own field-rules map. An
+  entry flagged `email: true` or `phone: true` gets that format check.
 - [`stored-transporter.js`](../features/address-book/stored-transporter.js) —
   `findLiveTransporterWithCountryLabel` resolves an unknown or deleted
   transporter id to `undefined`, else the live transporter with its
@@ -355,10 +356,21 @@ link focuses the control. Stay inside the govuk-frontend toolbox.
 `validate(schema, payload)` → `{ value, errors }` (`errors` is `null` on
 success, else `{ field: firstMessage }`), `compose` and the named
 factories — `requiredMaxText`, `maxText`, `requiredOneOf`, `oneOf`,
-`requiredEmail`, `maxEmail`,
+`requiredEmail`, `maxEmail`, `requiredPhone`,
 dates, times and more. Messages come from the feature's copy
 (`errors.<field>.required`, `.maxLength`, `.format`) with
 `validatorDefaults` as a fallback.
+
+`requiredPhone` accepts only digits, spaces and `+ ( ) -`, up to its
+length cap. It checks the length before the characters, so a value that is
+both too long and holds letters shows the length message.
+
+The optional rules (`maxText`, `maxEmail`, `pattern` and the rest) allow
+the empty string. Composing one onto a required rule with `compose()`
+merges that allowance onto the required rule, so a blank value would pass.
+So `requiredMaxText`, `requiredEmail` and `requiredPhone` are each one Joi
+chain of their own, not a `compose` of a required rule and an optional
+one.
 
 Build a service-backed rule (`requiredOneOf('countryCode', codes, …)`)
 inside the POST handler from the country codes the form offered (the add

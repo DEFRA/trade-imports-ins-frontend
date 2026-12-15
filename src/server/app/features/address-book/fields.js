@@ -13,7 +13,7 @@ export const FIELD_RULES = {
   postcode: { maxLength: 12, required: true },
   countryCode: { required: true, oneOfCountryCodes: true },
   email: { maxLength: 254, required: true, email: true },
-  phone: { maxLength: 20, required: true }
+  phone: { maxLength: 20, required: true, phone: true }
 }
 
 export const FIELDS = Object.keys(FIELD_RULES)
