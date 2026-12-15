@@ -8,6 +8,7 @@ export {
   requiredMaxText,
   maxEmail,
   requiredEmail,
+  requiredPhone,
   pattern,
   postcode,
   vehicleReg,

@@ -19,7 +19,7 @@ const TRANSPORTER_FIELD_RULES = {
   county: { maxLength: 100, required: false },
   postcode: { maxLength: 12, required: true },
   email: { maxLength: 254, required: true, email: true },
-  phone: { maxLength: 20, required: true }
+  phone: { maxLength: 20, required: true, phone: true }
 }
 
 const TRANSPORTER_FIELDS = Object.keys(TRANSPORTER_FIELD_RULES)
@@ -50,7 +50,7 @@ export const privateTransporterRules = (countryCodes) =>
     requiredOneOf('countryCode', countryCodes, errors.countryCode.required)
   )
 
-const APPROVAL_NUMBER_MAX_LENGTH = 50
+const APPROVAL_NUMBER_MAX_LENGTH = 255
 
 /** The fields a commercial transporter must hold: the ones every transporter
  * holds, an approval number, and Northern Ireland as its only country. */

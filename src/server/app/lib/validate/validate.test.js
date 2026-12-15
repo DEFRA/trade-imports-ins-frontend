@@ -17,6 +17,7 @@ import {
   requiredIntegerInRange,
   requiredMaxText,
   requiredOneOf,
+  requiredPhone,
   requiredText,
   requiredTime,
   ukPhone,
@@ -408,6 +409,59 @@ describe('#maxEmail — optional email address with a length cap', () => {
     expect(
       run(schema, { email: 'A'.repeat(EMAIL_MAX_LENGTH + 1) }).errors
     ).toEqual({ email: EMAIL_MAX_LENGTH_MESSAGE })
+  })
+})
+
+describe('#requiredPhone — save-blocking phone number with a length cap', () => {
+  const PHONE_REQUIRED_MESSAGE = 'Enter a phone number'
+  const PHONE_MAX_LENGTH_MESSAGE = 'Phone number must be 20 characters or fewer'
+  const PHONE_FORMAT_MESSAGE = 'Enter a phone number in the correct format'
+  const PHONE_MAX_LENGTH = 20
+  const schema = requiredPhone('phone', PHONE_MAX_LENGTH, {
+    required: PHONE_REQUIRED_MESSAGE,
+    maxLength: PHONE_MAX_LENGTH_MESSAGE,
+    format: PHONE_FORMAT_MESSAGE
+  })
+
+  it('Should accept a number at the cap using digits, spaces and + ( ) - and hand it back trimmed', () => {
+    const atCap = '+44 (0)1632-960 0011'
+
+    const { errors, value } = run(schema, { phone: `  ${atCap}  ` })
+
+    expect(atCap).toHaveLength(PHONE_MAX_LENGTH)
+    expect(errors).toBeNull()
+    expect(value.phone).toBe(atCap)
+  })
+
+  it.each(['abcdef', '01632 960 00x', '01632.960.001', '#01632960001'])(
+    'Should reject %s with the format message',
+    (phone) => {
+      expect(run(schema, { phone }).errors).toEqual({
+        phone: PHONE_FORMAT_MESSAGE
+      })
+    }
+  )
+
+  it('Should reject allowed characters over the cap with the length message', () => {
+    expect(
+      run(schema, { phone: '1'.repeat(PHONE_MAX_LENGTH + 1) }).errors
+    ).toEqual({ phone: PHONE_MAX_LENGTH_MESSAGE })
+  })
+
+  it('Should tell an over-long value holding letters about its length, not its characters', () => {
+    expect(
+      run(schema, { phone: 'A'.repeat(PHONE_MAX_LENGTH + 1) }).errors
+    ).toEqual({ phone: PHONE_MAX_LENGTH_MESSAGE })
+  })
+
+  it(BLOCKS_BLANK_WHITESPACE_AND_MISSING, () => {
+    expect(run(schema, { phone: '' }).errors).toEqual({
+      phone: PHONE_REQUIRED_MESSAGE
+    })
+    expect(run(schema, { phone: '   ' }).errors).toEqual({
+      phone: PHONE_REQUIRED_MESSAGE
+    })
+    expect(run(schema, {}).errors).toEqual({ phone: PHONE_REQUIRED_MESSAGE })
   })
 })
 

@@ -277,7 +277,9 @@ export const copy = {
     },
     phone: {
       required: 'Enter a phone number',
-      maxLength: (max) => `Phone number must be ${max} characters or fewer`
+      maxLength: (max) => `Phone number must be ${max} characters or fewer`,
+      format:
+        'Enter a phone number in the correct format, like 01632 960 001 or +44 808 157 0192'
     },
     email: {
       required: 'Enter an email address',

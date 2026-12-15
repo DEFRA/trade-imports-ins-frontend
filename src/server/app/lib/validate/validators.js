@@ -10,6 +10,7 @@ const defaults = copyFor({ en, cy })
 const POSTCODE = /^[A-Za-z]{1,2}\d[A-Za-z\d]?\s*\d[A-Za-z]{2}$/
 const VEHICLE_REG = /^[A-Za-z]{2}\d{2}\s?[A-Za-z]{3}$/
 const PHONE_ALLOWED = /^[0-9+()\-.,;\s]+$/
+const PHONE_CHARACTERS = /^[0-9 +()-]+$/
 const TIME_24_HOUR = /^([01]\d|2[0-3]):[0-5]\d$/
 const UK_PHONE_MIN_DIGITS = 7
 const UK_PHONE_MAX_DIGITS = 15
@@ -94,6 +95,17 @@ export const requiredEmail = (name, max, messages) =>
     cappedEmail(Joi.string().trim().required(), max, messages).messages({
       'string.empty': messages.required,
       'any.required': messages.required
+    })
+  )
+
+export const requiredPhone = (name, max, messages) =>
+  single(
+    name,
+    Joi.string().trim().required().max(max).pattern(PHONE_CHARACTERS).messages({
+      'string.empty': messages.required,
+      'any.required': messages.required,
+      'string.max': messages.maxLength,
+      'string.pattern.base': messages.format
     })
   )
 
