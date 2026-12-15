@@ -7,7 +7,9 @@ import {
   addressPath,
   addressDeletePath,
   addressEditPath,
-  MALFORMED_ADDRESS_ID
+  DESTINATION_TAB_PATH,
+  MALFORMED_ADDRESS_ID,
+  ORIGIN_OR_CONSIGNOR_TAB_PATH
 } from '../../../common/test-helpers/address-book-requests.js'
 import {
   ecsLine,
@@ -15,6 +17,7 @@ import {
 } from '../../../common/test-helpers/ecs-log-lines.js'
 import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
 import {
+  addressTabPathOf,
   deadLinkDestination,
   editLeaveDestinationOf,
   landsOnAddressBook,
@@ -224,11 +227,13 @@ describe('#pathWithReturn', () => {
 })
 
 describe('#returnDestinationOf', () => {
+  const FALLBACK = '/fallback'
+
   test('Should give a return that is not one of the address’s own pages', () => {
-    expect(returnDestinationOf(ADDRESS_ID, '/')).toBe('/')
-    expect(returnDestinationOf(ADDRESS_ID, addressPath(OTHER_ADDRESS_ID))).toBe(
-      addressPath(OTHER_ADDRESS_ID)
-    )
+    expect(returnDestinationOf(ADDRESS_ID, '/', FALLBACK)).toBe('/')
+    expect(
+      returnDestinationOf(ADDRESS_ID, addressPath(OTHER_ADDRESS_ID), FALLBACK)
+    ).toBe(addressPath(OTHER_ADDRESS_ID))
   })
 
   test.each([
@@ -236,16 +241,45 @@ describe('#returnDestinationOf', () => {
     ['its view page', addressPath(ADDRESS_ID)],
     ['its edit page', addressEditPath(ADDRESS_ID)],
     ['its delete page with a query', `${addressDeletePath(ADDRESS_ID)}?x=1`]
-  ])('Should give the address book for %s', (_name, honouredReturn) => {
-    expect(returnDestinationOf(ADDRESS_ID, honouredReturn)).toBe(
-      addressBookPath()
+  ])('Should give the fallback for %s', (_name, honouredReturn) => {
+    expect(returnDestinationOf(ADDRESS_ID, honouredReturn, FALLBACK)).toBe(
+      FALLBACK
     )
   })
 
   test('Should give an animals frontend URL unchanged', () => {
-    expect(returnDestinationOf(ADDRESS_ID, LIVE_ANIMALS_URL)).toBe(
+    expect(returnDestinationOf(ADDRESS_ID, LIVE_ANIMALS_URL, FALLBACK)).toBe(
       LIVE_ANIMALS_URL
     )
+  })
+})
+
+describe('#addressTabPathOf', () => {
+  test.each([
+    [['PLACE_OF_ORIGIN', 'CONSIGNOR'], ORIGIN_OR_CONSIGNOR_TAB_PATH],
+    [['CONSIGNOR'], ORIGIN_OR_CONSIGNOR_TAB_PATH],
+    [['CONSIGNEE', 'PLACE_OF_DESTINATION'], DESTINATION_TAB_PATH],
+    [['IMPORTER'], DESTINATION_TAB_PATH]
+  ])('Should give the tab listing the roles %j', (roles, tabPath) => {
+    expect(addressTabPathOf(roles)).toBe(tabPath)
+  })
+
+  test.each([
+    [['CONSIGNOR', 'CONSIGNEE'], ORIGIN_OR_CONSIGNOR_TAB_PATH],
+    [['CONSIGNEE', 'CONSIGNOR'], DESTINATION_TAB_PATH]
+  ])(
+    'Should give the tab of the first role when the roles %j span tabs',
+    (roles, tabPath) => {
+      expect(addressTabPathOf(roles)).toBe(tabPath)
+    }
+  )
+
+  test.each([
+    ['an empty list', []],
+    ['undefined', undefined],
+    ['null', null]
+  ])('Should give the address book when the roles are %s', (_name, roles) => {
+    expect(addressTabPathOf(roles)).toBe(addressBookPath())
   })
 })
 

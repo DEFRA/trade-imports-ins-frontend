@@ -60,7 +60,7 @@ test('a trader signs in, sees the dashboard, and adds, views and deletes an addr
   await page
     .getByRole('button', { name: addressBookCopy.delete.confirm })
     .click()
-  await expect(page).toHaveURL(/\/address-book$/)
+  await expect(page).toHaveURL(originOrConsignorListUrl)
   await expect(
     page.getByText(addressBookCopy.successBanner.deleted(validAddress.name))
   ).toBeVisible()

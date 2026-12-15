@@ -10,6 +10,8 @@ import {
   tenantFields
 } from '../../../common/helpers/logging/log-fields.js'
 import { addressBookPath, addressPath } from '../../shared/paths.js'
+import { addressTypeOfRole } from '../../services/address-book/address-types.js'
+import { addressBookPageHref } from './view-model/list.js'
 
 const logger = createLogger()
 
@@ -133,14 +135,23 @@ export const destinationAwayFrom = (ownPagePath, honouredReturn, fallback) =>
     ? honouredReturn
     : fallback
 
-export const returnDestinationOf = (addressId, honouredReturn) =>
-  destinationAwayFrom(addressPath(addressId), honouredReturn, addressBookPath())
+export const addressTabPathOf = (roles) =>
+  addressBookPageHref(1, { addressType: addressTypeOfRole(roles?.[0]) })
+
+/** Where leaving one of an address's own pages goes: the honoured return
+ * unless it points back at that address, else `fallback`. */
+export const returnDestinationOf = (addressId, honouredReturn, fallback) =>
+  destinationAwayFrom(addressPath(addressId), honouredReturn, fallback)
 
 export const editLeaveDestinationOf = (addressId, honouredReturn) =>
   honouredReturn ?? addressPath(addressId)
 
 export const deadLinkDestination = (request) =>
-  returnDestinationOf(request.params?.id ?? '', honouredReturnOf(request))
+  returnDestinationOf(
+    request.params?.id ?? '',
+    honouredReturnOf(request),
+    addressBookPath()
+  )
 
 export const landsOnAddressBook = (destination) =>
   pathnameOf(destination) === addressBookPath()

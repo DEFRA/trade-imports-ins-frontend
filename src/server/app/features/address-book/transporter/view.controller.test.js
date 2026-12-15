@@ -3,7 +3,6 @@ import { describe, expect, test } from 'vitest'
 
 import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
-  addressBookPath,
   ADDRESS_FORM_LABELS,
   BACK_LINK,
   COUNTRIES,
@@ -17,7 +16,8 @@ import {
   serveStoredTransporter,
   serveTransporterNotFound,
   STORED_TRANSPORTER,
-  transporterApiPath
+  transporterApiPath,
+  TRANSPORTER_TAB_PATH
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
   textOf,
@@ -41,8 +41,6 @@ const SUMMARY_LIST_ROW = '.govuk-summary-list__row'
 const ADDRESS_LINE_2_LABEL = 'Address line 2 (optional)'
 const COUNTY_LABEL = 'County (optional)'
 const COUNTRY_LABEL = 'Country'
-
-const TRANSPORTER_TAB = `${addressBookPath()}?addressType=TRANSPORTER`
 
 const rowsOf = ($) =>
   $(SUMMARY_LIST_ROW)
@@ -219,7 +217,7 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
     )
 
     expect(statusCode).toBe(statusCodes.ok)
-    expect(load(result)(BACK_LINK).attr('href')).toBe(TRANSPORTER_TAB)
+    expect(load(result)(BACK_LINK).attr('href')).toBe(TRANSPORTER_TAB_PATH)
   })
 
   test('Should go back to the return it was opened with', async () => {
@@ -244,7 +242,7 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
         transporterPath(STORED_TRANSPORTER.id),
         'transporter-view-not-found'
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -257,7 +255,7 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
         transporterPath(STORED_TRANSPORTER.id),
         'transporter-view-tombstone'
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -270,7 +268,7 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
         transporterPath(STORED_TRANSPORTER.id),
         'transporter-view-other-organisation'
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -281,7 +279,7 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
         transporterPath(MALFORMED_ADDRESS_ID),
         'transporter-view-malformed-id'
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 

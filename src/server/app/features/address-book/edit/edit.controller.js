@@ -24,6 +24,7 @@ import { redirectingRecordIdRouteOptions } from '../record-id-params.js'
 import { addressRules, formValuesOf } from '../fields.js'
 import { boomFor, findLiveAddress, isNotFound } from '../stored-address.js'
 import {
+  addressTabPathOf,
   deadLinkDestination,
   editLeaveDestinationOf,
   honouredReturnOf,
@@ -68,7 +69,9 @@ const viewWithLoadedCountries = async (toolkit, model) =>
   buildView(toolkit, { ...model, countries: await getAddressFormCountries() })
 
 const redirectAwayFromDeadLink = (toolkit, addressId, honouredReturn) =>
-  toolkit.redirect(returnDestinationOf(addressId, honouredReturn))
+  toolkit.redirect(
+    returnDestinationOf(addressId, honouredReturn, addressBookPath())
+  )
 
 const get = async (request, toolkit) => {
   const organisationId = kit.requireOrganisationId(request)
@@ -160,7 +163,7 @@ const submitEdit = async (
       roles: address.roles
     })
     setSuccessMessage(request, copy.successBanner.updated(updatedAddress.name))
-    return toolkit.redirect(addressBookPath())
+    return toolkit.redirect(addressTabPathOf(address.roles))
   } catch (err) {
     if (isNotFound(err)) {
       logger.info(
