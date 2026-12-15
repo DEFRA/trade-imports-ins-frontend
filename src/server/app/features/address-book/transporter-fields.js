@@ -50,16 +50,15 @@ export const privateTransporterRules = (countryCodes) =>
     requiredOneOf('countryCode', countryCodes, errors.countryCode.required)
   )
 
-const APPROVAL_NUMBER_MAX_LENGTH = 255
-
 /** The fields a commercial transporter must hold: the ones every transporter
  * holds, an approval number, and Northern Ireland as its only country. */
-export const commercialTransporterRules = () =>
-  compose(
+export const commercialTransporterRules = () => {
+  const approvalNumberMaxLength = 255
+  return compose(
     ...TRANSPORTER_FIELDS.map(transporterFieldRuleFor),
-    requiredMaxText('approvalNumber', APPROVAL_NUMBER_MAX_LENGTH, {
+    requiredMaxText('approvalNumber', approvalNumberMaxLength, {
       required: errors.approvalNumber.required,
-      maxLength: errors.approvalNumber.maxLength(APPROVAL_NUMBER_MAX_LENGTH)
+      maxLength: errors.approvalNumber.maxLength(approvalNumberMaxLength)
     }),
     requiredOneOf(
       'countryCode',
@@ -67,3 +66,4 @@ export const commercialTransporterRules = () =>
       errors.countryFixed
     )
   )
+}
