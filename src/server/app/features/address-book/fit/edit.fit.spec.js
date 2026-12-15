@@ -6,8 +6,7 @@ import {
   expectAddressBookTabSelected
 } from './address-book-list.js'
 import {
-  addValidAddressToFreshOrganisation,
-  validAddressViewLink,
+  openDestinationAddressDetails,
   expectEveryCountryOfferedWithNoPlaceholder,
   fieldLabels,
   fieldLabelsInFormOrder,
@@ -199,11 +198,7 @@ test.describe('edit address', () => {
     page
   }) => {
     const newName = 'Glen Tanar Estate'
-    await addValidAddressToFreshOrganisation(page, {
-      organisationPrefix: 'stub-org-edit-destination',
-      addressType: ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER
-    })
-    await validAddressViewLink(page).click()
+    await openDestinationAddressDetails(page, 'stub-org-edit-destination')
     await page.getByRole('button', { name: 'Edit' }).click()
 
     await setFieldValue(page, 'name', newName)

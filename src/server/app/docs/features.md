@@ -116,12 +116,11 @@ root:
   where it is hosted), or a URL on exactly the animals frontend origin.
   Anything else, a path under `/live-animals` in stub mode included, gives null.
   `pathWithReturn` carries the honoured return on to the next page.
-  `returnDestinationOf` and `deadLinkDestination` send a dead link there, or to
-  the list when it is one of that address's own pages.
-  `liveAddressReturnDestinationOf` does the same for a live address, the view
-  page's Back link and a finished delete, but falls back to the tab for the
-  address's roles (`addressTabPathOf`) rather than the list. The edit POST
-  redirects to that tab too.
+  `returnDestinationOf` gives the honoured return, or its `fallback` when the
+  return is one of that address's own pages. A dead link passes the list
+  (`deadLinkDestination` does the same); the view page's Back link and a
+  finished delete pass the tab for the address's first role
+  (`addressTabPathOf`). The edit POST redirects to that tab too.
   `editLeaveDestinationOf` gives where the edit page's Back link and Cancel go:
   the honoured return, else the address's details page.
   A `return` holding a backslash, a carriage return or a line feed is refused:

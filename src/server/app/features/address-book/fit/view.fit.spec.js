@@ -11,6 +11,7 @@ import {
   addValidAddressToFreshOrganisation,
   originOrConsignorListUrl,
   validAddress,
+  openDestinationAddressDetails,
   validAddressViewLink
 } from './address-form.js'
 import { expectDashboard } from '../../dashboard/fit/dashboard.js'
@@ -214,11 +215,7 @@ test.describe('view address', () => {
   test('Back returns to the Destination, Consignee and Importer tab for a destination address', async ({
     page
   }) => {
-    await addValidAddressToFreshOrganisation(page, {
-      organisationPrefix: 'stub-org-view-back-destination',
-      addressType: ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER
-    })
-    await validAddressViewLink(page).click()
+    await openDestinationAddressDetails(page, 'stub-org-view-back-destination')
 
     await page.getByRole('link', { name: 'Back', exact: true }).click()
 

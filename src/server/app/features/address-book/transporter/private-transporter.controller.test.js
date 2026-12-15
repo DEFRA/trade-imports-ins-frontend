@@ -3,7 +3,6 @@ import { describe, expect, test } from 'vitest'
 
 import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
-  addressBookPath,
   COUNTRIES,
   cookieAfterChoosingTransporterType,
   cookieHeaderOf,
@@ -15,7 +14,8 @@ import {
   serveTransporterCreationCapturingBody,
   serveTransporterCreationUnavailable,
   serveTransporterRefused,
-  transporterTypePath
+  transporterTypePath,
+  TRANSPORTER_TAB_PATH
 } from '../../../../common/test-helpers/address-book-requests.js'
 import { recordModuleLoggerInfo } from '../../../../common/test-helpers/module-logger-lines.js'
 import {
@@ -32,8 +32,6 @@ const CAPTION = '.govuk-caption-l'
 const FORM_LABEL_SELECTOR = 'form label'
 const ERROR_SUMMARY_LINKS = '.govuk-error-summary a'
 const CANCEL_BUTTON = 'form button[name="cancel"]'
-
-const TRANSPORTER_LIST_PATH = `${addressBookPath()}?addressType=TRANSPORTER`
 
 const VALID_PAYLOAD = {
   name: 'Highland Haulage Ltd',
@@ -148,7 +146,7 @@ describe('#privateTransporterController', { concurrent: false }, () => {
       cookie
     )
 
-    expectRedirectTo(response, TRANSPORTER_LIST_PATH)
+    expectRedirectTo(response, TRANSPORTER_TAB_PATH)
   })
 
   test('POST with invalid fields shows the errors and makes no create call', async () => {
@@ -203,14 +201,14 @@ describe('#privateTransporterController', { concurrent: false }, () => {
       VALID_PAYLOAD
     )
 
-    expectRedirectTo(response, TRANSPORTER_LIST_PATH)
+    expectRedirectTo(response, TRANSPORTER_TAB_PATH)
     expect(scope.isDone()).toBe(true)
     expect(captured.body).toMatchObject({ ...VALID_PAYLOAD, type: 'PRIVATE' })
 
     const listCookie = cookieHeaderOf(response.headers)
     const { result } = await getPage(
       getServer(),
-      TRANSPORTER_LIST_PATH,
+      TRANSPORTER_TAB_PATH,
       'private-save',
       listCookie
     )

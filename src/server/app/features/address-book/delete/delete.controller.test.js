@@ -341,7 +341,7 @@ describe('POST /address-book/{addressId}/delete', () => {
       response.headers
     )
     expect(load(listResponse.result)(BANNER).text()).toContain(
-      `${STORED_ADDRESS.name} address deleted`
+      `${STORED_DESTINATION_ADDRESS.name} address deleted`
     )
   })
 
@@ -422,7 +422,7 @@ describe('POST /address-book/{addressId}/delete', () => {
       )
     })
 
-    test('Should land on an INS return rather than the address’s tab', async () => {
+    test("Should land on an INS return rather than the address's tab", async () => {
       serveStoredAddress(STORED_DESTINATION_ADDRESS)
       interceptDeleteOf(ADDRESS_ID).reply(statusCodes.noContent)
 

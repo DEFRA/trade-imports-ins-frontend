@@ -2,7 +2,11 @@ import { deleteAddress } from '../../../services/address-book/index.js'
 import * as kit from '../../../shared/kit.js'
 import { addressDeletePage } from './page.js'
 import { copyFor } from '../../../shared/copy.js'
-import { addressDeleteRoutePath, addressPath } from '../../../shared/paths.js'
+import {
+  addressBookPath,
+  addressDeleteRoutePath,
+  addressPath
+} from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
 import { redirectingRecordIdRouteOptions } from '../record-id-params.js'
 import { ADDRESS_FIELDS, addressFieldText } from '../fields.js'
@@ -17,7 +21,7 @@ import {
   deadLinkDestination,
   landsOnAddressBook,
   honouredReturnOf,
-  liveAddressReturnDestinationOf,
+  addressTabPathOf,
   returnDestinationOf,
   pathWithReturn
 } from '../return-to.js'
@@ -52,7 +56,9 @@ const get = async (request, toolkit) => {
         { organisationId, addressId },
         'Address not live, redirecting away from its delete page'
       )
-      return toolkit.redirect(returnDestinationOf(addressId, honouredReturn))
+      return toolkit.redirect(
+        returnDestinationOf(addressId, honouredReturn, addressBookPath())
+      )
     }
     const lines = addressSummaryLines(
       liveAddressWithCountryLabel.address,
@@ -82,7 +88,11 @@ const post = async (request, toolkit) => {
   const organisationId = kit.requireOrganisationId(request)
   const { id: addressId } = request.params
   const honouredReturn = honouredReturnOf(request)
-  const notLiveDestination = returnDestinationOf(addressId, honouredReturn)
+  const notLiveDestination = returnDestinationOf(
+    addressId,
+    honouredReturn,
+    addressBookPath()
+  )
 
   try {
     const address = await findLiveAddress(organisationId, addressId)
@@ -94,10 +104,10 @@ const post = async (request, toolkit) => {
       return toolkit.redirect(notLiveDestination)
     }
     await deleteAddress(organisationId, addressId)
-    const destination = liveAddressReturnDestinationOf(
+    const destination = returnDestinationOf(
       addressId,
-      address.roles,
-      honouredReturn
+      honouredReturn,
+      addressTabPathOf(address.roles)
     )
     if (landsOnAddressBook(destination)) {
       setSuccessMessage(request, deletedSuccessMessage(address.name))

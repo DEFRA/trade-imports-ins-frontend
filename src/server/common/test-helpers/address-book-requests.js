@@ -98,6 +98,8 @@ export const ORIGIN_OR_CONSIGNOR_TAB_PATH = `${addressBookPath()}?addressType=${
 
 export const DESTINATION_TAB_PATH = `${addressBookPath()}?addressType=${ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER}`
 
+export const TRANSPORTER_TAB_PATH = `${addressBookPath()}?addressType=${ADDRESS_TYPES.TRANSPORTER}`
+
 export const STORED_TRANSPORTER = {
   id: TRANSPORTER_ID,
   name: 'Highland Haulage Ltd',

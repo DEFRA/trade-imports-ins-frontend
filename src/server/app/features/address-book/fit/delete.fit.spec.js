@@ -1,11 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
-import {
-  addValidAddressToFreshOrganisation,
-  validAddress,
-  validAddressViewLink
-} from './address-form.js'
+import { validAddress, openDestinationAddressDetails } from './address-form.js'
 import {
   expectAddressBookList,
   expectAddressBookTabSelected,
@@ -111,11 +107,7 @@ test.describe('delete address', () => {
   test('confirming deletion of a destination address lands on the Destination, Consignee and Importer tab with the deleted banner', async ({
     page
   }) => {
-    await addValidAddressToFreshOrganisation(page, {
-      organisationPrefix: 'stub-org-delete-destination',
-      addressType: ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER
-    })
-    await validAddressViewLink(page).click()
+    await openDestinationAddressDetails(page, 'stub-org-delete-destination')
     await page.getByRole('button', { name: 'Delete' }).click()
 
     await confirmButtonOf(page).click()

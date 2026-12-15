@@ -2,6 +2,7 @@ import * as kit from '../../../shared/kit.js'
 import { addressViewPage } from './page.js'
 import { copyFor } from '../../../shared/copy.js'
 import {
+  addressBookPath,
   addressDeletePath,
   addressEditPath,
   addressRoutePath
@@ -13,7 +14,7 @@ import { boomFor, findLiveAddressWithCountryLabel } from '../stored-address.js'
 import {
   deadLinkDestination,
   honouredReturnOf,
-  liveAddressReturnDestinationOf,
+  addressTabPathOf,
   returnDestinationOf,
   pathWithReturn
 } from '../return-to.js'
@@ -67,10 +68,10 @@ const get = async (request, toolkit) => {
         addressViewOf(liveAddressWithCountryLabel, {
           id,
           honouredReturn,
-          returnDestination: liveAddressReturnDestinationOf(
+          returnDestination: returnDestinationOf(
             id,
-            liveAddressWithCountryLabel.address.roles,
-            honouredReturn
+            honouredReturn,
+            addressTabPathOf(liveAddressWithCountryLabel.address.roles)
           )
         })
       )
@@ -80,7 +81,9 @@ const get = async (request, toolkit) => {
       { organisationId, id },
       'No address is live at this id, redirecting away from its view page'
     )
-    return toolkit.redirect(returnDestinationOf(id, honouredReturn))
+    return toolkit.redirect(
+      returnDestinationOf(id, honouredReturn, addressBookPath())
+    )
   } catch (err) {
     throw boomFor(err, () =>
       logger.error(

@@ -13,7 +13,7 @@ import { validate } from '../../../lib/validate/index.js'
 import * as kit from '../../../shared/kit.js'
 import { addressEditPage } from './page.js'
 import { copyFor } from '../../../shared/copy.js'
-import { addressEditRoutePath } from '../../../shared/paths.js'
+import { addressBookPath, addressEditRoutePath } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
 import {
   buildEditCountrySelectItems,
@@ -68,7 +68,9 @@ const viewWithLoadedCountries = async (toolkit, model) =>
   buildView(toolkit, { ...model, countries: await getAddressFormCountries() })
 
 const redirectAwayFromDeadLink = (toolkit, addressId, honouredReturn) =>
-  toolkit.redirect(returnDestinationOf(addressId, honouredReturn))
+  toolkit.redirect(
+    returnDestinationOf(addressId, honouredReturn, addressBookPath())
+  )
 
 const get = async (request, toolkit) => {
   const organisationId = kit.requireOrganisationId(request)

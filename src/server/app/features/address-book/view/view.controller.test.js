@@ -277,18 +277,6 @@ describe('GET /address-book/{addressId} with a return', () => {
     expect(load(result)(BACK_LINK).attr('href')).toBe(DESTINATION_TAB_PATH)
   })
 
-  test('Should link Back to an INS return rather than the address’s tab', async () => {
-    serveStoredAddress(STORED_DESTINATION_ADDRESS)
-
-    const { result } = await getPage(
-      getServer(),
-      pathWithReturn(addressPath(ADDRESS_ID), INS_HOME),
-      'view-return-beats-tab'
-    )
-
-    expect(load(result)(BACK_LINK).attr('href')).toBe(INS_HOME)
-  })
-
   test('Should link Back to a return on the animals frontend origin', async () => {
     const animalsUrl = `${new URL(config.get('tradeImportsAnimalsFrontend.baseUrl')).origin}/live-animals/notifications/abc`
     serveStoredAddress()

@@ -206,6 +206,17 @@ export const addValidAddressToFreshOrganisation = async (
 export const validAddressViewLink = (page) =>
   page.getByRole('link', { name: `View ${validAddress.name}` })
 
+export const openDestinationAddressDetails = async (
+  page,
+  organisationPrefix
+) => {
+  await addValidAddressToFreshOrganisation(page, {
+    organisationPrefix,
+    addressType: ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER
+  })
+  await validAddressViewLink(page).click()
+}
+
 export const requiredValidations = [
   ['name', fieldLabels.name, 'Enter a name or organisation'],
   ['addressLine1', fieldLabels.addressLine1, 'Enter address line 1'],
