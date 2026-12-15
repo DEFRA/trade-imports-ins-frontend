@@ -3,7 +3,6 @@ import { describe, expect, test } from 'vitest'
 
 import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
-  addressBookPath,
   COUNTRIES,
   expectRedirectTo,
   expectServerErrorPage,
@@ -17,7 +16,8 @@ import {
   serveStoredTransporter,
   serveTransporterNotFound,
   STORED_TRANSPORTER,
-  transporterApiPath
+  transporterApiPath,
+  TRANSPORTER_TAB_PATH
 } from '../../../../common/test-helpers/address-book-requests.js'
 import { addressBookApi } from '../../../../common/test-helpers/real-mode.js'
 import { textOf } from '../../../../common/test-helpers/rendered-text.js'
@@ -35,7 +35,6 @@ import {
 
 const TRANSPORTER_ID = STORED_TRANSPORTER.id
 const DELETE_PATH = transporterDeletePath(TRANSPORTER_ID)
-const TRANSPORTER_TAB = `${addressBookPath()}?addressType=TRANSPORTER`
 const BACK_LINK = '.govuk-back-link'
 const INS_HOME = '/'
 const SUMMARY_LIST_KEY = '.govuk-summary-list__key'
@@ -158,7 +157,7 @@ describe('GET /address-book/transporter/{id}/delete', () => {
 
     expectRedirectTo(
       await getPage(getServer(), DELETE_PATH, 'transporter-delete-not-live'),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -171,7 +170,7 @@ describe('GET /address-book/transporter/{id}/delete', () => {
         DELETE_PATH,
         'transporter-delete-other-org'
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -182,7 +181,7 @@ describe('GET /address-book/transporter/{id}/delete', () => {
         transporterDeletePath(MALFORMED_ADDRESS_ID),
         'transporter-delete-malformed'
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -214,7 +213,7 @@ describe('POST /address-book/transporter/{id}/delete', () => {
       {}
     )
 
-    expectRedirectTo(response, TRANSPORTER_TAB)
+    expectRedirectTo(response, TRANSPORTER_TAB_PATH)
     expect(scope.isDone()).toBe(true)
   })
 
@@ -229,7 +228,7 @@ describe('POST /address-book/transporter/{id}/delete', () => {
         'transporter-delete-post-not-live',
         {}
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
     deletion.expectNotSent()
   })
@@ -247,7 +246,7 @@ describe('POST /address-book/transporter/{id}/delete', () => {
         'transporter-delete-post-gone',
         {}
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
