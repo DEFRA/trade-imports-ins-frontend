@@ -61,8 +61,6 @@ export const maxText = (name, max, message) =>
       .messages({ 'string.max': message ?? defaults.maxLength(max) })
   )
 
-// Not `compose(requiredText, maxText)`: composing schemas merges `maxText`'s
-// `.allow('')` onto the required rule, so blank would then pass.
 export const requiredMaxText = (name, max, messages) =>
   single(
     name,

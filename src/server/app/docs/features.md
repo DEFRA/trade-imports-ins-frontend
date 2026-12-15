@@ -360,10 +360,14 @@ dates, times and more. Messages come from the feature's copy
 
 `requiredPhone` accepts only digits, spaces and `+ ( ) -`, up to its
 length cap. It checks the length before the characters, so a value that is
-both too long and holds letters shows the length message. Like
-`requiredMaxText` and `requiredEmail`, it is one Joi chain rather than a
-`compose` of a required rule and `pattern`, because composing merges
-`pattern`'s `.allow('')` onto the required rule and blank would then pass.
+both too long and holds letters shows the length message.
+
+The optional rules (`maxText`, `maxEmail`, `pattern` and the rest) allow
+the empty string. Composing one onto a required rule with `compose()`
+merges that allowance onto the required rule, so a blank value would pass.
+So `requiredMaxText`, `requiredEmail` and `requiredPhone` are each one Joi
+chain of their own, not a `compose` of a required rule and an optional
+one.
 
 Build a service-backed rule (`requiredOneOf('countryCode', codes, …)`)
 inside the POST handler from the country codes the form offered (the add
