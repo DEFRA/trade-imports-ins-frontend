@@ -415,7 +415,8 @@ describe('#maxEmail — optional email address with a length cap', () => {
 describe('#requiredPhone — save-blocking phone number with a length cap', () => {
   const PHONE_REQUIRED_MESSAGE = 'Enter a phone number'
   const PHONE_MAX_LENGTH_MESSAGE = 'Phone number must be 20 characters or fewer'
-  const PHONE_FORMAT_MESSAGE = 'Enter a phone number in the correct format'
+  const PHONE_FORMAT_MESSAGE =
+    'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192'
   const PHONE_MAX_LENGTH = 20
   const schema = requiredPhone('phone', PHONE_MAX_LENGTH, {
     required: PHONE_REQUIRED_MESSAGE,
