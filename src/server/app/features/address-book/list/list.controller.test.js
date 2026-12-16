@@ -296,8 +296,7 @@ describe('#addressBookListController — the Transporter tab', () => {
     )
   })
 
-  const expectTransporterPastLastPageLogged = (types) => {
-    const typesText = types.length > 0 ? `types ${types.join(',')}, ` : ''
+  const expectTransporterPastLastPageLogged = (tenantMessage) => {
     expect(infoLogs(PAST_LAST_PAGE_MESSAGE)).toEqual([
       ecsLine({
         level: 'info',
@@ -305,7 +304,7 @@ describe('#addressBookListController — the Transporter tab', () => {
         fields: {
           tenant: {
             id: ORGANISATION_ID,
-            message: `${typesText}searchTermLength 0, requestedPage 99, servedPage 1`
+            message: tenantMessage
           }
         }
       })
@@ -343,7 +342,9 @@ describe('#addressBookListController — the Transporter tab', () => {
     expect(statusCode).toBe(statusCodes.ok)
     expect(pastLastPage.isDone()).toBe(true)
     expect(lastPage.isDone()).toBe(true)
-    expectTransporterPastLastPageLogged([])
+    expectTransporterPastLastPageLogged(
+      'searchTermLength 0, requestedPage 99, servedPage 1'
+    )
   })
 
   test('names the chosen transporter type among the past-last-page filters it already carries', async () => {
@@ -359,7 +360,9 @@ describe('#addressBookListController — the Transporter tab', () => {
     expect(statusCode).toBe(statusCodes.ok)
     expect(pastLastPage.isDone()).toBe(true)
     expect(lastPage.isDone()).toBe(true)
-    expectTransporterPastLastPageLogged(['COMMERCIAL'])
+    expectTransporterPastLastPageLogged(
+      'types COMMERCIAL, searchTermLength 0, requestedPage 99, servedPage 1'
+    )
   })
 })
 
