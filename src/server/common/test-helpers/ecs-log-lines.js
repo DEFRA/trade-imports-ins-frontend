@@ -208,18 +208,6 @@ export const expectedExternalCallLine = ({
     }
   })
 
-/** The info line for a request sent back to choose a type, at `path` for `organisationId`. */
-export const noTypeChosenLine = ({ path, method, message, organisationId }) =>
-  ecsLine({
-    level: 'info',
-    message,
-    fields: {
-      url: { path },
-      ...ecsRequestFields(method),
-      tenant: { id: organisationId }
-    }
-  })
-
 /**
  * Keeps, parsed, every line the module logger and its child loggers write at
  * the configured log level during each test of the enclosing `describe`, in

@@ -20,16 +20,14 @@ import {
   TRANSPORTER_ID,
   TRANSPORTER_TAB_PATH
 } from '../../../../common/test-helpers/address-book-requests.js'
-import {
-  noTypeChosenLine,
-  recordEcsLogLines
-} from '../../../../common/test-helpers/ecs-log-lines.js'
+import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
+import { noTypeChosenLine } from '../no-type-chosen.test-support.js'
 
 const NO_TYPE_CHOSEN_MESSAGE =
   'No transporter type chosen that this form serves, sending the user to choose one'

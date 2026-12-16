@@ -18,16 +18,14 @@ import {
   transporterTypePath,
   TRANSPORTER_ID
 } from '../../../../common/test-helpers/address-book-requests.js'
-import {
-  noTypeChosenLine,
-  recordEcsLogLines
-} from '../../../../common/test-helpers/ecs-log-lines.js'
+import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
+import { noTypeChosenLine } from '../no-type-chosen.test-support.js'
 import { copy } from '../copy/copy.en.js'
 
 const NO_TYPE_CHOSEN_MESSAGE =

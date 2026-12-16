@@ -48,7 +48,6 @@ import {
 import {
   ecsLine,
   ecsRequestFields,
-  noTypeChosenLine,
   recordEcsLogLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
@@ -58,6 +57,7 @@ import {
 } from '../../../services/address-book/index.js'
 import { GB_COUNTRY } from '../address-countries.js'
 import { copy } from '../copy/copy.en.js'
+import { noTypeChosenLine } from '../no-type-chosen.test-support.js'
 import { ADDRESS_LANDING } from '../journey-registry.js'
 import {
   expectPlaceholderThenCountriesUnitedKingdomSelected,
