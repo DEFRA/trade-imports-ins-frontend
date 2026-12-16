@@ -26,6 +26,11 @@ export const renderUnableToSignIn = (h, { signInUrl }) =>
     signInUrl
   })
 
+const signInIdsFields = ({ crn, organisationId }) => ({
+  ...userFields({ userId: crn }),
+  ...tenantFields({ organisationId })
+})
+
 export const authController = {
   signin: {
     handler: async function (_request, h) {
@@ -48,7 +53,7 @@ export const authController = {
 
       if (!profile.organisationId) {
         request.logger?.error(
-          userFields({ userId: profile.crn }),
+          signInIdsFields(profile),
           'Sign-in rejected: missing organisationId in Defra ID token'
         )
         return renderUnableToSignIn(h, { signInUrl: authPaths.signIn })
@@ -60,8 +65,7 @@ export const authController = {
         request.logger?.error(
           {
             err,
-            ...userFields({ userId: profile.crn }),
-            ...tenantFields({ organisationId: profile.organisationId })
+            ...signInIdsFields(profile)
           },
           'Token verification failed for /auth/sign-in-oidc'
         )
@@ -80,8 +84,7 @@ export const authController = {
         request.logger?.error(
           {
             err,
-            ...userFields({ userId: profile.crn }),
-            ...tenantFields({ organisationId: profile.organisationId })
+            ...signInIdsFields(profile)
           },
           'Failed to load user permissions at sign-in'
         )
