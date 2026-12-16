@@ -52,14 +52,7 @@ for the pattern, and the helpers in
 [`common/test-helpers/`](../../common/test-helpers/): `real-mode.js`
 (`runInRealMode()`, `refuseOutboundHttp()`, `addressBookApi()`,
 `referenceDataApi()`, `insBackendApi()`, `serveCountries(list)`),
-`ecs-log-lines.js` (`recordEcsLogLines()`, which records every line the
-module-level logger writes during each test of the enclosing `describe`, and
-returns `linesWithMessage(message)`, the lines written with that message, and
-`recordingLogger()`, a `request.logger` stand-in that keeps its lines in
-`entries`; both fail the test for a line CDP would not keep whole, and
-`recordEcsLogLines()` records through
-`recordLogsWrittenTo(destination, lines)`, which spies the `logDestination`
-that `logger-options.js` exports),
+`ecs-log-lines.js` ([described below](#controller-tests)),
 `refusing-proxy.js` (`listenAsRefusingProxy()`, a local HTTP proxy that
 records the first line of each request it receives and answers 502),
 `address-book-requests.js`, the one owner of the address book tests'
@@ -196,20 +189,37 @@ each test, resets the module registry and re-imports the module under test,
 sharing the already loaded module logger, so each test starts with no
 recorded dependency availability and no minute publish running. It returns a
 getter for the module imported for the current test; every test of
-availability published each minute uses it. `ecs-log-lines.js` exports `recordEcsLogLines()`,
-which keeps every line the module logger writes during each test as parsed
-ECS JSON: `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
-`externalCallLine(action)` and `onlyExternalCallLine()`. It also exports
-`recordingLogger()`, a logger that keeps each line it writes, and
-`recordLogsWrittenTo(destination, lines)`, the destination spy that
-`recordEcsLogLines()` is built on and that a test which re-imports the logger
-module gives the `logDestination` it imported.
-It exports `ECS_PLATFORM_FIELDS`, the fields the ECS format writes on every line, to
-spread into an expected line, and `ecsLine({ level, message, fields })`, which
-builds a whole expected line. The repo's `vitest.config.js` sets `LOG_FORMAT`
-to `ecs`, so the lines are the deployed format. Every line `recordEcsLogLines()` and `recordingLogger()` record
-runs through CDP's log pipeline, and the running test fails for a line it does
-not index, a field it drops other than `event.dataset`, or a repeated key.
+availability published each minute uses it.
+
+`ecs-log-lines.js` exports `recordEcsLogLines()`, which keeps every line the
+module logger writes during each test of the enclosing `describe` as parsed ECS
+JSON. It returns `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
+`externalCallLine(action)` and `onlyExternalCallLine()`, and takes a
+`resetModules` option that records a module imported after a module reset.
+
+It also exports:
+
+- `recordingLogger()`, a `request.logger` stand-in that keeps each line it
+  writes in `entries`
+- `recordLogsWrittenTo(destination, lines)`, the spy on a log destination that
+  `recordEcsLogLines()` is built on. It spies the `logDestination` that
+  `logger-options.js` exports; a test that re-imports the logger module gives
+  it the `logDestination` it imported
+- `ECS_PLATFORM_FIELDS`, the fields the ECS format writes on every line, to
+  spread into an expected line
+- `ecsLine({ level, message, fields })`, which builds a whole expected line
+- `ecsError(err)`, the `error` field an error is logged as
+- `expectedExternalCallLine`, the line an external call is logged as
+- `ecsRequestFields()` and `ecsHttpRequest()`, the request fields a
+  `request.logger` line carries
+- `reasonsCdpWouldNotKeepTheLine(text)`, which gives why CDP would not keep a
+  line whole
+
+The repo's `vitest.config.js` sets `LOG_FORMAT` to `ecs`, so the lines are the
+deployed format. Every line `recordEcsLogLines()` and `recordingLogger()`
+record runs through CDP's log pipeline, and the running test fails for a line
+it does not index, a field it drops other than `event.dataset`, or a repeated
+key.
 The last file, `stack-defra-id-rewrite.js`, exports
 `setStackDefraIdRewrite()`, which sets the workspace stack's Defra ID
 hostname rewrite (enabled, from `host.docker.internal` and
