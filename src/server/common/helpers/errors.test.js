@@ -90,16 +90,13 @@ describe('#errors', () => {
 
 describe('#catchAll', () => {
   let requestLogger
-  const mockStack = 'Mock error stack'
   const errorPage = 'shared/error'
-  const mockRequest = (statusCode) => ({
-    response: {
+  const mockRequest = (statusCode, data) => ({
+    response: Object.assign(new Error('Mock server error'), {
       isBoom: true,
-      stack: mockStack,
-      output: {
-        statusCode
-      }
-    },
+      output: { statusCode },
+      data
+    }),
     logger: requestLogger
   })
   const mockToolkitView = vi.fn()
@@ -184,15 +181,6 @@ describe('#catchAll', () => {
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.imATeapot)
   })
 
-  const serverErrorRequest = (data) => {
-    const response = Object.assign(new Error('Mock server error'), {
-      isBoom: true,
-      output: { statusCode: statusCodes.internalServerError },
-      data
-    })
-    return { response, logger: requestLogger }
-  }
-
   const failureLine = (error) => ({
     ...ECS_PLATFORM_FIELDS,
     'log.level': 'error',
@@ -202,7 +190,7 @@ describe('#catchAll', () => {
   })
 
   test('Should render Something went wrong with a 500 and log the failure', () => {
-    catchAll(serverErrorRequest(), mockToolkit)
+    catchAll(mockRequest(statusCodes.internalServerError), mockToolkit)
 
     expect(requestLogger.entries).toEqual([
       failureLine(ecsError(new Error('Mock server error')))
@@ -219,7 +207,10 @@ describe('#catchAll', () => {
   test('Should log the Boom cause in place of the Boom when Request failed', () => {
     const cause = new Error('connect ECONNREFUSED')
 
-    catchAll(serverErrorRequest({ cause }), mockToolkit)
+    catchAll(
+      mockRequest(statusCodes.internalServerError, { cause }),
+      mockToolkit
+    )
 
     expect(requestLogger.entries).toEqual([failureLine(ecsError(cause))])
   })
