@@ -17,8 +17,15 @@ import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
+import {
+  ecsLine,
+  ecsRequestFields,
+  recordEcsLogLines
+} from '../../../../common/test-helpers/ecs-log-lines.js'
+import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServer } from '../../../../common/test-helpers/test-server.js'
 import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
+import { transporterTypeStartPath } from '../../../shared/paths.js'
 
 const CAPTION = '.govuk-caption-l'
 const WARNING = '.govuk-warning-text__text'
@@ -35,6 +42,30 @@ const checkedValuesOf = ($) =>
 
 describe('#transporterTypeController', { concurrent: false }, () => {
   const getServer = startRealModeServer()
+  const { linesWithMessage } = recordEcsLogLines()
+
+  test('GET of the start of a transporter logs once that a new transporter is starting', async () => {
+    const message =
+      'Starting a new transporter, clearing the transporter being added'
+
+    await getPage(
+      getServer(),
+      transporterTypeStartPath(),
+      'transporter-type-start-log'
+    )
+
+    expect(linesWithMessage(message)).toEqual([
+      ecsLine({
+        level: 'info',
+        message,
+        fields: {
+          url: { path: transporterTypePath() },
+          ...ecsRequestFields(),
+          tenant: { id: ORGANISATION_ID }
+        }
+      })
+    ])
+  })
 
   test('GET shows the caption, the heading, the warning, two options with the commercial hint, Continue and Back to the address type question, none chosen', async () => {
     const { result, statusCode } = await getPage(
