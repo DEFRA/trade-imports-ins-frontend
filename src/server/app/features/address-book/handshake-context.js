@@ -18,7 +18,7 @@ const logHandshakeIds = (
 ) => {
   logger.warn(
     {
-      ...eventFields({ notificationReference: notificationId || undefined }),
+      ...eventFields({ notificationReference: notificationId }),
       ...tenantFields({ journeyType, fulfilmentId })
     },
     message
