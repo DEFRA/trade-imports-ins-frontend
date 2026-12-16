@@ -7,6 +7,7 @@ import {
   COUNTRIES,
   cookieAfterChoosingTransporterType,
   cookieHeaderOf,
+  expectationsForRecordLines,
   expectRedirectTo,
   getPage,
   interceptAddressBookRequest,
@@ -14,7 +15,8 @@ import {
   commercialTransporterPath,
   serveTransporterCreationCapturingBody,
   transportersApiPath,
-  transporterTypePath
+  transporterTypePath,
+  TRANSPORTER_ID
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
   noTypeChosenLine,
@@ -30,6 +32,8 @@ import { copy } from '../copy/copy.en.js'
 
 const NO_TYPE_CHOSEN_MESSAGE =
   'No transporter type chosen that this form serves, sending the user to choose one'
+const { expectInfoLine: expectTransporterCreatedLine } =
+  expectationsForRecordLines({ transporterId: TRANSPORTER_ID })
 const COUNTRY_FIXED_MESSAGE =
   'A commercial transporter must be in Northern Ireland'
 
@@ -145,6 +149,10 @@ describe('#commercialTransporterController', { concurrent: false }, () => {
       ...VALID_PAYLOAD,
       type: 'COMMERCIAL'
     })
+    expectTransporterCreatedLine(
+      linesWithMessage,
+      'A transporter is created from the address book'
+    )
 
     const listCookie = cookieHeaderOf(response.headers)
     const { result } = await getPage(

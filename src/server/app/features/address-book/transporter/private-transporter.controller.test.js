@@ -6,6 +6,7 @@ import {
   COUNTRIES,
   cookieAfterChoosingTransporterType,
   cookieHeaderOf,
+  expectationsForRecordLines,
   expectRedirectTo,
   getPage,
   interceptAddressBookRequest,
@@ -16,6 +17,7 @@ import {
   serveTransporterRefused,
   transportersApiPath,
   transporterTypePath,
+  TRANSPORTER_ID,
   TRANSPORTER_TAB_PATH
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
@@ -31,6 +33,11 @@ import { startRealModeServerServingCountries } from '../../../../common/test-hel
 
 const NO_TYPE_CHOSEN_MESSAGE =
   'No transporter type chosen that this form serves, sending the user to choose one'
+
+const { expectInfoLine: expectTransporterCreatedLine } =
+  expectationsForRecordLines({ transporterId: TRANSPORTER_ID })
+const { expectRefusedCallErrorLine: expectOrganisationRefusalLine } =
+  expectationsForRecordLines({})
 
 const CAPTION = '.govuk-caption-l'
 const FORM_LABEL_SELECTOR = 'form label'
@@ -204,6 +211,10 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     expectRedirectTo(response, TRANSPORTER_TAB_PATH)
     expect(scope.isDone()).toBe(true)
     expect(captured.body).toMatchObject({ ...VALID_PAYLOAD, type: 'PRIVATE' })
+    expectTransporterCreatedLine(
+      linesWithMessage,
+      'A transporter is created from the address book'
+    )
 
     const listCookie = cookieHeaderOf(response.headers)
     const { result } = await getPage(
@@ -228,6 +239,16 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     expect(textsOf(load(result), ERROR_SUMMARY_LINKS)).toContain(
       'Postcode is not recognised'
     )
+    expectOrganisationRefusalLine(
+      linesWithMessage,
+      'Address book refused the new transporter',
+      'create-transporter',
+      {
+        level: 'warn',
+        status: statusCodes.badRequest,
+        statusText: 'Bad Request'
+      }
+    )
   })
 
   test('An upstream failure shows the recoverable banner with a server error', async () => {
@@ -240,5 +261,10 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     )
 
     expect(statusCode).toBe(statusCodes.internalServerError)
+    expectOrganisationRefusalLine(
+      linesWithMessage,
+      'Failed to create transporter',
+      'create-transporter'
+    )
   })
 })
