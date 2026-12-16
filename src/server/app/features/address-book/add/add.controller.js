@@ -23,10 +23,7 @@ import {
   addressTypePath
 } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
-import {
-  eventFields,
-  tenantFields
-} from '../../../../common/helpers/logging/log-fields.js'
+import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import {
   storedChosenAddressType,
   clearAddInProgress,
@@ -42,6 +39,7 @@ import {
 } from '../fields.js'
 import { setSuccessMessage } from '../success-message.js'
 import {
+  handshakeLogFields,
   resolveHandshakeContext,
   syncHandshakeContext
 } from '../handshake-context.js'
@@ -91,21 +89,6 @@ const addressBookAddressTypeOf = (request, addMode) =>
   addMode === ADD_MODES.ADDRESS_BOOK
     ? storedChosenAddressType(request)
     : undefined
-
-const addLogContextOf = ({ organisationId, handshakeContext, addressType }) =>
-  handshakeContext
-    ? {
-        organisationId,
-        journeyType: handshakeContext.journeyType,
-        notificationId: handshakeContext.notificationId,
-        fulfilmentId: handshakeContext.fulfilmentId
-      }
-    : { organisationId, addressType }
-
-const addLogFields = ({ notificationId, ...values }) => ({
-  ...eventFields({ notificationReference: notificationId }),
-  ...tenantFields(values)
-})
 
 const cancelUrlFor = (addMode, handshakeContext) =>
   addMode === ADD_MODES.ADDRESS_BOOK
@@ -201,13 +184,11 @@ const handBackAddress = (
   { organisationId, addressId, landing }
 ) => {
   logger.info(
-    {
-      ...addLogFields({
-        ...addLogContextOf({ organisationId, handshakeContext }),
-        addressId,
-        landing
-      })
-    },
+    handshakeLogFields(handshakeContext, {
+      organisationId,
+      addressId,
+      landing
+    }),
     'Address handed back to the journey'
   )
   return toolkit.redirect(
@@ -221,7 +202,7 @@ const redirectAfterCancel = (
 ) => {
   if (addMode !== ADD_MODES.ADDRESS_BOOK) {
     logger.info(
-      addLogFields(addLogContextOf({ organisationId, handshakeContext })),
+      handshakeLogFields(handshakeContext, { organisationId }),
       'Cancel handed back to the journey'
     )
   }
@@ -282,12 +263,13 @@ const get = async (request, toolkit) => {
 }
 
 const logDiscardedRoles = ({ logContext, postedRoles, savedRoles }) => {
+  const { handshakeContext, ...ids } = logContext
   const discardedRoles = postedRoles.filter(
     (role) => !savedRoles.includes(role)
   )
   if (discardedRoles.length > 0) {
     logger.info(
-      addLogFields({ ...logContext, discardedRoles }),
+      handshakeLogFields(handshakeContext, { ...ids, discardedRoles }),
       'Posted roles the address page does not offer were not saved'
     )
   }
@@ -321,19 +303,23 @@ const finishAddressBookAdd = (
 }
 
 const rerenderAfterCreateFailure = (err, { logContext, rerender }) => {
+  const { handshakeContext, ...ids } = logContext
   if (Boom.isBoom(err)) {
     throw err
   }
   if (isValidationFailure(err)) {
     logger.warn(
-      { err, ...addLogFields(logContext) },
+      { err, ...handshakeLogFields(handshakeContext, ids) },
       'Address book refused the new address'
     )
     return rerender({ errors: mapApiErrorsToFormErrors(err.body) }).code(
       HTTP_STATUS_BAD_REQUEST
     )
   }
-  logger.error({ err, ...addLogFields(logContext) }, 'Failed to create address')
+  logger.error(
+    { err, ...handshakeLogFields(handshakeContext, ids) },
+    'Failed to create address'
+  )
   return rerender({ recoverableError: true }).code(
     HTTP_STATUS_INTERNAL_SERVER_ERROR
   )
@@ -391,11 +377,7 @@ const submitAddress = async (
       tickedRoles: postedRoles,
       ...model
     })
-  const logContext = addLogContextOf({
-    organisationId,
-    handshakeContext,
-    addressType
-  })
+  const logContext = { organisationId, handshakeContext, addressType }
   try {
     const { errors: fieldErrors, value: validatedAddress } = validate(
       addressRules(countryCodes),
