@@ -4,7 +4,6 @@ import {
 } from '../../../common/constants/journey-set-bases.js'
 import { isStubMode } from '../../../common/services/mode.js'
 import { buildSetBaseUrl } from '../../../common/helpers/set-base-url.js'
-import { createLogger } from '../../../common/helpers/logging/logger.js'
 import {
   eventFields,
   tenantFields
@@ -12,8 +11,6 @@ import {
 import { addressBookPath, addressPath } from '../../shared/paths.js'
 import { addressTypeOfRole } from '../../services/address-book/address-types.js'
 import { addressBookPageHref } from './view-model/list.js'
-
-const logger = createLogger()
 
 const RETURN_QUERY_KEY = 'return'
 
@@ -63,9 +60,8 @@ const animalsFrontendHrefOf = (pathOrUrl) => {
 }
 
 const refuseReturn = (request, requestedReturn, reason) => {
-  logger.info(
+  request.logger.info(
     {
-      url: { path: request.path },
       ...tenantFields({ requestedReturn }),
       ...eventFields({ reason })
     },

@@ -209,12 +209,13 @@ export const expectedExternalCallLine = ({
   })
 
 /** The info line for a request sent back to choose a type, at `path` for `organisationId`. */
-export const noTypeChosenLine = ({ path, message, organisationId }) =>
+export const noTypeChosenLine = ({ path, method, message, organisationId }) =>
   ecsLine({
     level: 'info',
     message,
     fields: {
       url: { path },
+      ...ecsRequestFields(method),
       tenant: { id: organisationId }
     }
   })

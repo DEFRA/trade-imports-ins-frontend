@@ -236,9 +236,8 @@ const redirectIfNoAddressTypeChosen = (request, toolkit, addMode) => {
   if (ADDRESS_FORM_TYPES.includes(storedAddressType)) {
     return undefined
   }
-  logger.info(
+  request.logger.info(
     {
-      url: { path: request.path },
       ...tenantFields({
         organisationId: kit.requireOrganisationId(request),
         storedAddressType

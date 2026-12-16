@@ -15,6 +15,7 @@ import {
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
   ecsLine,
+  ecsRequestFields,
   recordEcsLogLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
@@ -162,6 +163,7 @@ describe('#addressTypeController', { concurrent: false }, () => {
           'Address type question handed over to the add-a-transporter pages',
         fields: {
           url: { path: addressTypePath() },
+          ...ecsRequestFields('POST'),
           tenant: {
             id: ORGANISATION_ID,
             message: `addressType ${ADDRESS_TYPES.TRANSPORTER}`
@@ -198,6 +200,7 @@ describe('#addressTypeController', { concurrent: false }, () => {
         message,
         fields: {
           url: { path: addressTypePath() },
+          ...ecsRequestFields(),
           tenant: { id: ORGANISATION_ID }
         }
       })

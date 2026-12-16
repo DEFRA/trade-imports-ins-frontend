@@ -102,6 +102,7 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     expectRedirectTo(response, transporterTypePath())
     expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
       noTypeChosenLine({
+        method: 'POST',
         path: privateTransporterPath(),
         message: NO_TYPE_CHOSEN_MESSAGE,
         organisationId: ORGANISATION_ID

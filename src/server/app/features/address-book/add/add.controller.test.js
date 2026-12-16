@@ -47,6 +47,7 @@ import {
 } from '../../../../common/test-helpers/journey-handshake.js'
 import {
   ecsLine,
+  ecsRequestFields,
   noTypeChosenLine,
   recordEcsLogLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
@@ -432,6 +433,7 @@ describe(
       expect(createScope.isDone()).toBe(false)
       expect(loggedWith(NO_TYPE_MESSAGE)).toEqual([
         noTypeChosenLine({
+          method: 'POST',
           path: addressAddPath(),
           message: NO_TYPE_MESSAGE,
           organisationId: ORGANISATION_ID
@@ -460,6 +462,7 @@ describe(
           message: NO_TYPE_MESSAGE,
           fields: {
             url: { path: addressAddPath() },
+            ...ecsRequestFields(),
             tenant: {
               id: ORGANISATION_ID,
               message: `storedAddressType ${ADDRESS_TYPES.TRANSPORTER}`

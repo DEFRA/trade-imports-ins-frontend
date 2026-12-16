@@ -10,7 +10,6 @@ import {
   isAddressTypeStart,
   transporterTypeStartPath
 } from '../../../shared/paths.js'
-import { createLogger } from '../../../../common/helpers/logging/logger.js'
 import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
 import {
@@ -23,7 +22,6 @@ import { copy as cy } from '../copy/copy.cy.js'
 
 const view = 'address-book/address-type/address-type'
 const copy = copyFor({ en, cy })
-const logger = createLogger()
 
 const addressTypeRules = () =>
   requiredOneOf(
@@ -54,11 +52,8 @@ const buildView = (toolkit, { selectedAddressType, errors = {} }) =>
 const get = (request, toolkit) => {
   if (isAddressTypeStart(request.query)) {
     clearAddInProgress(request)
-    logger.info(
-      {
-        url: { path: request.path },
-        ...tenantFields({ organisationId: kit.requireOrganisationId(request) })
-      },
+    request.logger.info(
+      tenantFields({ organisationId: kit.requireOrganisationId(request) }),
       'Starting a new address, clearing the address being added'
     )
   }
@@ -79,9 +74,8 @@ const post = (request, toolkit) => {
   }
   storeChosenAddressType(request, value.addressType)
   if (value.addressType === ADDRESS_TYPES.TRANSPORTER) {
-    logger.info(
+    request.logger.info(
       {
-        url: { path: request.path },
         ...tenantFields({
           organisationId: kit.requireOrganisationId(request),
           addressType: value.addressType
