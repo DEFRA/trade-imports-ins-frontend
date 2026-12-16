@@ -209,8 +209,8 @@ It also exports:
   spread into an expected line
 - `ecsLine({ level, message, fields })`, which builds a whole expected line
 - `ecsError(err)`, the `error` field an error is logged as
-- `ecsParseFailure()`, the `error` field a parse failure is logged as, with the
-  input kept out of its stack trace
+- `ecsParseFailure()`, the `error` field a parse failure is logged as, without
+  the input in its stack trace
 - `PROXIED_HOSTNAMES_MESSAGE`, the message of the line naming the hostnames
   Wreck sends through the HTTP proxy
 - `proxiedHostnamesLine(hostnames)`, which builds that whole expected line
