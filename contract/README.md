@@ -104,7 +104,8 @@ test is an ordinary test.
 ### Start the stub
 
 The suite runs against the workspace stack's IDM stub,
-`trade-imports-idm-stub`, on port 3200: our copy of the IDM team's stub. You need Docker and the workspace's `tim`.
+`trade-imports-idm-stub`, on port 3200: our copy of the IDM team's stub. You
+need Docker and the workspace's `tim`.
 
 From the workspace's root, whether or not the stack is running:
 
@@ -115,8 +116,9 @@ tim docker up --profile idm
 This pulls the stub's `latest` image, and starts the stack's Redis with it.
 Add `--branch <branch>` to use the stub's branch image when it has one, or run
 `tim docker dev --with idm` to build it from the workspace's
-`repos/trade-imports-idm-stub`. The stub registers the suite's client (`ins-frontend-contract`, with the
-`http://localhost:3002/auth/callback` redirect) and answers the Admin API on
+`repos/trade-imports-idm-stub`. The stub registers the suite's client
+(`ins-frontend-contract`, with the `http://localhost:3002/auth/callback`
+redirect) and answers the Admin API on
 the key `stack-idm-admin-key`. These are local test values, not secrets.
 
 The suite is pinned to the stack's stub: `idm/idm-under-test.test-support.js`
