@@ -184,11 +184,13 @@ const handBackAddress = (
   { organisationId, addressId, landing }
 ) => {
   logger.info(
-    handshakeLogFields(handshakeContext, {
-      organisationId,
-      addressId,
-      landing
-    }),
+    {
+      ...handshakeLogFields(handshakeContext, {
+        organisationId,
+        addressId,
+        landing
+      })
+    },
     'Address handed back to the journey'
   )
   return toolkit.redirect(
