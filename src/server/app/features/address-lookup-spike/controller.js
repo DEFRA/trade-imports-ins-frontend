@@ -8,7 +8,7 @@ import * as kit from '../../shared/kit.js'
 import { addressLookupSpikePage } from './page.js'
 import { copyFor } from '../../shared/copy.js'
 import { createLogger } from '../../../common/helpers/logging/logger.js'
-import { parseFailureWithoutInput } from '../../../common/helpers/logging/log-fields.js'
+import { loggableError } from '../../../common/helpers/logging/log-fields.js'
 import { detectSearch } from './detect-search-mode.js'
 import { mapToAddressFields } from './map-to-address-fields.js'
 import { copy as en } from './copy/copy.en.js'
@@ -112,7 +112,7 @@ const post = async (request, h) => {
     } catch (err) {
       logger.error(
         {
-          err: err instanceof SyntaxError ? parseFailureWithoutInput(err) : err
+          err: loggableError(err)
         },
         'Address lookup spike could not read the chosen address'
       )

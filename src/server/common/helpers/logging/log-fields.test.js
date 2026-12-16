@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import {
   eventFields,
   mergeLineFields,
-  parseFailureWithoutInput,
+  loggableError,
   responseStatusFields,
   tenantFields,
   userFields
@@ -154,7 +154,7 @@ describe('#mergeLineFields', () => {
   })
 })
 
-describe('#parseFailureWithoutInput', () => {
+describe('#loggableError', () => {
   const parseFailure = () => {
     try {
       JSON.parse('{"line1": "12 Acacia Avenue", oops')
@@ -165,7 +165,7 @@ describe('#parseFailureWithoutInput', () => {
   }
 
   test('Should keep the class of the parse failure and give it a fixed message', () => {
-    const failure = parseFailureWithoutInput(parseFailure())
+    const failure = loggableError(parseFailure())
 
     expect(failure).toBeInstanceOf(SyntaxError)
     expect(failure.name).toBe('SyntaxError')
@@ -174,7 +174,7 @@ describe('#parseFailureWithoutInput', () => {
 
   test('Should write the fixed first line and then the stack frames of the parse failure, and none of the input', () => {
     const original = parseFailure()
-    const failure = parseFailureWithoutInput(original)
+    const failure = loggableError(original)
     const [firstLine, ...frames] = failure.stack.split('\n')
     const originalFrames = original.stack
       .split('\n')
@@ -183,5 +183,11 @@ describe('#parseFailureWithoutInput', () => {
     expect(firstLine).toBe('SyntaxError: Input could not be parsed')
     expect(frames).toEqual(originalFrames)
     expect(failure.stack).not.toContain('Acacia')
+  })
+
+  test('Should give back an error that is not a parse failure as it is', () => {
+    const err = new Error('connect ECONNREFUSED')
+
+    expect(loggableError(err)).toBe(err)
   })
 })

@@ -1,6 +1,6 @@
 import { createLogger } from '../../../common/helpers/logging/logger.js'
 import {
-  parseFailureWithoutInput,
+  loggableError,
   responseStatusFields,
   tenantFields
 } from '../../../common/helpers/logging/log-fields.js'
@@ -15,7 +15,7 @@ const parseProblemBody = async (call, response) => {
   } catch (err) {
     logger.warn(
       {
-        err: err instanceof SyntaxError ? parseFailureWithoutInput(err) : err,
+        err: loggableError(err),
         ...tenantFields({ action: `${call.dependency}/${call.operation}` }),
         ...responseStatusFields(response.status)
       },

@@ -38,7 +38,7 @@ export const mergeLineFields = (baseFields, winningFields) => {
   return merged
 }
 
-export const parseFailureWithoutInput = (parseError) => {
+const parseFailureWithoutInput = (parseError) => {
   const message = 'Input could not be parsed'
   const stackFrame = /^\s+at /
   const ParseFailure = parseError.constructor
@@ -49,3 +49,6 @@ export const parseFailureWithoutInput = (parseError) => {
   failure.stack = [`${failure.name}: ${message}`, ...frames].join('\n')
   return failure
 }
+
+export const loggableError = (err) =>
+  err instanceof SyntaxError ? parseFailureWithoutInput(err) : err
