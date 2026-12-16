@@ -8,8 +8,8 @@ import { statusCodes } from '../common/constants/status-codes.js'
 import { recordEmfDocuments } from '../common/test-helpers/emf-documents.js'
 import { mockOidcConfig } from '../common/test-helpers/mock-oidc-config.js'
 import {
-  ECS_PLATFORM_FIELDS,
   ecsError,
+  ecsLine,
   ecsRequestFields,
   recordEcsLogLines
 } from '../common/test-helpers/ecs-log-lines.js'
@@ -75,14 +75,16 @@ describe('#authController', () => {
 
   runAgainstServedOidcDiscovery(mockOidcConfig)
   const ecsLog = recordEcsLogLines()
-  const signInRefusal = (message, fields) => ({
-    ...ECS_PLATFORM_FIELDS,
-    'log.level': 'error',
-    message,
-    url: { path: SIGN_IN_OIDC_URL },
-    ...ecsRequestFields(),
-    ...fields
-  })
+  const signInRefusal = (message, fields) =>
+    ecsLine({
+      level: 'error',
+      message,
+      fields: {
+        url: { path: SIGN_IN_OIDC_URL },
+        ...ecsRequestFields(),
+        ...fields
+      }
+    })
 
   const signInOidc = (profile) =>
     getServer().inject({

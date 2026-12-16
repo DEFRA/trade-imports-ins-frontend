@@ -28,7 +28,6 @@ import {
 } from '../common/test-helpers/idm-sign-in-settings.js'
 import { mockOidcConfig } from '../common/test-helpers/mock-oidc-config.js'
 import {
-  ECS_PLATFORM_FIELDS,
   ecsError,
   ecsLine,
   recordEcsLogLines
@@ -55,6 +54,7 @@ import {
 import { idmPaths } from './idm-sign-in.js'
 
 const SIGN_IN_FAILED = 'IDM sign-in failed'
+const TOKEN_REFUSED = 'IDM ID token refused'
 const IDM_STATE = 'idm-state'
 const IDM_REQUESTED_SCOPE = `openid offline_access ${idmSettings.clientId}`
 const IDM_ERROR_DESCRIPTION = 'AADB2C90091'
@@ -147,13 +147,14 @@ describe('IDM sign-in, when IDM discovery fails', () => {
     })
     expect(idmSignIn.statusCode).toBe(statusCodes.notFound)
     expect(loggedWith(discoveryFailed)).toEqual([
-      {
-        ...ECS_PLATFORM_FIELDS,
-        'log.level': 'error',
+      ecsLine({
+        level: 'error',
         message: discoveryFailed,
-        url: { full: idmSettings.oidcDiscoveryUrl },
-        error: expect.objectContaining({ message: expect.any(String) })
-      }
+        fields: {
+          url: { full: idmSettings.oidcDiscoveryUrl },
+          error: ecsError(new Error('OIDC discovery failed'))
+        }
+      })
     ])
   })
 })
@@ -188,12 +189,11 @@ describe('IDM sign-in, with an IDM discovery URL but no client secret', () => {
     })
     expect(statusCode).toBe(statusCodes.notFound)
     expect(loggedWith(settingsMissing)).toEqual([
-      {
-        ...ECS_PLATFORM_FIELDS,
-        'log.level': 'warn',
+      ecsLine({
+        level: 'warn',
         message: settingsMissing,
-        tenant: { message: `missingSettings ${clientSecretKey}` }
-      }
+        fields: { tenant: { message: `missingSettings ${clientSecretKey}` } }
+      })
     ])
   })
 })
@@ -433,15 +433,17 @@ describe('IDM sign-in, once IDM returns a sign-in', () => {
   })
 })
 
-const idmErrorLine = (extraFields = {}) => ({
-  ...ECS_PLATFORM_FIELDS,
-  'log.level': 'error',
-  message: SIGN_IN_FAILED,
-  tenant: {
-    message: `idmError access_denied, idmErrorDescription ${IDM_ERROR_DESCRIPTION}`
-  },
-  ...extraFields
-})
+const idmErrorLine = (extraFields = {}) =>
+  ecsLine({
+    level: 'error',
+    message: SIGN_IN_FAILED,
+    fields: {
+      tenant: {
+        message: `idmError access_denied, idmErrorDescription ${IDM_ERROR_DESCRIPTION}`
+      },
+      ...extraFields
+    }
+  })
 
 describe('IDM sign-in, when the sign-in fails or ends', () => {
   const { getServer, completeSignIn, openSignedInPage } = startIdmSignInServer()
@@ -458,7 +460,7 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
     expect(payload).not.toContain(IDM_ERROR_DESCRIPTION)
     expect(loggedWith(SIGN_IN_FAILED)).toEqual([
       idmErrorLine({
-        error: expect.objectContaining({ message: expect.any(String) })
+        error: ecsError(new Error(`App rejected: ${IDM_ERROR_DESCRIPTION}`))
       })
     ])
   })
@@ -476,18 +478,16 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
   })
 
   test('Should show the unable to sign in page, and log the refusal with the IDM user and correlation ids, when the ID token is signed by a key IDM does not serve', async () => {
-    const tokenRefused = 'IDM ID token refused'
-
     const { payload } = await completeSignIn(
       { idToken: idTokenSignedWith(otherKey) },
       { state: IDM_STATE }
     )
 
     expectUnableToSignInPage(payload)
-    expect(loggedWith(tokenRefused)).toEqual([
+    expect(loggedWith(TOKEN_REFUSED)).toEqual([
       ecsLine({
         level: 'error',
-        message: tokenRefused,
+        message: TOKEN_REFUSED,
         fields: {
           user: { id: 'contact-1' },
           tenant: { message: 'correlationId correlation-1' },
@@ -498,27 +498,24 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
   })
 
   test('Should show the unable to sign in page and log the decode failure when the ID token cannot be decoded', async () => {
-    const tokenRefused = 'IDM ID token refused'
     const decodeFailed = 'IDM ID token could not be decoded'
 
     const { payload } = await completeSignIn({ idToken: 'not-a-jwt' })
 
     expectUnableToSignInPage(payload)
     expect(loggedWith(decodeFailed)).toEqual([
-      {
-        ...ECS_PLATFORM_FIELDS,
-        'log.level': 'warn',
+      ecsLine({
+        level: 'warn',
         message: decodeFailed,
-        error: expect.objectContaining({ message: expect.any(String) })
-      }
+        fields: { error: ecsError(new Error('Invalid token structure')) }
+      })
     ])
-    expect(loggedWith(tokenRefused)).toEqual([
-      {
-        ...ECS_PLATFORM_FIELDS,
-        'log.level': 'error',
-        message: tokenRefused,
-        error: expect.objectContaining({ message: expect.any(String) })
-      }
+    expect(loggedWith(TOKEN_REFUSED)).toEqual([
+      ecsLine({
+        level: 'error',
+        message: TOKEN_REFUSED,
+        fields: { error: ecsError(new Error('Invalid token structure')) }
+      })
     ])
   })
 

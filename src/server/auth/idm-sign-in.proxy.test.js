@@ -14,7 +14,8 @@ import {
   idmDiscoveryDocument
 } from '../common/test-helpers/idm-sign-in-settings.js'
 import {
-  ECS_PLATFORM_FIELDS,
+  PROXIED_HOSTNAMES_MESSAGE,
+  proxiedHostnamesLine,
   recordEcsLogLines
 } from '../common/test-helpers/ecs-log-lines.js'
 import { listenAsRefusingProxy } from '../common/test-helpers/refusing-proxy.js'
@@ -25,7 +26,6 @@ import {
 } from '../common/test-helpers/test-server.js'
 import { idmPaths } from './idm-sign-in.js'
 
-const PROXIED = 'Wreck HTTPS calls to these hostnames go through the HTTP proxy'
 const IDM_TOKEN_HOST = 'idm-token.example.test'
 const IDM_KEYS_HOST = 'idm-keys.example.test'
 const DISCOVERY_ATTEMPTS = 4
@@ -59,12 +59,6 @@ describe('IDM sign-in, behind an HTTP proxy', () => {
   configureIdm()
   restoreConfigAfterEach(['httpProxy'])
   const ecsLog = recordEcsLogLines()
-  const proxiedLine = (hostnames) => ({
-    ...ECS_PLATFORM_FIELDS,
-    'log.level': 'info',
-    message: PROXIED,
-    tenant: { message: `hostnames ${hostnames.join(',')}` }
-  })
   const idmDiscoveryUrlKey = providerSettingKey(
     hiddenIdmSignInProvider,
     'oidcDiscoveryUrl'
@@ -101,8 +95,8 @@ describe('IDM sign-in, behind an HTTP proxy', () => {
     expect(requestLines).toEqual(
       Array(DISCOVERY_ATTEMPTS).fill('CONNECT idm.example.test:443 HTTP/1.1')
     )
-    expect(ecsLog.linesWithMessage(PROXIED)).toEqual([
-      proxiedLine(['idm.example.test'])
+    expect(ecsLog.linesWithMessage(PROXIED_HOSTNAMES_MESSAGE)).toEqual([
+      proxiedHostnamesLine(['idm.example.test'])
     ])
     const idmSignIn = await server.inject({
       method: 'GET',
@@ -123,9 +117,9 @@ describe('IDM sign-in, behind an HTTP proxy', () => {
       `CONNECT ${IDM_TOKEN_HOST}:443 HTTP/1.1`,
       `CONNECT ${IDM_KEYS_HOST}:443 HTTP/1.1`
     ])
-    expect(ecsLog.linesWithMessage(PROXIED)).toEqual([
-      proxiedLine(['127.0.0.1']),
-      proxiedLine(['127.0.0.1', IDM_TOKEN_HOST, IDM_KEYS_HOST])
+    expect(ecsLog.linesWithMessage(PROXIED_HOSTNAMES_MESSAGE)).toEqual([
+      proxiedHostnamesLine(['127.0.0.1']),
+      proxiedHostnamesLine(['127.0.0.1', IDM_TOKEN_HOST, IDM_KEYS_HOST])
     ])
     const idmSignIn = await server.inject({
       method: 'GET',
@@ -140,7 +134,7 @@ describe('IDM sign-in, behind an HTTP proxy', () => {
 
     server = await startServerPastDiscoveryRetries()
 
-    expect(ecsLog.linesWithMessage(PROXIED)).toEqual([])
+    expect(ecsLog.linesWithMessage(PROXIED_HOSTNAMES_MESSAGE)).toEqual([])
     expect(Wreck.agents.https).toBe(originalHttpsAgent)
   })
 })

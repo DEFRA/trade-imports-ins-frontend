@@ -1,6 +1,7 @@
 import { recordEmfDocuments } from '../../common/test-helpers/emf-documents.js'
 import {
-  ECS_PLATFORM_FIELDS,
+  ecsLine,
+  ecsParseFailure,
   recordEcsLogLines
 } from '../../common/test-helpers/ecs-log-lines.js'
 import {
@@ -129,20 +130,15 @@ describe('a refusal whose body is not JSON', () => {
 
     const lines = ecsLog.linesWithMessage('Refusal body was not JSON')
     expect(lines).toEqual([
-      {
-        ...ECS_PLATFORM_FIELDS,
-        'log.level': 'warn',
+      ecsLine({
+        level: 'warn',
         message: 'Refusal body was not JSON',
-        tenant: { message: 'action reference-data/get-countries' },
-        http: { response: { status_code: 502 } },
-        error: {
-          type: 'SyntaxError',
-          message: 'Input could not be parsed',
-          stack_trace: expect.stringMatching(
-            /^SyntaxError: Input could not be parsed\n\s+at /
-          )
+        fields: {
+          tenant: { message: 'action reference-data/get-countries' },
+          http: { response: { status_code: 502 } },
+          error: ecsParseFailure()
         }
-      }
+      })
     ])
     expect(JSON.stringify(lines)).not.toContain('Bad gateway')
   })

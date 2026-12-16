@@ -2,6 +2,7 @@ import { onTestFinished, vi } from 'vitest'
 
 import {
   ecsLine,
+  ecsParseFailure,
   recordEcsLogLines
 } from '../../../common/test-helpers/ecs-log-lines.js'
 import { requestDependency } from './request-dependency.js'
@@ -54,13 +55,7 @@ describe('requestDependency', () => {
         level: 'warn',
         message: 'Refusal body was not JSON',
         fields: {
-          error: {
-            type: 'SyntaxError',
-            message: 'Input could not be parsed',
-            stack_trace: expect.stringMatching(
-              /^SyntaxError: Input could not be parsed\n\s+at /
-            )
-          },
+          error: ecsParseFailure(),
           http: { response: { status_code: 502 } },
           tenant: { message: 'action address-book/list-addresses' }
         }

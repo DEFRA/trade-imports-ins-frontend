@@ -51,6 +51,14 @@ export const ecsError = (err) => ({
   stack_trace: expect.stringMatching(new RegExp(`^${err.name}: `))
 })
 
+/** The ECS `error` of a parse failure written without its input. */
+export const ecsParseFailure = () => ({
+  ...ecsError(new SyntaxError('Input could not be parsed')),
+  stack_trace: expect.stringMatching(
+    /^SyntaxError: Input could not be parsed\n\s+at /
+  )
+})
+
 const cdpLogPipeline = createPipeline({
   serviceName: config.get('serviceName'),
   serviceVersion: config.get('serviceVersion')
@@ -168,6 +176,18 @@ export const ecsLine = ({ level, message, fields = {} }) => ({
   message,
   ...fields
 })
+
+/** The message of the line naming the hostnames Wreck sends through the HTTP proxy. */
+export const PROXIED_HOSTNAMES_MESSAGE =
+  'Wreck HTTPS calls to these hostnames go through the HTTP proxy'
+
+/** The info line naming `hostnames` as the ones Wreck sends through the HTTP proxy. */
+export const proxiedHostnamesLine = (hostnames) =>
+  ecsLine({
+    level: 'info',
+    message: PROXIED_HOSTNAMES_MESSAGE,
+    fields: { tenant: { message: `hostnames ${hostnames.join(',')}` } }
+  })
 
 /**
  * The whole "External call completed" line for a call to `action`.

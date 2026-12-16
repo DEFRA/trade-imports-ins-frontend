@@ -8,11 +8,7 @@ import { beforeAll, afterAll, describe, expect, test } from 'vitest'
 
 import { config } from '../../../config/config.js'
 import { expectHealthy } from '../test-helpers/expect-healthy.js'
-import {
-  ECS_PLATFORM_FIELDS,
-  ecsLine,
-  recordEcsLogLines
-} from '../test-helpers/ecs-log-lines.js'
+import { ecsLine, recordEcsLogLines } from '../test-helpers/ecs-log-lines.js'
 import { refuseOutboundHttp } from '../test-helpers/real-mode.js'
 import { restoreConfigAfterEach } from '../test-helpers/restore-config-after-each.js'
 import { serveOidcDiscovery } from '../test-helpers/serve-oidc-discovery.js'
@@ -77,11 +73,10 @@ describe('#startServer', () => {
           'Wreck plain-HTTP calls use the retrying keep-alive agent'
         )
       ).toEqual([
-        {
-          ...ECS_PLATFORM_FIELDS,
-          'log.level': 'info',
+        ecsLine({
+          level: 'info',
           message: 'Wreck plain-HTTP calls use the retrying keep-alive agent'
-        }
+        })
       ])
     })
   })
@@ -127,11 +122,10 @@ describe('#startServer', () => {
           'HTTP proxy configured; Wreck keeps its own agent'
         )
       ).toEqual([
-        {
-          ...ECS_PLATFORM_FIELDS,
-          'log.level': 'info',
+        ecsLine({
+          level: 'info',
           message: 'HTTP proxy configured; Wreck keeps its own agent'
-        }
+        })
       ])
       expect(JSON.stringify(ecsLog.lines())).not.toContain('proxy.test')
     })

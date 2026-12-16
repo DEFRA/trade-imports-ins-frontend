@@ -9,8 +9,8 @@ import {
 } from './identity-providers.js'
 import { createLogger } from '../server/common/helpers/logging/logger.js'
 import {
-  ECS_PLATFORM_FIELDS,
   ecsError,
+  ecsLine,
   recordEcsLogLines
 } from '../server/common/test-helpers/ecs-log-lines.js'
 
@@ -33,6 +33,18 @@ function timedOut() {
   error.code = 'ETIMEDOUT'
   return error
 }
+
+const discoveryFailureLine = ({ level, message, url, attempt }) =>
+  ecsLine({
+    level,
+    message,
+    fields: {
+      trace: { id: 'test-trace-id' },
+      url: { full: url },
+      tenant: { message: `attempt ${attempt}` },
+      error: ecsError(timedOut())
+    }
+  })
 
 describe('getOidcConfigWithRetry', () => {
   const discoveryUrl =
@@ -125,15 +137,12 @@ describe('getOidcConfigWithRetry', () => {
     expect(isErrorLogged(error)).toBe(true)
     expect(retryWarnings()).toHaveLength(3)
     expect(failureErrors()).toEqual([
-      {
-        ...ECS_PLATFORM_FIELDS,
-        'log.level': 'error',
+      discoveryFailureLine({
+        level: 'error',
         message: 'OIDC discovery failed',
-        trace: { id: 'test-trace-id' },
-        url: { full: discoveryUrl },
-        tenant: { message: 'attempt 4' },
-        error: ecsError(timedOut())
-      }
+        url: discoveryUrl,
+        attempt: 4
+      })
     ])
   })
 
@@ -152,26 +161,22 @@ describe('getOidcConfigWithRetry', () => {
 
     expect(error.message).toBe('OIDC discovery failed')
     expect(retryWarnings()).toEqual(
-      [1, 2, 3].map((attempt) => ({
-        ...ECS_PLATFORM_FIELDS,
-        'log.level': 'warn',
-        message: 'OIDC discovery failed, retrying',
-        trace: { id: 'test-trace-id' },
-        url: { full: idmDiscoveryUrl },
-        tenant: { message: `attempt ${attempt}` },
-        error: ecsError(timedOut())
-      }))
+      [1, 2, 3].map((attempt) =>
+        discoveryFailureLine({
+          level: 'warn',
+          message: 'OIDC discovery failed, retrying',
+          url: idmDiscoveryUrl,
+          attempt
+        })
+      )
     )
     expect(failureErrors()).toEqual([
-      {
-        ...ECS_PLATFORM_FIELDS,
-        'log.level': 'error',
+      discoveryFailureLine({
+        level: 'error',
         message: 'OIDC discovery failed',
-        trace: { id: 'test-trace-id' },
-        url: { full: idmDiscoveryUrl },
-        tenant: { message: 'attempt 4' },
-        error: ecsError(timedOut())
-      }
+        url: idmDiscoveryUrl,
+        attempt: 4
+      })
     ])
   })
 })

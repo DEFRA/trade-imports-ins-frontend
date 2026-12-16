@@ -6,8 +6,9 @@ import { config } from '../config/config.js'
 import { listenAsRefusingProxy } from '../server/common/test-helpers/refusing-proxy.js'
 import { restoreConfigAfterEach } from '../server/common/test-helpers/restore-config-after-each.js'
 import {
-  ECS_PLATFORM_FIELDS,
   ecsError,
+  ecsLine,
+  proxiedHostnamesLine,
   recordingLogger
 } from '../server/common/test-helpers/ecs-log-lines.js'
 import {
@@ -17,6 +18,20 @@ import {
 } from './wreck-agent.js'
 
 const RETRY_WARNING = 'Connection did not open, retrying once'
+
+const retryWarningLine = (port) =>
+  ecsLine({
+    level: 'warn',
+    message: RETRY_WARNING,
+    fields: {
+      server: { address: `127.0.0.1:${port}` },
+      error: ecsError(
+        Object.assign(new Error(`connect ECONNREFUSED 127.0.0.1:${port}`), {
+          code: 'ECONNREFUSED'
+        })
+      )
+    }
+  })
 
 const listen = async (server, port = 0) => {
   await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve))
@@ -68,20 +83,7 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
       })
 
       expect({ lines: logger.entries, payload }).toEqual({
-        lines: [
-          {
-            ...ECS_PLATFORM_FIELDS,
-            'log.level': 'warn',
-            message: RETRY_WARNING,
-            server: { address: `127.0.0.1:${port}` },
-            error: ecsError(
-              Object.assign(
-                new Error(`connect ECONNREFUSED 127.0.0.1:${port}`),
-                { code: 'ECONNREFUSED' }
-              )
-            )
-          }
-        ],
+        lines: [retryWarningLine(port)],
         payload: { url: '/keys' }
       })
     } finally {
@@ -102,20 +104,7 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
 
       expect({ code: failure.code, lines: logger.entries }).toEqual({
         code: 'ECONNREFUSED',
-        lines: [
-          {
-            ...ECS_PLATFORM_FIELDS,
-            'log.level': 'warn',
-            message: RETRY_WARNING,
-            server: { address: `127.0.0.1:${port}` },
-            error: ecsError(
-              Object.assign(
-                new Error(`connect ECONNREFUSED 127.0.0.1:${port}`),
-                { code: 'ECONNREFUSED' }
-              )
-            )
-          }
-        ]
+        lines: [retryWarningLine(port)]
       })
     } finally {
       agent.destroy()
@@ -214,13 +203,7 @@ describe('proxyWreckHttpsCallsTo', () => {
     proxyWreckHttpsCallsTo(['idm.example.test', 'second.example.test'], logger)
 
     expect(logger.entries).toEqual([
-      {
-        ...ECS_PLATFORM_FIELDS,
-        'log.level': 'info',
-        message:
-          'Wreck HTTPS calls to these hostnames go through the HTTP proxy',
-        tenant: { message: 'hostnames idm.example.test,second.example.test' }
-      }
+      proxiedHostnamesLine(['idm.example.test', 'second.example.test'])
     ])
   })
 

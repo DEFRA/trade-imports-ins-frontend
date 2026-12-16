@@ -6,8 +6,8 @@ import { createServer } from '../../server.js'
 import { statusCodes } from '../constants/status-codes.js'
 import { serveOidcDiscovery } from '../test-helpers/serve-oidc-discovery.js'
 import {
-  ECS_PLATFORM_FIELDS,
   ecsError,
+  ecsLine,
   recordingLogger
 } from '../test-helpers/ecs-log-lines.js'
 
@@ -181,13 +181,15 @@ describe('#catchAll', () => {
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.imATeapot)
   })
 
-  const failureLine = (error) => ({
-    ...ECS_PLATFORM_FIELDS,
-    'log.level': 'error',
-    message: 'Request failed',
-    http: { response: { status_code: statusCodes.internalServerError } },
-    error
-  })
+  const failureLine = (error) =>
+    ecsLine({
+      level: 'error',
+      message: 'Request failed',
+      fields: {
+        http: { response: { status_code: statusCodes.internalServerError } },
+        error
+      }
+    })
 
   test('Should render Something went wrong with a 500 and log the failure', () => {
     catchAll(mockRequest(statusCodes.internalServerError), mockToolkit)

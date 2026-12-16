@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import {
   ecsLine,
+  ecsParseFailure,
   recordEcsLogLines
 } from '../../../common/test-helpers/ecs-log-lines.js'
 import { sessionAuth } from '../../../common/test-helpers/session-auth.js'
@@ -316,15 +317,7 @@ describe(
         ecsLine({
           level: 'error',
           message: 'Address lookup spike could not read the chosen address',
-          fields: {
-            error: {
-              type: 'SyntaxError',
-              message: 'Input could not be parsed',
-              stack_trace: expect.stringMatching(
-                /^SyntaxError: Input could not be parsed\n\s+at /
-              )
-            }
-          }
+          fields: { error: ecsParseFailure() }
         })
       ])
       expect(JSON.stringify(logged)).not.toContain('DOWNING')

@@ -1,9 +1,5 @@
 import { createLogger } from './logger.js'
-import {
-  ECS_PLATFORM_FIELDS,
-  ecsLine,
-  recordEcsLogLines
-} from '../../test-helpers/ecs-log-lines.js'
+import { ecsLine, recordEcsLogLines } from '../../test-helpers/ecs-log-lines.js'
 
 describe('createLogger', () => {
   const ecsLog = recordEcsLogLines()
@@ -14,12 +10,11 @@ describe('createLogger', () => {
       .fatal('Redis unreachable')
 
     expect(ecsLog.lines()).toEqual([
-      {
-        ...ECS_PLATFORM_FIELDS,
-        'log.level': 'fatal',
+      ecsLine({
+        level: 'fatal',
         message: 'Redis unreachable',
-        server: { address: 'redis:6379' }
-      }
+        fields: { server: { address: 'redis:6379' } }
+      })
     ])
   })
 
@@ -55,12 +50,11 @@ describe('createLogger', () => {
       createLogger().error({ err }, 'Sign-in failed')
 
       expect(ecsLog.lines()).toEqual([
-        {
-          ...ECS_PLATFORM_FIELDS,
-          'log.level': 'error',
+        ecsLine({
+          level: 'error',
           message: 'Sign-in failed',
-          error: { message }
-        }
+          fields: { error: { message } }
+        })
       ])
     }
   )
