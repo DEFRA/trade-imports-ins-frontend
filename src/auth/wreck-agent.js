@@ -6,9 +6,6 @@ import { HttpsProxyAgent } from 'https-proxy-agent'
 import { config } from '../config/config.js'
 import { tenantFields } from '../server/common/helpers/logging/log-fields.js'
 
-const serverAddress = ({ host, port }) =>
-  port === undefined ? host : `${host}:${port}`
-
 const connectWithOneRetry = (options, logger, oncreate) => {
   const neverOpenedCodes = new Set(['ETIMEDOUT', 'ECONNREFUSED'])
   const attempt = (retrying) => {
@@ -26,7 +23,7 @@ const connectWithOneRetry = (options, logger, oncreate) => {
       logger.warn(
         {
           err: error,
-          server: { address: serverAddress(options) }
+          server: { address: `${options.host}:${options.port}` }
         },
         'Connection did not open, retrying once'
       )
