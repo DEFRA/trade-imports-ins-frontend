@@ -42,7 +42,7 @@ async function context(request) {
           err: error,
           ...tenantFields({ manifestName: path.basename(manifestPath) })
         },
-        'Webpack manifest not found'
+        'Webpack manifest could not be read'
       )
     }
   }
