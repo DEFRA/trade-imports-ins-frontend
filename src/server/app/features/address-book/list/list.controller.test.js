@@ -7,7 +7,7 @@ import {
   pageOf
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
-  ANY_ECS_ERROR,
+  ecsError,
   ecsLine,
   recordEcsLogLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
@@ -27,6 +27,7 @@ import {
   resultsLineOf,
   rowCellsOf,
   startServerWithPageReader,
+  addressBookUnavailableError,
   stubAddressBookUnavailable,
   stubAddressPage,
   stubTransporterPage,
@@ -397,7 +398,7 @@ describe('#addressBookListController when the address book cannot be reached', (
         level: 'error',
         message: LOAD_FAILED_MESSAGE,
         fields: {
-          error: ANY_ECS_ERROR,
+          error: ecsError(addressBookUnavailableError()),
           tenant: {
             id: ORGANISATION_ID,
             message: `addressType ${DEFAULT_ADDRESS_BOOK_TAB.addressType}`

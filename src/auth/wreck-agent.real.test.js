@@ -7,6 +7,7 @@ import { listenAsRefusingProxy } from '../server/common/test-helpers/refusing-pr
 import { restoreConfigAfterEach } from '../server/common/test-helpers/restore-config-after-each.js'
 import {
   ECS_PLATFORM_FIELDS,
+  ecsError,
   recordingLogger
 } from '../server/common/test-helpers/ecs-log-lines.js'
 import {
@@ -73,7 +74,12 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
             'log.level': 'warn',
             message: RETRY_WARNING,
             server: { address: `127.0.0.1:${port}` },
-            error: expect.objectContaining({ code: 'ECONNREFUSED' })
+            error: ecsError(
+              Object.assign(
+                new Error(`connect ECONNREFUSED 127.0.0.1:${port}`),
+                { code: 'ECONNREFUSED' }
+              )
+            )
           }
         ],
         payload: { url: '/keys' }
@@ -102,7 +108,12 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
             'log.level': 'warn',
             message: RETRY_WARNING,
             server: { address: `127.0.0.1:${port}` },
-            error: expect.objectContaining({ code: 'ECONNREFUSED' })
+            error: ecsError(
+              Object.assign(
+                new Error(`connect ECONNREFUSED 127.0.0.1:${port}`),
+                { code: 'ECONNREFUSED' }
+              )
+            )
           }
         ]
       })

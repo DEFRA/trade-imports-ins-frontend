@@ -18,6 +18,7 @@ import {
   ADDRESS_TYPES,
   ROLES_BY_ADDRESS_TYPE
 } from '../../../services/address-book/index.js'
+import { RefusedCallError } from '../../../services/http/dependency-error.js'
 import { DEFAULT_ADDRESS_BOOK_TAB } from '../address-book-tabs.js'
 import { LIST_PAGE_SIZE } from './list.controller.js'
 
@@ -161,12 +162,32 @@ export const stubAddressPage = (query, addressPage) =>
     pageSize: LIST_PAGE_SIZE
   })
 
+const SERVICE_UNAVAILABLE = 'Service Unavailable'
+
 export const stubAddressBookUnavailable = (query = {}) =>
   interceptListRequest({ page: '1', ...query }).reply(
     statusCodes.serviceUnavailable,
     {
-      title: 'Service Unavailable'
+      title: SERVICE_UNAVAILABLE
     }
+  )
+
+export const addressBookUnavailableError = ({
+  tabAddressType = DEFAULT_ADDRESS_BOOK_TAB.addressType
+} = {}) =>
+  new RefusedCallError(
+    {
+      dependency: 'address-book',
+      operation:
+        tabAddressType === ADDRESS_TYPES.TRANSPORTER
+          ? 'list-transporters'
+          : 'list-addresses'
+    },
+    {
+      status: statusCodes.serviceUnavailable,
+      statusText: SERVICE_UNAVAILABLE
+    },
+    { title: SERVICE_UNAVAILABLE }
   )
 
 export const stubTransporterPage = (query, transporterPage) =>

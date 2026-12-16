@@ -43,19 +43,13 @@ export const ecsRequestFields = (method = 'GET') => ({
   http: { request: ecsHttpRequest(method) }
 })
 
-/** The ECS `error` an `Error` with `message` is written as. */
-export const ecsError = (message) => ({
-  type: 'Error',
-  message,
-  stack_trace: expect.stringContaining(`Error: ${message}\n`)
+/** The ECS `error` that `err` is written as. */
+export const ecsError = (err) => ({
+  type: err.name,
+  message: err.message,
+  ...(err.code === undefined ? {} : { code: err.code }),
+  stack_trace: expect.stringMatching(new RegExp(`^${err.name}: `))
 })
-
-/** The ECS `error` of a line whose error's type and message do not matter. */
-export const ANY_ECS_ERROR = {
-  type: expect.any(String),
-  message: expect.any(String),
-  stack_trace: expect.any(String)
-}
 
 const cdpLogPipeline = createPipeline({
   serviceName: config.get('serviceName'),

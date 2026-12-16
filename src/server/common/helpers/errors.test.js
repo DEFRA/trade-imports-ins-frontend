@@ -205,7 +205,7 @@ describe('#catchAll', () => {
     catchAll(serverErrorRequest(), mockToolkit)
 
     expect(requestLogger.entries).toEqual([
-      failureLine(ecsError('Mock server error'))
+      failureLine(ecsError(new Error('Mock server error')))
     ])
     expect(mockToolkitView).toHaveBeenCalledWith(
       errorPage,
@@ -221,9 +221,7 @@ describe('#catchAll', () => {
 
     catchAll(serverErrorRequest({ cause }), mockToolkit)
 
-    expect(requestLogger.entries).toEqual([
-      failureLine(ecsError('connect ECONNREFUSED'))
-    ])
+    expect(requestLogger.entries).toEqual([failureLine(ecsError(cause))])
   })
 
   test('Should leave non-Boom responses untouched', () => {

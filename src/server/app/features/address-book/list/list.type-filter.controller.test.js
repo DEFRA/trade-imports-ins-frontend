@@ -6,7 +6,7 @@ import {
   pageOf
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
-  ANY_ECS_ERROR,
+  ecsError,
   ecsLine,
   recordEcsLogLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
@@ -20,6 +20,7 @@ import {
   resultsLineOf,
   rowCellsOf,
   startServerWithPageReader,
+  addressBookUnavailableError,
   stubAddressBookUnavailable,
   stubAddressPage,
   stubTransporterPage,
@@ -248,7 +249,11 @@ describe('#addressBookListTypeFilter', () => {
         level: 'error',
         message: LOAD_FAILED_MESSAGE,
         fields: {
-          error: ANY_ECS_ERROR,
+          error: ecsError(
+            addressBookUnavailableError({
+              tabAddressType: ADDRESS_TYPES.TRANSPORTER
+            })
+          ),
           tenant: {
             id: ORGANISATION_ID,
             message: `addressType ${ADDRESS_TYPES.TRANSPORTER}, typeFilterValue COMMERCIAL`

@@ -7,6 +7,7 @@ import {
 import { createLogger } from '../server/common/helpers/logging/logger.js'
 import {
   ECS_PLATFORM_FIELDS,
+  ecsError,
   recordEcsLogLines
 } from '../server/common/test-helpers/ecs-log-lines.js'
 
@@ -139,7 +140,7 @@ describe('getOidcConfigWithRetry', () => {
         trace: { id: 'test-trace-id' },
         url: { full: discoveryUrl },
         tenant: { message: 'attempt 4' },
-        error: expect.objectContaining({ code: 'ETIMEDOUT' })
+        error: ecsError(timedOut())
       }
     ])
   })
@@ -171,7 +172,7 @@ describe('getOidcConfigWithRetry', () => {
         trace: { id: 'test-trace-id' },
         url: { full: idmDiscoveryUrl },
         tenant: { message: `attempt ${attempt}` },
-        error: expect.objectContaining({ code: 'ETIMEDOUT' })
+        error: ecsError(timedOut())
       }))
     )
     expect(failureErrors()).toEqual([
@@ -182,7 +183,7 @@ describe('getOidcConfigWithRetry', () => {
         trace: { id: 'test-trace-id' },
         url: { full: idmDiscoveryUrl },
         tenant: { message: 'attempt 4' },
-        error: expect.objectContaining({ code: 'ETIMEDOUT' })
+        error: ecsError(timedOut())
       }
     ])
   })

@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
 import {
-  ANY_ECS_ERROR,
+  ecsError,
   ecsLine,
   recordLogsWrittenTo
 } from '../../../server/common/test-helpers/ecs-log-lines.js'
@@ -156,10 +156,7 @@ describe('context and cache', () => {
             level: 'error',
             message: 'Webpack manifest not found',
             fields: {
-              error: {
-                ...ANY_ECS_ERROR,
-                message: readError.message
-              },
+              error: ecsError(readError),
               tenant: { message: 'manifestName assets-manifest.json' }
             }
           })
