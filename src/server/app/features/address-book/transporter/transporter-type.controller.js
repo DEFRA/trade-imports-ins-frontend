@@ -60,7 +60,9 @@ const get = (request, toolkit) => {
   if (isTransporterTypeStart(request.query)) {
     clearTransporterAddInProgress(request)
     request.logger.info(
-      tenantFields({ organisationId: kit.requireOrganisationId(request) }),
+      {
+        ...tenantFields({ organisationId: kit.requireOrganisationId(request) })
+      },
       'Starting a new transporter, clearing the transporter being added'
     )
   }

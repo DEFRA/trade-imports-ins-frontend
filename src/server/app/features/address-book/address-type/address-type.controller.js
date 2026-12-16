@@ -53,7 +53,9 @@ const get = (request, toolkit) => {
   if (isAddressTypeStart(request.query)) {
     clearAddInProgress(request)
     request.logger.info(
-      tenantFields({ organisationId: kit.requireOrganisationId(request) }),
+      {
+        ...tenantFields({ organisationId: kit.requireOrganisationId(request) })
+      },
       'Starting a new address, clearing the address being added'
     )
   }
