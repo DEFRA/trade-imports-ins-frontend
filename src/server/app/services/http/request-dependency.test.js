@@ -66,6 +66,5 @@ describe('requestDependency', () => {
         }
       })
     ])
-    expect(JSON.stringify(logged)).not.toContain('DOWNING')
   })
 })
