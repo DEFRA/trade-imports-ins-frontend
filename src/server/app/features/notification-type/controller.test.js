@@ -27,6 +27,7 @@ const PLANTS_BASE_URL = 'http://localhost:3003'
 const HAND_OVER_MESSAGE =
   'Notification type chosen, handing over to the journey frontend'
 const RETURN_MESSAGE = 'Notification type kept, returning to the notification'
+const REQUEST_COMPLETED = { level: 'info', message: 'Request completed' }
 const GET_NOT_RECOGNISED_MESSAGE =
   'Returning notification not recognised, type question opened with nothing chosen'
 const POST_NOT_RECOGNISED_MESSAGE =
@@ -57,7 +58,7 @@ describe('#notificationTypeController', { concurrent: false }, () => {
     'tradeImportsPlantsFrontend.baseUrl'
   ])
   const getServer = startRealModeServer()
-  const { linesWithMessage: loggedWith } = recordEcsLogLines()
+  const { linesWithMessage: loggedWith, levelledMessages } = recordEcsLogLines()
 
   beforeEach(() => {
     config.set('csrf.enabled', false)
@@ -121,6 +122,10 @@ describe('#notificationTypeController', { concurrent: false }, () => {
           }
         }
       })
+    ])
+    expect(levelledMessages()).toEqual([
+      { level: 'info', message: RETURN_MESSAGE },
+      REQUEST_COMPLETED
     ])
   })
 
@@ -196,8 +201,7 @@ describe('#notificationTypeController', { concurrent: false }, () => {
     expect(summaryLink.attr('href')).toBe('#notificationType')
     expect($('.govuk-error-message').text()).toContain(ERROR_MESSAGE)
     expect(linkTextsInMain($)).toEqual([ERROR_MESSAGE])
-    expect(loggedWith(HAND_OVER_MESSAGE)).toEqual([])
-    expect(loggedWith(RETURN_MESSAGE)).toEqual([])
+    expect(levelledMessages()).toEqual([REQUEST_COMPLETED])
   })
 
   test('POST refuses a value the question does not offer and re-shows the error', async () => {
@@ -209,8 +213,7 @@ describe('#notificationTypeController', { concurrent: false }, () => {
     expect(load(result)('.govuk-error-summary__list a').text()).toBe(
       ERROR_MESSAGE
     )
-    expect(loggedWith(HAND_OVER_MESSAGE)).toEqual([])
-    expect(loggedWith(RETURN_MESSAGE)).toEqual([])
+    expect(levelledMessages()).toEqual([REQUEST_COMPLETED])
   })
 
   test.each(HAND_OVERS)('POST %s hands over to %s', async (value, location) => {
@@ -237,6 +240,10 @@ describe('#notificationTypeController', { concurrent: false }, () => {
           }
         }
       })
+    ])
+    expect(levelledMessages()).toEqual([
+      { level: 'info', message: HAND_OVER_MESSAGE },
+      REQUEST_COMPLETED
     ])
   })
 
