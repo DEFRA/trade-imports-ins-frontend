@@ -70,7 +70,7 @@ describe('#addressBookListTabs', () => {
   describe('logging the address type it serves in place of the one asked', () => {
     const IGNORED_ADDRESS_TYPE_MESSAGE =
       'Address book list ignored an address type it does not offer'
-    const { linesWithMessage: infoLogs } = recordEcsLogLines()
+    const { linesWithMessage } = recordEcsLogLines()
 
     test('logs an unknown address type once, with the organisation and the address type served', async () => {
       stubAddressPage(
@@ -83,7 +83,7 @@ describe('#addressBookListTabs', () => {
         'list-unknown-tab-log'
       )
 
-      expect(infoLogs(IGNORED_ADDRESS_TYPE_MESSAGE)).toEqual([
+      expect(linesWithMessage(IGNORED_ADDRESS_TYPE_MESSAGE)).toEqual([
         ecsLine({
           level: 'info',
           message: IGNORED_ADDRESS_TYPE_MESSAGE,
@@ -117,7 +117,7 @@ describe('#addressBookListTabs', () => {
       await readPage(url, 'list-known-tab-log')
 
       expect(scope.isDone()).toBe(true)
-      expect(infoLogs(IGNORED_ADDRESS_TYPE_MESSAGE)).toEqual([])
+      expect(linesWithMessage(IGNORED_ADDRESS_TYPE_MESSAGE)).toEqual([])
     })
   })
 

@@ -65,7 +65,7 @@ const postWithPrivateTypeChosen = async (server, sessionId, payload) => {
 
 describe('#privateTransporterController', { concurrent: false }, () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage: infoLogs } = recordEcsLogLines()
+  const { linesWithMessage } = recordEcsLogLines()
 
   test('GET without a transporter type chosen returns to the transporter type question, logging once', async () => {
     const response = await getPage(
@@ -75,7 +75,7 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     )
 
     expectRedirectTo(response, transporterTypePath())
-    expect(infoLogs(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
+    expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
       noTypeChosenLine({
         path: privateTransporterPath(),
         message: NO_TYPE_CHOSEN_MESSAGE,
@@ -93,7 +93,7 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     )
 
     expectRedirectTo(response, transporterTypePath())
-    expect(infoLogs(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
+    expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
       noTypeChosenLine({
         path: privateTransporterPath(),
         message: NO_TYPE_CHOSEN_MESSAGE,

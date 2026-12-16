@@ -40,7 +40,7 @@ const LOAD_FAILED_MESSAGE = 'Failed to load address book'
 
 describe('#addressBookListController', () => {
   const readPage = startServerWithPageReader()
-  const { linesWithMessage: infoLogs } = recordEcsLogLines()
+  const { linesWithMessage } = recordEcsLogLines()
 
   test("renders the results count, column headings, and each address's View link and country label", async () => {
     stubAddressPage({ page: '1' }, pageOf([highlandAddress, parisDepotAddress]))
@@ -141,7 +141,7 @@ describe('#addressBookListController', () => {
     expect(resultsLineOf($)).toBe('Showing 9-12 of 12')
     expect(bodyRowCountOf($)).toBe(2)
     expect(textOf($, '.govuk-pagination__item--current')).toBe('2')
-    expect(infoLogs(PAST_LAST_PAGE_MESSAGE)).toEqual([
+    expect(linesWithMessage(PAST_LAST_PAGE_MESSAGE)).toEqual([
       ecsLine({
         level: 'info',
         message: PAST_LAST_PAGE_MESSAGE,
@@ -254,7 +254,7 @@ describe('#addressBookListController', () => {
 
 describe('#addressBookListController — search term privacy', () => {
   const readPage = startServerWithPageReader()
-  const { linesWithMessage: infoLogs } = recordEcsLogLines()
+  const { linesWithMessage } = recordEcsLogLines()
 
   test('logs no trace of a typed search term when falling back past the last page', async () => {
     const SEARCH_TERM = 'confidential-trader-name'
@@ -273,7 +273,8 @@ describe('#addressBookListController — search term privacy', () => {
     )
 
     expect(statusCode).toBe(statusCodes.ok)
-    const [logged] = infoLogs(PAST_LAST_PAGE_MESSAGE)
+    const [logged] = linesWithMessage(PAST_LAST_PAGE_MESSAGE)
+    expect(logged['log.level']).toBe('info')
     expect(JSON.stringify(logged)).not.toContain(SEARCH_TERM)
     expect(logged.tenant.message).toContain(
       `searchTermLength ${SEARCH_TERM.length}`
@@ -283,7 +284,7 @@ describe('#addressBookListController — search term privacy', () => {
 
 describe('#addressBookListController — the Transporter tab', () => {
   const readPage = startServerWithPageReader()
-  const { linesWithMessage: infoLogs } = recordEcsLogLines()
+  const { linesWithMessage } = recordEcsLogLines()
 
   const stubTransporterPastLastPage = (query = {}) => ({
     pastLastPage: stubTransporterPage(
@@ -297,7 +298,7 @@ describe('#addressBookListController — the Transporter tab', () => {
   })
 
   const expectTransporterPastLastPageLogged = (tenantMessage) => {
-    expect(infoLogs(PAST_LAST_PAGE_MESSAGE)).toEqual([
+    expect(linesWithMessage(PAST_LAST_PAGE_MESSAGE)).toEqual([
       ecsLine({
         level: 'info',
         message: PAST_LAST_PAGE_MESSAGE,
@@ -368,7 +369,7 @@ describe('#addressBookListController — the Transporter tab', () => {
 
 describe('#addressBookListController when the address book cannot be reached', () => {
   const readPage = startServerWithPageReader()
-  const { linesWithMessage: errorLogs } = recordEcsLogLines()
+  const { linesWithMessage } = recordEcsLogLines()
 
   test('returns 500 with the heading, intro, Add button and filter but no results line or table, and logs the failure once', async () => {
     stubAddressBookUnavailable()
@@ -396,7 +397,7 @@ describe('#addressBookListController when the address book cannot be reached', (
     )
     expect(resultsLineOf($)).toBe('')
     expect(tableHeadingsOf($)).toEqual([])
-    expect(errorLogs(LOAD_FAILED_MESSAGE)).toEqual([
+    expect(linesWithMessage(LOAD_FAILED_MESSAGE)).toEqual([
       ecsLine({
         level: 'error',
         message: LOAD_FAILED_MESSAGE,

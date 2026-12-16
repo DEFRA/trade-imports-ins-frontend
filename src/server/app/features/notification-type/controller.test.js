@@ -270,7 +270,7 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServer()
-    const { linesWithMessage: warnedWith } = recordEcsLogLines()
+    const { linesWithMessage: loggedWith } = recordEcsLogLines()
     const { getPage, postType } = requestsTo(getServer)
 
     test('GET with a live animals notification checks Live animals alone and carries the reference and type in hidden fields', async () => {
@@ -311,7 +311,7 @@ describe(
         `notification-id=${SAMPLE_REFERENCE}&current-notification-type=unknown`
       )
 
-      expect(warnedWith(GET_NOT_RECOGNISED_MESSAGE)).toEqual([
+      expect(loggedWith(GET_NOT_RECOGNISED_MESSAGE)).toEqual([
         ecsLine({
           level: 'warn',
           message: GET_NOT_RECOGNISED_MESSAGE,
@@ -333,7 +333,7 @@ describe(
         'current-notification-type': 'unknown'
       })
 
-      expect(warnedWith(POST_NOT_RECOGNISED_MESSAGE)).toEqual([
+      expect(loggedWith(POST_NOT_RECOGNISED_MESSAGE)).toEqual([
         ecsLine({
           level: 'warn',
           message: POST_NOT_RECOGNISED_MESSAGE,
@@ -355,7 +355,7 @@ describe(
         'current-notification-type=unknown'
       )
 
-      expect(warnedWith(GET_NOT_RECOGNISED_MESSAGE)).toEqual([])
+      expect(loggedWith(GET_NOT_RECOGNISED_MESSAGE)).toEqual([])
     })
   }
 )

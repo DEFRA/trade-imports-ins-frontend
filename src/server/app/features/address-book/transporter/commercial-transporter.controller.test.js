@@ -73,7 +73,7 @@ const postWithCommercialTypeChosen = async (server, sessionId, payload) => {
 
 describe('#commercialTransporterController', { concurrent: false }, () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage: infoLogs } = recordEcsLogLines()
+  const { linesWithMessage } = recordEcsLogLines()
 
   test('GET without a transporter type chosen returns to the transporter type question, logging once', async () => {
     const response = await getPage(
@@ -83,7 +83,7 @@ describe('#commercialTransporterController', { concurrent: false }, () => {
     )
 
     expectRedirectTo(response, transporterTypePath())
-    expect(infoLogs(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
+    expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
       noTypeChosenLine({
         path: commercialTransporterPath(),
         message: NO_TYPE_CHOSEN_MESSAGE,
@@ -101,7 +101,7 @@ describe('#commercialTransporterController', { concurrent: false }, () => {
     )
 
     expectRedirectTo(response, transporterTypePath())
-    expect(infoLogs(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
+    expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
       noTypeChosenLine({
         path: commercialTransporterPath(),
         message: NO_TYPE_CHOSEN_MESSAGE,

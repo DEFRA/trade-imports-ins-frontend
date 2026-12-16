@@ -59,7 +59,6 @@ describe('IDM sign-in, behind an HTTP proxy', () => {
   configureIdm()
   restoreConfigAfterEach(['httpProxy'])
   const ecsLog = recordEcsLogLines()
-  const infoLogs = (message) => ecsLog.linesWithMessage(message)
   const proxiedLine = (hostnames) => ({
     ...ECS_PLATFORM_FIELDS,
     'log.level': 'info',
@@ -102,7 +101,9 @@ describe('IDM sign-in, behind an HTTP proxy', () => {
     expect(requestLines).toEqual(
       Array(DISCOVERY_ATTEMPTS).fill('CONNECT idm.example.test:443 HTTP/1.1')
     )
-    expect(infoLogs(PROXIED)).toEqual([proxiedLine(['idm.example.test'])])
+    expect(ecsLog.linesWithMessage(PROXIED)).toEqual([
+      proxiedLine(['idm.example.test'])
+    ])
     const idmSignIn = await server.inject({
       method: 'GET',
       url: idmPaths.signIn
@@ -122,7 +123,7 @@ describe('IDM sign-in, behind an HTTP proxy', () => {
       `CONNECT ${IDM_TOKEN_HOST}:443 HTTP/1.1`,
       `CONNECT ${IDM_KEYS_HOST}:443 HTTP/1.1`
     ])
-    expect(infoLogs(PROXIED)).toEqual([
+    expect(ecsLog.linesWithMessage(PROXIED)).toEqual([
       proxiedLine(['127.0.0.1']),
       proxiedLine(['127.0.0.1', IDM_TOKEN_HOST, IDM_KEYS_HOST])
     ])
@@ -139,7 +140,7 @@ describe('IDM sign-in, behind an HTTP proxy', () => {
 
     server = await startServerPastDiscoveryRetries()
 
-    expect(infoLogs(PROXIED)).toEqual([])
+    expect(ecsLog.linesWithMessage(PROXIED)).toEqual([])
     expect(Wreck.agents.https).toBe(originalHttpsAgent)
   })
 })

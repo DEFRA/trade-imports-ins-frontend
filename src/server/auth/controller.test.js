@@ -75,7 +75,6 @@ describe('#authController', () => {
 
   runAgainstServedOidcDiscovery(mockOidcConfig)
   const ecsLog = recordEcsLogLines()
-  const errorLogs = (message) => ecsLog.linesWithMessage(message)
   const signInRefusal = (message, fields) => ({
     ...ECS_PLATFORM_FIELDS,
     'log.level': 'error',
@@ -185,7 +184,7 @@ describe('#authController', () => {
     )
     expect(keys.isDone()).toBe(false)
     expect(await getServer().app.cache.get(sessionId)).toBeNull()
-    expect(errorLogs(missingOrganisation)).toEqual([
+    expect(ecsLog.linesWithMessage(missingOrganisation)).toEqual([
       signInRefusal(missingOrganisation, { user: { id: 'CRN123' } })
     ])
   })
@@ -209,7 +208,7 @@ describe('#authController', () => {
       expect.stringContaining('sid=')
     )
     expect(await getServer().app.cache.get(sessionId)).toBeNull()
-    expect(errorLogs(tokenRefused)).toEqual([
+    expect(ecsLog.linesWithMessage(tokenRefused)).toEqual([
       signInRefusal(tokenRefused, {
         user: { id: 'CRN123' },
         tenant: { id: 'org-1' },
@@ -228,7 +227,7 @@ describe('#authController', () => {
 
     expect(statusCode).toBe(statusCodes.ok)
     expect(payload).toContain(sharedEn.unauthorised.heading)
-    expect(errorLogs(bellFailed)).toEqual([
+    expect(ecsLog.linesWithMessage(bellFailed)).toEqual([
       signInRefusal(bellFailed, {
         error: ecsError(new Error('Missing defra-id request token cookie'))
       })
