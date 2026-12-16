@@ -15,6 +15,7 @@ import {
   ORIGIN_OR_CONSIGNOR_TAB_PATH,
   addressDeletePath,
   addressEditPath,
+  expectationsForRecordLines,
   expectRedirectTo,
   expectServerErrorPage,
   getPage,
@@ -36,12 +37,16 @@ import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
+import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
 import { pathWithReturn } from '../return-to.js'
 import { buildRows } from './view.controller.js'
 
 const UK_NAME = 'United Kingdom'
+
+const { expectInfoLine, expectRefusedCallErrorLine } =
+  expectationsForRecordLines({ addressId: ADDRESS_ID })
 const INS_HOME = '/'
 const BUTTON_GROUP = '.govuk-button-group'
 const SUMMARY_LIST_KEY = '.govuk-summary-list__key'
@@ -94,6 +99,7 @@ describe('#buildRows', () => {
 
 describe('GET /address-book/{addressId}', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordEcsLogLines()
 
   test("Should show the signed-in organisation's address field by field with the country by name", async () => {
     const scope = addressBookApi()
@@ -185,6 +191,10 @@ describe('GET /address-book/{addressId}', () => {
       await getPage(getServer(), addressPath(ADDRESS_ID), 'view-not-found'),
       addressBookPath()
     )
+    expectInfoLine(
+      linesWithMessage,
+      'No address is live at this id, redirecting away from its view page'
+    )
   })
 
   test("Should redirect to the address book for another organisation's address", async () => {
@@ -232,6 +242,11 @@ describe('GET /address-book/{addressId}', () => {
 
     expectServerErrorPage(
       await getPage(getServer(), addressPath(ADDRESS_ID), 'view-get-500')
+    )
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to load the address book entry',
+      'get-address'
     )
   })
 })
