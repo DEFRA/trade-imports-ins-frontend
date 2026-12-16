@@ -74,9 +74,9 @@ const unverifiedClaimsOf = (token) => {
   }
 }
 
-const idmIdsOf = ({ contactId, sessionId, correlationId }) => ({
+const idmIdsOf = ({ contactId, correlationId }) => ({
   ...userFields({ userId: contactId }),
-  ...tenantFields({ sessionId, correlationId })
+  ...tenantFields({ correlationId })
 })
 
 const decodedAccessTokenClaims = (accessToken, idToken) =>

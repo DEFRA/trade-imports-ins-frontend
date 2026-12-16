@@ -29,6 +29,8 @@ import {
 import { mockOidcConfig } from '../common/test-helpers/mock-oidc-config.js'
 import {
   ECS_PLATFORM_FIELDS,
+  ecsError,
+  ecsLine,
   recordEcsLogLines
 } from '../common/test-helpers/ecs-log-lines.js'
 import { restoreConfigAfterEach } from '../common/test-helpers/restore-config-after-each.js'
@@ -473,7 +475,7 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
     expect(loggedWith(SIGN_IN_FAILED)).toEqual([idmErrorLine()])
   })
 
-  test('Should show the unable to sign in page, and log the refusal with the IDM ids and no state, when the ID token is signed by a key IDM does not serve', async () => {
+  test('Should show the unable to sign in page, and log the refusal with the IDM user and correlation ids, when the ID token is signed by a key IDM does not serve', async () => {
     const tokenRefused = 'IDM ID token refused'
 
     const { payload } = await completeSignIn(
@@ -483,18 +485,16 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
 
     expectUnableToSignInPage(payload)
     expect(loggedWith(tokenRefused)).toEqual([
-      {
-        ...ECS_PLATFORM_FIELDS,
-        'log.level': 'error',
+      ecsLine({
+        level: 'error',
         message: tokenRefused,
-        user: { id: 'contact-1' },
-        tenant: {
-          message: 'sessionId idm-session-1, correlationId correlation-1'
-        },
-        error: expect.objectContaining({ message: expect.any(String) })
-      }
+        fields: {
+          user: { id: 'contact-1' },
+          tenant: { message: 'correlationId correlation-1' },
+          error: ecsError(new Error('No signing key other-key served'))
+        }
+      })
     ])
-    expect(JSON.stringify(loggedWith(tokenRefused))).not.toContain(IDM_STATE)
   })
 
   test('Should show the unable to sign in page and log the decode failure when the ID token cannot be decoded', async () => {
