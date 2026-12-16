@@ -9,6 +9,7 @@ import { recordEmfDocuments } from '../common/test-helpers/emf-documents.js'
 import { mockOidcConfig } from '../common/test-helpers/mock-oidc-config.js'
 import {
   ECS_PLATFORM_FIELDS,
+  ecsError,
   ecsRequestFields,
   recordEcsLogLines
 } from '../common/test-helpers/ecs-log-lines.js'
@@ -212,7 +213,7 @@ describe('#authController', () => {
       signInRefusal(tokenRefused, {
         user: { id: 'CRN123' },
         tenant: { id: 'org-1' },
-        error: expect.objectContaining({ message: expect.any(String) })
+        error: ecsError(new Error('No signing key other-key served'))
       })
     ])
   })
@@ -229,7 +230,7 @@ describe('#authController', () => {
     expect(payload).toContain(sharedEn.unauthorised.heading)
     expect(errorLogs(bellFailed)).toEqual([
       signInRefusal(bellFailed, {
-        error: expect.objectContaining({ message: expect.any(String) })
+        error: ecsError(new Error('Missing defra-id request token cookie'))
       })
     ])
   })
