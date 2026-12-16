@@ -288,8 +288,9 @@ adds to that shape for a journey:
   ticked roles stay ticked when the page is shown again with errors, and the
   save carries `rolesToSaveForParty`: the party's own role and the
   ticked roles the party's page offers (logging any it discards at info, with
-  the notification in `event.reference` and the journey type and the
-  fulfilment id in `tenant.message`).
+  the organisation in `tenant.id`, the notification in `event.reference`, and
+  the journey type, the fulfilment id and the discarded roles in
+  `tenant.message`).
 - `cancelUrlFor(addMode, handshakeContext)` is the one owner of where Cancel
   goes: the address book or a role's journey with the `cancel` landing.
 - `add.njk` renders Cancel by `addMode` and picks each label: from the address
