@@ -158,7 +158,7 @@ describe('#authController', () => {
     expectSessionCookieCleared(headers)
   })
 
-  test("GET /auth/sign-in-oidc renders unauthorised, linking to /auth/sign-in, without checking the token, and logs the refusal with the user's ids, when organisationId is missing", async () => {
+  test("GET /auth/sign-in-oidc renders unauthorised, linking to /auth/sign-in, without checking the token, and logs the refusal with the user's id, when organisationId is missing", async () => {
     const sessionId = 'signin-oidc-no-organisation'
     const missingOrganisation =
       'Sign-in rejected: missing organisationId in Defra ID token'
