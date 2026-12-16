@@ -1,3 +1,5 @@
+import { STATUS_CODES } from 'node:http'
+
 import { expect } from 'vitest'
 
 import { ADDRESS_TYPES } from '../../app/services/address-book/index.js'
@@ -8,7 +10,10 @@ import {
   transporterTypePath
 } from '../../app/shared/paths.js'
 import { statusCodes } from '../constants/status-codes.js'
+import { RefusedCallError } from '../../app/services/http/dependency-error.js'
+import { namedValuesText } from '../helpers/logging/named-values-text.js'
 import { ORGANISATION_ID_HEADER } from '../helpers/organisation-scoped-headers.js'
+import { ecsError, ecsLine } from './ecs-log-lines.js'
 import { addressBookApi } from './real-mode.js'
 import { ORGANISATION_ID, sessionAuth } from './session-auth.js'
 
@@ -328,4 +333,48 @@ export const expectRedirectTo = ({ statusCode, headers }, location) => {
 export const expectServerErrorPage = ({ statusCode, result }) => {
   expect(statusCode).toBe(statusCodes.internalServerError)
   expect(result).toContain('Something went wrong')
+}
+
+export const addressBookRefusalError = (
+  operation,
+  {
+    status = statusCodes.serviceUnavailable,
+    statusText = STATUS_CODES[status]
+  } = {}
+) =>
+  ecsError(
+    new RefusedCallError(
+      { dependency: 'address-book', operation },
+      { status, statusText }
+    )
+  )
+
+export const expectationsForRecordLines = (recordIds) => {
+  const expectOneLine = (linesWithMessage, { level, message, error }) =>
+    expect(linesWithMessage(message)).toEqual([
+      ecsLine({
+        level,
+        message,
+        fields: {
+          tenant: { id: ORGANISATION_ID, message: namedValuesText(recordIds) },
+          ...(error ? { error } : {})
+        }
+      })
+    ])
+
+  return {
+    expectInfoLine: (linesWithMessage, message) =>
+      expectOneLine(linesWithMessage, { level: 'info', message }),
+    expectRefusedCallErrorLine: (
+      linesWithMessage,
+      message,
+      operation,
+      { level = 'error', ...refusal } = {}
+    ) =>
+      expectOneLine(linesWithMessage, {
+        level,
+        message,
+        error: addressBookRefusalError(operation, refusal)
+      })
+  }
 }

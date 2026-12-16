@@ -15,6 +15,7 @@ import {
   DESTINATION_TAB_PATH,
   ORIGIN_OR_CONSIGNOR_TAB_PATH,
   addressDeletePath,
+  expectationsForRecordLines,
   expectRedirectTo,
   expectServerErrorPage,
   getPage,
@@ -29,6 +30,7 @@ import {
   STORED_DESTINATION_ADDRESS
 } from '../../../../common/test-helpers/address-book-requests.js'
 import { openEmptyAddressBookWithCookiesFrom } from '../../../../common/test-helpers/open-empty-address-book-with-cookies.js'
+import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
 import { pathWithReturn } from '../return-to.js'
@@ -38,6 +40,9 @@ import {
 } from './delete.controller.js'
 
 const UK_NAME = 'United Kingdom'
+
+const { expectInfoLine, expectRefusedCallErrorLine } =
+  expectationsForRecordLines({ addressId: ADDRESS_ID })
 
 const getDelete = (server, sessionId, returnTo) =>
   getPage(
@@ -120,6 +125,7 @@ describe('#deletedSuccessMessage', () => {
 
 describe('GET /address-book/{addressId}/delete', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordEcsLogLines()
 
   test('Should render the confirmation with one Address summary row, the warning, Yes, delete and a No, cancel link', async () => {
     serveStoredAddress()
@@ -213,6 +219,10 @@ describe('GET /address-book/{addressId}/delete', () => {
       await getDelete(getServer(), 'delete-get-404'),
       addressBookPath()
     )
+    expectInfoLine(
+      linesWithMessage,
+      'Address not live, redirecting away from its delete page'
+    )
   })
 
   test('Should redirect to the address book for soft-deleted tombstones', async () => {
@@ -239,6 +249,11 @@ describe('GET /address-book/{addressId}/delete', () => {
     serveAddressBookServerError(addressApiPath(ADDRESS_ID))
 
     expectServerErrorPage(await getDelete(getServer(), 'delete-get-500'))
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to load address for delete',
+      'get-address'
+    )
   })
 
   describe('with a return', () => {
@@ -264,6 +279,7 @@ describe('GET /address-book/{addressId}/delete', () => {
 
 describe('POST /address-book/{addressId}/delete', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordEcsLogLines()
 
   const interceptDeleteOf = (addressId) =>
     addressBookApi().delete(addressApiPath(addressId))
@@ -291,6 +307,7 @@ describe('POST /address-book/{addressId}/delete', () => {
       addressBookPath()
     )
     deletion.expectNotSent()
+    expectInfoLine(linesWithMessage, 'Address not live, nothing to delete')
   })
 
   test('Should treat a 404 from the delete itself as already deleted', async () => {
@@ -304,6 +321,7 @@ describe('POST /address-book/{addressId}/delete', () => {
       addressBookPath()
     )
     expect(scope.isDone()).toBe(true)
+    expectInfoLine(linesWithMessage, 'Address already gone when deleted')
   })
 
   test('Should return 500 when the address book rejects the delete with a server error', async () => {
@@ -313,6 +331,11 @@ describe('POST /address-book/{addressId}/delete', () => {
     })
 
     expectServerErrorPage(await postDelete(getServer(), 'delete-post-500'))
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to delete address',
+      'delete-address'
+    )
   })
 
   test("Should send the delete for the organisation and redirect to the address's tab", async () => {
