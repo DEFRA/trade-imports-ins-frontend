@@ -7,10 +7,10 @@ trust our sign-in and know what a stub of IDM must copy.
 
 The suite runs against one of two IDMs:
 
-| `IDM_UNDER_TEST`     | IDM                                                                                                              | Needs                                                       |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `stub` (the default) | the [IDM stub](https://github.com/DEFRA/trade-imports-idm-stub), in the workspace stack                          | Docker and the workspace's `tim`                            |
-| `cpdev`              | IDM in cpdev, signing in through Government Gateway                                                              | IDM client secrets and two Government Gateway test accounts |
+| `IDM_UNDER_TEST`     | IDM                                                                                     | Needs                                                       |
+| -------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `stub` (the default) | the [IDM stub](https://github.com/DEFRA/trade-imports-idm-stub), in the workspace stack | Docker and the workspace's `tim`                            |
+| `cpdev`              | IDM in cpdev, signing in through Government Gateway                                     | IDM client secrets and two Government Gateway test accounts |
 
 `npm test` does not run these tests. Run them with `npm run test:contract`
 from the repository root. GitHub Actions runs them too: see
@@ -205,6 +205,7 @@ workspace stack's IDM stub and against IDM in cpdev, in two jobs.
 | A pull request that changes `contract/`, `vitest.contract.config.js` or the workflow                                 | yes              | no                   | fails the pull request's `IDM contract tests` check |
 | Any other pull request                                                                                               | no               | no                   | `IDM contract tests` passes                         |
 | A workspace pull request that changes the stub or how tim starts it (its own workflow, in `trade-imports-workspace`) | yes              | no                   | fails that pull request's `IDM contract tests`      |
+| A `trade-imports-idm-stub` pull request, once its branch image publishes (its own workflow, in that repo)            | yes              | no                   | fails that pull request's `IDM contract tests`      |
 | Daily at 06:00 UTC                                                                                                   | yes              | yes                  | fails the run, and blocks nothing                   |
 | On demand, from the Actions tab or `gh workflow run`                                                                 | yes              | yes                  | fails the run, and blocks nothing                   |
 
@@ -232,9 +233,13 @@ branch name, or `main` when the workspace has no such branch, starts its IDM
 stub with `tim docker up --branch <branch> --profile idm`, and runs
 `npm run test:contract`. It needs no secrets. The stub is the
 `trade-imports-idm-stub` image: its tag for the branch when the stub repo has
-published one, else `latest`. A workspace pull request that changes the stub or how tim starts it runs this
-suite against the stub it then starts: a change under `docker/stack/`, to tim's
-stack or `docker` command code or its packages, or to that workflow. It checks
+published one, else `latest`. A workspace pull request that changes the stub
+or how tim starts it runs this suite against the stub it then starts: a change
+under `docker/stack/`, to tim's stack or `docker` command code or its
+packages, or to that workflow. A `trade-imports-idm-stub` pull request runs it
+once its "Publish Branch Image" run succeeds: the stub repo's
+`idm-contract-tests.yml` calls the workspace workflow with the pull request's
+branch name and reports `IDM contract tests` on that pull request. Both check
 this repository out on the same branch name, or `main`.
 
 The cpdev job runs `npm run test:contract` with `IDM_UNDER_TEST=cpdev`. It
