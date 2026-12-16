@@ -9,7 +9,7 @@ The suite runs against one of two IDMs:
 
 | `IDM_UNDER_TEST`     | IDM                                                                                                              | Needs                                                       |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `stub` (the default) | the [IDM stub](https://github.com/DEFRA/customer-identity-performance-stub/tree/develop), in the workspace stack | Docker and the workspace's `tim`                            |
+| `stub` (the default) | the [IDM stub](https://github.com/DEFRA/trade-imports-idm-stub), in the workspace stack                          | Docker and the workspace's `tim`                            |
 | `cpdev`              | IDM in cpdev, signing in through Government Gateway                                                              | IDM client secrets and two Government Gateway test accounts |
 
 `npm test` does not run these tests. Run them with `npm run test:contract`
@@ -103,25 +103,19 @@ test is an ordinary test.
 
 ### Start the stub
 
-The suite runs against the workspace stack's IDM stub, on port 3200. Its
-version is the commit in the workspace's `docker/stack/stubs.compose.yml`,
-the same one the suite runs against in GitHub Actions. You need Docker and
-the workspace's `tim`.
+The suite runs against the workspace stack's IDM stub,
+`trade-imports-idm-stub`, on port 3200: our copy of the IDM team's stub. You need Docker and the workspace's `tim`.
 
-From the workspace's root, with the stack already running:
+From the workspace's root, whether or not the stack is running:
 
 ```bash
 tim docker up --profile idm
 ```
 
-With no stack running, start MongoDB with it:
-
-```bash
-tim docker up --profile database --profile idm
-```
-
-The first start builds the stub, which takes a minute or two. The stub
-registers the suite's client (`ins-frontend-contract`, with the
+This pulls the stub's `latest` image, and starts the stack's Redis with it.
+Add `--branch <branch>` to use the stub's branch image when it has one, or run
+`tim docker dev --with idm` to build it from the workspace's
+`repos/trade-imports-idm-stub`. The stub registers the suite's client (`ins-frontend-contract`, with the
 `http://localhost:3002/auth/callback` redirect) and answers the Admin API on
 the key `stack-idm-admin-key`. These are local test values, not secrets.
 
@@ -213,8 +207,9 @@ workspace stack's IDM stub and against IDM in cpdev, in two jobs.
 | On demand, from the Actions tab or `gh workflow run`                                                                 | yes              | yes                  | fails the run, and blocks nothing                   |
 
 `IDM contract tests` reports on every pull request, so it can be a
-required check. On a pull request it reflects the stub at the workspace's
-pinned commit only, so a failure most likely comes from the change itself.
+required check. On a pull request it runs against the stub's `latest` image,
+or its image for the same branch name, so a failure most likely comes from
+the change itself.
 
 Real IDM never blocks a merge. Our end-to-end tests will rely on it in CDP
 test without blocking merges, so this service is held to the same rule. To
@@ -232,10 +227,10 @@ there would only repeat the last one.
 
 The stub job checks out `trade-imports-workspace` on the pull request's
 branch name, or `main` when the workspace has no such branch, starts its IDM
-stub with `tim docker up --profile database --profile idm`, and runs
-`npm run test:contract`. It needs no secrets. The stub has no releases yet,
-so its version is a commit in the workspace's `docker/stack/stubs.compose.yml`.
-A workspace pull request that changes the stub or how tim starts it runs this
+stub with `tim docker up --branch <branch> --profile idm`, and runs
+`npm run test:contract`. It needs no secrets. The stub is the
+`trade-imports-idm-stub` image: its tag for the branch when the stub repo has
+published one, else `latest`. A workspace pull request that changes the stub or how tim starts it runs this
 suite against the stub it then starts: a change under `docker/stack/`, to tim's
 stack or `docker` command code or its packages, or to that workflow. It checks
 this repository out on the same branch name, or `main`.
@@ -279,7 +274,7 @@ them, and we do not control IDM.
   workspace's `docker/stack/stubs.compose.yml` sets a different
   `ADMIN_API_KEY` from the suite's `stack-idm-admin-key`. Any other status
   means the stub refused the account or failed: read its body, and the
-  stub's logs with `tim docker logs customer-identity-performance-stub --no-follow`.
+  stub's logs with `tim docker logs idm-stub --no-follow`.
 - **`fetch failed`** on a test user's set-up: the stub is not running. Start
   it with `tim docker up --profile idm`, as in [Start the stub](#start-the-stub).
 - **A claim, relationship or role does not match**: IDM sent back
