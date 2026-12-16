@@ -181,7 +181,7 @@ describe('#authPlugin, in stub mode', () => {
 describe('#authPlugin, when Defra ID discovery fails', () => {
   runInRealMode()
 
-  test('Should refuse to start after discovery retries are exhausted', async () => {
+  test('Should refuse to start when Defra ID discovery keeps failing', async () => {
     discoveryUrlRequest({ persist: true }).reply(
       statusCodes.internalServerError
     )
