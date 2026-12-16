@@ -3,7 +3,10 @@ import nock from 'nock'
 import { config } from '../config/config.js'
 import { refreshTokens, TOKEN_ENDPOINT_TIMEOUT_MS } from './refresh-tokens.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
-import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
+import {
+  expectedExternalCallLine,
+  recordEcsLogLines
+} from '../server/common/test-helpers/ecs-log-lines.js'
 import { runAgainstServedOidcDiscovery } from '../server/common/test-helpers/serve-oidc-discovery.js'
 import { statusCodes } from '../server/common/constants/status-codes.js'
 import { replyAfter } from './reply-after.test-support.js'
@@ -93,9 +96,15 @@ describe('#refreshTokens', () => {
     expect(await emf.externalCallsForOperation('token-refresh')).toEqual([
       { dependency: 'defra-id', operation: 'token-refresh', failure: 0 }
     ])
-    const line = ecsLog.externalCallLine('defra-id/token-refresh')
-    expect(line.message).toBe('External call completed')
-    expect(line.tenant).toEqual({ message: 'interfaceId SYN-13' })
+    expect(ecsLog.externalCallLine('defra-id/token-refresh')).toEqual(
+      expectedExternalCallLine({
+        level: 'info',
+        action: 'defra-id/token-refresh',
+        outcome: 'success',
+        interfaceId: 'SYN-13',
+        fields: { trace: { id: traceId } }
+      })
+    )
   })
 
   test('Should reject and measure a failure when the token endpoint fails', async () => {

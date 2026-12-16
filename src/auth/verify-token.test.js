@@ -13,7 +13,10 @@ import { OIDC_DOCUMENT_TIMEOUT_MS } from './get-oidc-config.js'
 import { statusCodes } from '../server/common/constants/status-codes.js'
 import { replyAfter } from './reply-after.test-support.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
-import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
+import {
+  expectedExternalCallLine,
+  recordEcsLogLines
+} from '../server/common/test-helpers/ecs-log-lines.js'
 import {
   applyIdmSettings,
   idmDiscoveryDocument,
@@ -150,9 +153,15 @@ describe('#verifyToken', () => {
       expect(await emf.externalCallsForOperation('jwks')).toEqual([
         { dependency: 'defra-id', operation: 'jwks', failure: 0 }
       ])
-      const line = ecsLog.externalCallLine('defra-id/jwks')
-      expect(line.message).toBe('External call completed')
-      expect(line.tenant).toEqual({ message: 'interfaceId SYN-12' })
+      expect(ecsLog.externalCallLine('defra-id/jwks')).toEqual(
+        expectedExternalCallLine({
+          level: 'info',
+          action: 'defra-id/jwks',
+          outcome: 'success',
+          interfaceId: 'SYN-12',
+          fields: { trace: { id: traceId } }
+        })
+      )
     })
   })
 

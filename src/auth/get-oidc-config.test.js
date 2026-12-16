@@ -12,7 +12,10 @@ import {
   idmSettingKeys
 } from '../server/common/test-helpers/idm-sign-in-settings.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
-import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
+import {
+  expectedExternalCallLine,
+  recordEcsLogLines
+} from '../server/common/test-helpers/ecs-log-lines.js'
 import {
   discoveryUrlRequest,
   runAgainstMockOidcDiscoveryUrl,
@@ -87,9 +90,14 @@ describe('#getOidcConfig', () => {
       operation: 'openid-configuration',
       failure: 0
     })
-    const line = ecsLog.onlyExternalCallLine()
-    expect(line.message).toBe('External call completed')
-    expect(line).not.toHaveProperty('tenant')
+    expect(ecsLog.onlyExternalCallLine()).toEqual(
+      expectedExternalCallLine({
+        level: 'info',
+        action: 'defra-id/openid-configuration',
+        outcome: 'success',
+        fields: { trace: { id: traceId } }
+      })
+    )
   })
 
   test('Should return the hidden IDM sign-in discovery document from its own URL, measured as idm openid-configuration', async () => {
