@@ -1,5 +1,7 @@
 import { vi } from 'vitest'
 import { getOidcConfigWithRetry } from './get-oidc-config-with-retry.js'
+import { config } from '../config/config.js'
+import { restoreConfigAfterEach } from '../server/common/test-helpers/restore-config-after-each.js'
 import { isErrorLogged } from '../server/common/helpers/logging/logged-error.js'
 import {
   hiddenIdmSignInProvider,
@@ -13,19 +15,11 @@ import {
 } from '../server/common/test-helpers/ecs-log-lines.js'
 
 const wreckGetMock = vi.hoisted(() => vi.fn())
-const configGetMock = vi.hoisted(() => vi.fn())
 const getTraceIdMock = vi.hoisted(() => vi.fn())
 
 vi.mock('@hapi/wreck', () => ({
   default: { get: wreckGetMock }
 }))
-
-vi.mock('../config/config.js', async (importOriginal) => {
-  const { config } = await importOriginal()
-  return {
-    config: { get: (key) => configGetMock(key) ?? config.get(key) }
-  }
-})
 
 vi.mock('@defra/hapi-tracing', () => ({
   getTraceId: getTraceIdMock
@@ -46,6 +40,7 @@ describe('getOidcConfigWithRetry', () => {
   const payload = { authorization_endpoint: 'https://defra-id-stub/auth' }
 
   const ecsLog = recordEcsLogLines()
+  restoreConfigAfterEach(['defraId.oidcDiscoveryUrl', 'idm.oidcDiscoveryUrl'])
   const retryWarnings = () =>
     ecsLog.linesWithMessage('OIDC discovery failed, retrying')
   const failureErrors = () => ecsLog.linesWithMessage('OIDC discovery failed')
@@ -54,14 +49,9 @@ describe('getOidcConfigWithRetry', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     wreckGetMock.mockReset()
-    configGetMock.mockReset()
     getTraceIdMock.mockReset()
 
-    configGetMock.mockImplementation((key) => {
-      if (key === 'defraId.oidcDiscoveryUrl') return discoveryUrl
-      if (key === 'tracing.header') return 'x-cdp-request-id'
-      if (key === 'metrics.namespace') return 'trade-imports-ins-frontend'
-    })
+    config.set('defraId.oidcDiscoveryUrl', discoveryUrl)
     getTraceIdMock.mockReturnValue('test-trace-id')
 
     logger = createLogger()
@@ -150,12 +140,7 @@ describe('getOidcConfigWithRetry', () => {
   test("logs the given provider's discovery URL in its retry warnings and final error", async () => {
     const idmDiscoveryUrl =
       'https://idm.example/idphub/b2c/.well-known/openid-configuration'
-    configGetMock.mockImplementation((key) => {
-      if (key === 'defraId.oidcDiscoveryUrl') return discoveryUrl
-      if (key === 'idm.oidcDiscoveryUrl') return idmDiscoveryUrl
-      if (key === 'tracing.header') return 'x-cdp-request-id'
-      if (key === 'metrics.namespace') return 'trade-imports-ins-frontend'
-    })
+    config.set('idm.oidcDiscoveryUrl', idmDiscoveryUrl)
     wreckGetMock.mockRejectedValue(timedOut())
 
     const tracked = getOidcConfigWithRetry(
