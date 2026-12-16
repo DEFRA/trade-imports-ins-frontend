@@ -158,22 +158,20 @@ describe('#honouredReturnOf refusal log', () => {
     })
 
   test.each([
-    ['not a single value', ['/', '/x']],
-    ['unsafe characters', BACKSLASH_PATH],
+    ['not a single value', ['/', '/x'], '/,/x'],
+    ['unsafe characters', BACKSLASH_PATH, BACKSLASH_PATH],
     [
       'not an INS path, a live-animals path or an animals frontend URL',
+      OTHER_ORIGIN_URL,
       OTHER_ORIGIN_URL
     ]
   ])(
     'Should log the reason %s with the refused return',
-    (reason, requestedReturn) => {
+    (reason, requestedReturn, loggedReturn) => {
       refuse(requestedReturn)
 
       expect(lines()).toEqual([
-        refusalLine({
-          requestedReturn: [requestedReturn].flat().join(','),
-          reason
-        })
+        refusalLine({ requestedReturn: loggedReturn, reason })
       ])
     }
   )
