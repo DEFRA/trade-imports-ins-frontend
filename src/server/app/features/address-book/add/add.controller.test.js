@@ -5,6 +5,7 @@ import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
   addressAddPath,
   addressBookPath,
+  addressBookRefusalError,
   ADDRESS_FORM_LABELS,
   ADDRESS_ID,
   addressTypeStartPath,
@@ -102,6 +103,35 @@ const handBackLine = (handshake) =>
     }
   })
 
+const expectAddressAddedLine = (linesWithMessage) =>
+  expect(linesWithMessage('Address added from the address book')).toEqual([
+    ecsLine({
+      level: 'info',
+      message: 'Address added from the address book',
+      fields: {
+        tenant: {
+          id: ORGANISATION_ID,
+          message: `addressId ${ADDRESS_ID}, addressType ${ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR}`
+        }
+      }
+    })
+  ])
+
+const expectCreateFailedLine = (linesWithMessage) =>
+  expect(linesWithMessage('Failed to create address')).toEqual([
+    ecsLine({
+      level: 'error',
+      message: 'Failed to create address',
+      fields: {
+        error: addressBookRefusalError('create-address'),
+        tenant: {
+          id: ORGANISATION_ID,
+          message: `addressType ${ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR}`
+        }
+      }
+    })
+  ])
+
 const CAPTION_SELECTOR = '.govuk-caption-l'
 const FORM_LABEL_SELECTOR = 'form label'
 const FORM_LINK = 'form a.govuk-link'
@@ -189,6 +219,7 @@ beforeEach(() => {
 
 describe('#addressBookAddController', { concurrent: false }, () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordEcsLogLines()
 
   test('GET sets Cache-Control: no-store', async () => {
     const { headers, statusCode } = await getAddWithTypeChosen(
@@ -303,6 +334,7 @@ describe('#addressBookAddController', { concurrent: false }, () => {
         `${STORED_ADDRESS.name} address added to your address book`
       )
     ])
+    expectAddressAddedLine(linesWithMessage)
   })
 
   test('POST shows the recoverable-error banner when the address book rejects the save with a server error', async () => {
@@ -323,6 +355,7 @@ describe('#addressBookAddController', { concurrent: false }, () => {
     )
     expect(result).toContain(`value="${STORED_ADDRESS.name}"`)
     expect(headers['cache-control']).toBe('no-store')
+    expectCreateFailedLine(linesWithMessage)
   })
 
   test('POST sends the trimmed form fields and the ticked roles, and no address type or anything else, to the address book', async () => {
@@ -1312,6 +1345,23 @@ describe(
         $,
         SERVED_COUNTRY_NAMES
       )
+      expect(loggedWith('Address book refused the new address')).toEqual([
+        ecsLine({
+          level: 'warn',
+          message: 'Address book refused the new address',
+          fields: {
+            event: { reference: CONSIGNEE_HANDSHAKE['notification-id'] },
+            error: addressBookRefusalError('create-address', {
+              status: statusCodes.badRequest,
+              statusText: 'Bad Request'
+            }),
+            tenant: {
+              id: ORGANISATION_ID,
+              message: `journeyType ${CONSIGNEE_HANDSHAKE['journey-type']}, fulfilmentId ${CONSIGNEE_HANDSHAKE['fulfilment-id']}`
+            }
+          }
+        })
+      ])
     })
 
     test('Cancel from a role handshake returns to the journey with the cancel landing and no address', async () => {
@@ -1322,6 +1372,19 @@ describe(
         }),
         returnUrlFor(CONSIGNOR_HANDSHAKE, { landing: ADDRESS_LANDING.CANCEL })
       )
+      expect(loggedWith('Cancel handed back to the journey')).toEqual([
+        ecsLine({
+          level: 'info',
+          message: 'Cancel handed back to the journey',
+          fields: {
+            event: { reference: CONSIGNOR_HANDSHAKE['notification-id'] },
+            tenant: {
+              id: ORGANISATION_ID,
+              message: `journeyType ${CONSIGNOR_HANDSHAKE['journey-type']}, fulfilmentId ${CONSIGNOR_HANDSHAKE['fulfilment-id']}`
+            }
+          }
+        })
+      ])
     })
   }
 )
