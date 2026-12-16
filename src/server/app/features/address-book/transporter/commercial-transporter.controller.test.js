@@ -15,8 +15,8 @@ import {
   commercialTransporterPath,
   serveTransporterCreationCapturingBody,
   transportersApiPath,
-  transporterTypePath,
-  TRANSPORTER_ID
+  TRANSPORTER_ID,
+  transporterTypePath
 } from '../../../../common/test-helpers/address-book-requests.js'
 import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
