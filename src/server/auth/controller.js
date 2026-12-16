@@ -44,7 +44,7 @@ export const authController = {
       if (!request.auth.isAuthenticated) {
         request.logger?.error(
           { err: request.auth.error },
-          'Bell auth failed for /auth/sign-in-oidc'
+          `Bell auth failed for ${authPaths.signInOidc}`
         )
         return renderUnableToSignIn(h, { signInUrl: authPaths.signIn })
       }
@@ -67,7 +67,7 @@ export const authController = {
             err,
             ...signInIdsFields(profile)
           },
-          'Token verification failed for /auth/sign-in-oidc'
+          `Token verification failed for ${authPaths.signInOidc}`
         )
         return renderUnableToSignIn(h, { signInUrl: authPaths.signIn })
       }
