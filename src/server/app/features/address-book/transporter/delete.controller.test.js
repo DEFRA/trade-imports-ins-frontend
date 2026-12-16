@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
   COUNTRIES,
+  expectationsForRecordLines,
   expectRedirectTo,
   expectServerErrorPage,
   getPage,
@@ -19,6 +20,7 @@ import {
   transporterApiPath,
   TRANSPORTER_TAB_PATH
 } from '../../../../common/test-helpers/address-book-requests.js'
+import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { addressBookApi } from '../../../../common/test-helpers/real-mode.js'
 import { textOf } from '../../../../common/test-helpers/rendered-text.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
@@ -34,6 +36,9 @@ import {
 } from './delete.controller.js'
 
 const TRANSPORTER_ID = STORED_TRANSPORTER.id
+
+const { expectInfoLine, expectRefusedCallErrorLine } =
+  expectationsForRecordLines({ transporterId: TRANSPORTER_ID })
 const DELETE_PATH = transporterDeletePath(TRANSPORTER_ID)
 const BACK_LINK = '.govuk-back-link'
 const INS_HOME = '/'
@@ -86,6 +91,7 @@ describe('#deletedSuccessMessage', () => {
 
 describe('GET /address-book/transporter/{id}/delete', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordEcsLogLines()
 
   test('Should ask for confirmation, summarising the transporter it would delete', async () => {
     serveStoredTransporter()
@@ -159,6 +165,10 @@ describe('GET /address-book/transporter/{id}/delete', () => {
       await getPage(getServer(), DELETE_PATH, 'transporter-delete-not-live'),
       TRANSPORTER_TAB_PATH
     )
+    expectInfoLine(
+      linesWithMessage,
+      'Transporter not live, redirecting away from its delete page'
+    )
   })
 
   test("Should redirect to the Transporter tab for another organisation's transporter", async () => {
@@ -191,11 +201,17 @@ describe('GET /address-book/transporter/{id}/delete', () => {
     expectServerErrorPage(
       await getPage(getServer(), DELETE_PATH, 'transporter-delete-error')
     )
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to load transporter for delete',
+      'get-transporter'
+    )
   })
 })
 
 describe('POST /address-book/transporter/{id}/delete', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordEcsLogLines()
 
   const interceptUnwantedDelete = () =>
     interceptAddressBookRequest('DELETE', transporterApiPath(TRANSPORTER_ID))
@@ -231,6 +247,7 @@ describe('POST /address-book/transporter/{id}/delete', () => {
       TRANSPORTER_TAB_PATH
     )
     deletion.expectNotSent()
+    expectInfoLine(linesWithMessage, 'Transporter not live, nothing to delete')
   })
 
   test('Should redirect to the Transporter tab when the transporter went while being deleted', async () => {
@@ -248,6 +265,7 @@ describe('POST /address-book/transporter/{id}/delete', () => {
       ),
       TRANSPORTER_TAB_PATH
     )
+    expectInfoLine(linesWithMessage, 'Transporter already gone when deleted')
   })
 
   test('Should show the service error page when the deletion fails', async () => {
@@ -263,6 +281,11 @@ describe('POST /address-book/transporter/{id}/delete', () => {
         'transporter-delete-post-error',
         {}
       )
+    )
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to delete transporter',
+      'delete-transporter'
     )
   })
 })
