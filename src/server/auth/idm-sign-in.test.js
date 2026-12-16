@@ -150,10 +150,7 @@ describe('IDM sign-in, when IDM discovery fails', () => {
       ecsLine({
         level: 'error',
         message: discoveryFailed,
-        fields: {
-          url: { full: idmSettings.oidcDiscoveryUrl },
-          error: ecsError(new Error('OIDC discovery failed'))
-        }
+        fields: { url: { full: idmSettings.oidcDiscoveryUrl } }
       })
     ])
   })

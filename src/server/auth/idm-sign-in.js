@@ -18,6 +18,7 @@ import {
   unauthorisedPage
 } from '../app/auth/page.js'
 import { base, SURFACES } from '../app/shared/kit.js'
+import { isErrorLogged } from '../common/helpers/logging/logged-error.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
 import {
   tenantFields,
@@ -211,7 +212,9 @@ const sendIdmCallsThroughProxy = (idmUrls) => {
 const discoverIdm = (discoveryUrl) =>
   getOidcConfigWithRetry(logger, hiddenIdmSignInProvider).catch((err) => {
     logger.error(
-      { err, url: { full: discoveryUrl } },
+      isErrorLogged(err)
+        ? { url: { full: discoveryUrl } }
+        : { err, url: { full: discoveryUrl } },
       'IDM discovery failed, IDM sign-in not served'
     )
     return null
