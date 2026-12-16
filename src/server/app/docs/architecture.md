@@ -172,8 +172,10 @@ notification reference in `event.reference`, the reason in `event.reason`, the
 organisation in `tenant.id`, the Defra ID contact in `user.id` and every other
 value in `tenant.message`. The request-scope mixin in
 [`logger-options.js`](../../common/helpers/logging/logger-options.js) adds the
-request's method, ID and path and the trace ID, nested, to each line written
-through `request.logger`. A line carries no name, email address, phone number,
+request's method, ID and path, nested, to each line a page request writes
+through `request.logger`; the request logger ignores every request that is not
+a page request. It adds the trace ID to any line written while a traced request
+is handled, through any logger. A line carries no name, email address, phone number,
 postal address, token or request or response body.
 
 Tests record lines through
