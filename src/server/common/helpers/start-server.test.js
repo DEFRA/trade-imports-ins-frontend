@@ -14,6 +14,11 @@ import { restoreConfigAfterEach } from '../test-helpers/restore-config-after-eac
 import { serveOidcDiscovery } from '../test-helpers/serve-oidc-discovery.js'
 import { startServer } from './start-server.js'
 
+const SERVER_STARTED_MESSAGE = 'Server started successfully'
+const SERVER_STOPPED_MESSAGE = 'Server stopped'
+const WRECK_AGENT_MESSAGE =
+  'Wreck plain-HTTP calls use the retrying keep-alive agent'
+
 const listenOnFreePort = (host) =>
   new Promise((resolve, reject) => {
     const occupier = createNetServer()
@@ -68,14 +73,10 @@ describe('#startServer', () => {
       const server = await startServer()
       await server.stop({ timeout: 0 })
 
-      expect(
-        ecsLog.linesWithMessage(
-          'Wreck plain-HTTP calls use the retrying keep-alive agent'
-        )
-      ).toEqual([
+      expect(ecsLog.linesWithMessage(WRECK_AGENT_MESSAGE)).toEqual([
         ecsLine({
           level: 'info',
-          message: 'Wreck plain-HTTP calls use the retrying keep-alive agent'
+          message: WRECK_AGENT_MESSAGE
         })
       ])
     })
@@ -92,16 +93,25 @@ describe('#startServer', () => {
       const server = await startServer()
       await server.stop({ timeout: 0 })
 
-      expect(ecsLog.linesWithMessage('Server started successfully')).toEqual([
+      expect(ecsLog.linesWithMessage(SERVER_STARTED_MESSAGE)).toEqual([
         ecsLine({
           level: 'info',
-          message: 'Server started successfully',
+          message: SERVER_STARTED_MESSAGE,
           fields: { tenant: { message: `port ${server.info.port}` } }
         })
       ])
-      expect(
-        ecsLog.linesWithMessage('Frontend is available on localhost')
-      ).toEqual([])
+      expect(ecsLog.levelledMessages()).toEqual([
+        { level: 'info', message: WRECK_AGENT_MESSAGE },
+        { level: 'info', message: 'Using Catbox Memory session cache' },
+        { level: 'info', message: 'Checking 0 CA certificate configurations' },
+        { level: 'info', message: 'Loaded 0 CA certificates' },
+        {
+          level: 'info',
+          message: 'No IDM discovery URL set, IDM sign-in not served'
+        },
+        { level: 'info', message: SERVER_STARTED_MESSAGE },
+        { level: 'info', message: SERVER_STOPPED_MESSAGE }
+      ])
     })
   })
 
@@ -128,6 +138,23 @@ describe('#startServer', () => {
         })
       ])
       expect(JSON.stringify(ecsLog.lines())).not.toContain('proxy.test')
+    })
+  })
+
+  describe('When the server stops', () => {
+    const ecsLog = recordEcsLogLines()
+    restoreConfigAfterEach(['port'])
+
+    test('writes one whole schema-clean line saying so', async () => {
+      config.set('port', 0)
+      serveOidcDiscovery()
+
+      const server = await startServer()
+      await server.stop({ timeout: 0 })
+
+      expect(ecsLog.linesWithMessage(SERVER_STOPPED_MESSAGE)).toEqual([
+        ecsLine({ level: 'info', message: SERVER_STOPPED_MESSAGE })
+      ])
     })
   })
 

@@ -16,6 +16,9 @@ async function startServer() {
   }
 
   const server = await createServer()
+  server.ext('onPostStop', (stoppedServer) => {
+    stoppedServer.logger.info('Server stopped')
+  })
   await server.start()
 
   server.logger.info(
