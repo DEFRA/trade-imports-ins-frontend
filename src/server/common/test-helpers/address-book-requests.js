@@ -335,7 +335,7 @@ export const expectServerErrorPage = ({ statusCode, result }) => {
   expect(result).toContain('Something went wrong')
 }
 
-export const addressBookRefusalError = (
+export const ecsAddressBookRefusal = (
   operation,
   {
     status = statusCodes.serviceUnavailable,
@@ -374,7 +374,7 @@ export const expectationsForRecordLines = (recordIds) => {
       expectOneLine(linesWithMessage, {
         level,
         message,
-        error: addressBookRefusalError(operation, refusal)
+        error: ecsAddressBookRefusal(operation, refusal)
       })
   }
 }

@@ -4,7 +4,7 @@ import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
   addressTypeStartPath,
   addressBookPath,
-  addressBookRefusalError,
+  ecsAddressBookRefusal,
   pageOf
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
@@ -401,7 +401,7 @@ describe('#addressBookListController when the address book cannot be reached', (
         level: 'error',
         message: LOAD_FAILED_MESSAGE,
         fields: {
-          error: addressBookRefusalError('list-addresses'),
+          error: ecsAddressBookRefusal('list-addresses'),
           tenant: {
             id: ORGANISATION_ID,
             message: `addressType ${DEFAULT_ADDRESS_BOOK_TAB.addressType}`

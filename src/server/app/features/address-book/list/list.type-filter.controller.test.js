@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
   addressBookPath,
-  addressBookRefusalError,
+  ecsAddressBookRefusal,
   pageOf
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
@@ -248,7 +248,7 @@ describe('#addressBookListTypeFilter', () => {
         level: 'error',
         message: LOAD_FAILED_MESSAGE,
         fields: {
-          error: addressBookRefusalError('list-transporters'),
+          error: ecsAddressBookRefusal('list-transporters'),
           tenant: {
             id: ORGANISATION_ID,
             message: `addressType ${ADDRESS_TYPES.TRANSPORTER}, typeFilterValue COMMERCIAL`

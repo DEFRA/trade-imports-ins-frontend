@@ -5,7 +5,7 @@ import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
   addressAddPath,
   addressBookPath,
-  addressBookRefusalError,
+  ecsAddressBookRefusal,
   ADDRESS_FORM_LABELS,
   ADDRESS_ID,
   addressTypeStartPath,
@@ -122,7 +122,7 @@ const expectCreateFailedLine = (loggedWith) =>
       level: 'error',
       message: 'Failed to create address',
       fields: {
-        error: addressBookRefusalError('create-address'),
+        error: ecsAddressBookRefusal('create-address'),
         tenant: {
           id: ORGANISATION_ID,
           message: `addressType ${ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR}`
@@ -1344,7 +1344,7 @@ describe(
           message: 'Address book refused the new address',
           fields: {
             event: { reference: CONSIGNEE_HANDSHAKE['notification-id'] },
-            error: addressBookRefusalError('create-address', {
+            error: ecsAddressBookRefusal('create-address', {
               status: statusCodes.badRequest,
               statusText: 'Bad Request'
             }),
