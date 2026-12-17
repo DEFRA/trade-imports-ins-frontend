@@ -86,6 +86,8 @@ const tenMinutesOn = '2026-12-11T09:21:00Z'
 const eightHoursOn = '2026-12-11T17:11:00Z'
 const AUTH_TIME_LIMIT_MS = 50
 const AUTH_ANSWER_DELAY_MS = 500
+const BEGIN_SIGN_IN_FAILED = 'Auth service did not begin a sign-in'
+const COMPLETE_SIGN_IN_FAILED = 'Auth service did not complete a sign-in'
 
 const fixTheClockForEachTest = () => {
   beforeEach(() => {
@@ -343,7 +345,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
       statusCode,
       page: unableToSignInPageOf(payload),
       binding: setCookieNamed(headers, nextSignInCookies.binding),
-      logged: errors.entriesWith('Auth service did not begin a sign-in').length
+      logged: errors.entriesWith(BEGIN_SIGN_IN_FAILED).length
     }).toEqual({
       statusCode: statusCodes.internalServerError,
       page: unableToSignInPage,
@@ -363,7 +365,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
     expect({
       statusCode,
       page: unableToSignInPageOf(payload),
-      logged: errors.entriesWith('Auth service did not begin a sign-in').length
+      logged: errors.entriesWith(BEGIN_SIGN_IN_FAILED).length
     }).toEqual({
       statusCode: statusCodes.internalServerError,
       page: unableToSignInPage,
@@ -372,7 +374,9 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
   })
 
   describe('when the auth service answers after its time limit', () => {
-    setConfigForDescribe({ 'tradeImportsAuthApi.timeoutMs': AUTH_TIME_LIMIT_MS })
+    setConfigForDescribe({
+      'tradeImportsAuthApi.timeoutMs': AUTH_TIME_LIMIT_MS
+    })
 
     test('Should answer 500 with the unable-to-sign-in page and log the error', async () => {
       authApi()
@@ -393,8 +397,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
       expect({
         statusCode,
         page: unableToSignInPageOf(payload),
-        logged: errors.entriesWith('Auth service did not begin a sign-in')
-          .length
+        logged: errors.entriesWith(BEGIN_SIGN_IN_FAILED).length
       }).toEqual({
         statusCode: statusCodes.internalServerError,
         page: unableToSignInPage,
@@ -524,8 +527,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
       page: unableToSignInPageOf(payload),
       session: setCookieNamed(headers, nextSignInCookies.session),
       binding: setCookieNamed(headers, nextSignInCookies.binding),
-      logged: errors.entriesWith('Auth service did not complete a sign-in')
-        .length
+      logged: errors.entriesWith(COMPLETE_SIGN_IN_FAILED).length
     }).toEqual({
       statusCode: statusCodes.internalServerError,
       page: unableToSignInPage,
@@ -696,8 +698,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback} when the auth servic
       statusCode,
       page: unableToSignInPageOf(payload),
       binding: setCookieNamed(headers, nextSignInCookies.binding),
-      logged: errors.entriesWith('Auth service did not complete a sign-in')
-        .length
+      logged: errors.entriesWith(COMPLETE_SIGN_IN_FAILED).length
     }).toEqual({
       statusCode: statusCodes.internalServerError,
       page: unableToSignInPage,
@@ -707,7 +708,9 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback} when the auth servic
   })
 
   describe('when the auth service answers after its time limit', () => {
-    setConfigForDescribe({ 'tradeImportsAuthApi.timeoutMs': AUTH_TIME_LIMIT_MS })
+    setConfigForDescribe({
+      'tradeImportsAuthApi.timeoutMs': AUTH_TIME_LIMIT_MS
+    })
 
     test('Should answer 500 with the unable-to-sign-in page, clear the binding cookie and log the error', async () => {
       authApi()
@@ -730,8 +733,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback} when the auth servic
         statusCode,
         page: unableToSignInPageOf(payload),
         binding: setCookieNamed(headers, nextSignInCookies.binding),
-        logged: errors.entriesWith('Auth service did not complete a sign-in')
-          .length
+        logged: errors.entriesWith(COMPLETE_SIGN_IN_FAILED).length
       }).toEqual({
         statusCode: statusCodes.internalServerError,
         page: unableToSignInPage,

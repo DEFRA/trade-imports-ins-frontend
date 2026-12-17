@@ -137,7 +137,10 @@ describe('reportRedisConnectionEvents', () => {
     client.emit('error', new Error('ECONNREFUSED'))
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
-    expect(emf.publishesOf(ERROR)).toEqual([COUNTED_FOR_REDIS, COUNTED_FOR_REDIS])
+    expect(emf.publishesOf(ERROR)).toEqual([
+      COUNTED_FOR_REDIS,
+      COUNTED_FOR_REDIS
+    ])
     const refusedLine = {
       level: 'error',
       event: clientEvent('redis/error'),
