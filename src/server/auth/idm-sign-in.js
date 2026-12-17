@@ -66,15 +66,6 @@ function describeSignIn({
 
 const claimsOf = (token) => Jwt.token.decode(token).decoded.payload
 
-const unverifiedClaimsOf = (token) => {
-  try {
-    return claimsOf(token)
-  } catch (err) {
-    logger.warn({ err }, 'IDM ID token could not be decoded')
-    return {}
-  }
-}
-
 const idmIdsOf = ({ contactId, correlationId }) => ({
   ...userFields({ userId: contactId }),
   ...tenantFields({ correlationId })
@@ -117,17 +108,23 @@ const completeSignIn = async (request, h) => {
 
   const { token: accessToken, profile } = request.auth.credentials
 
+  let idTokenClaims
+  try {
+    idTokenClaims = claimsOf(profile.idToken)
+  } catch (err) {
+    return refuseSignIn(h, { err }, 'IDM ID token refused')
+  }
+
   try {
     await verifyToken(profile.idToken, hiddenIdmSignInProvider)
   } catch (err) {
     return refuseSignIn(
       h,
-      { err, ...idmIdsOf(unverifiedClaimsOf(profile.idToken)) },
+      { err, ...idmIdsOf(idTokenClaims) },
       'IDM ID token refused'
     )
   }
 
-  const idTokenClaims = claimsOf(profile.idToken)
   request.yar.set(signInSessionKey, {
     idTokenClaims,
     accessTokenClaims: decodedAccessTokenClaims(accessToken, profile.idToken),

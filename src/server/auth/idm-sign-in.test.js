@@ -444,7 +444,7 @@ const idmErrorLine = (extraFields = {}) =>
 
 describe('IDM sign-in, when the sign-in fails or ends', () => {
   const { getServer, completeSignIn, openSignedInPage } = startIdmSignInServer()
-  const { linesWithMessage: loggedWith } = recordEcsLogLines()
+  const { linesWithMessage: loggedWith, levelledMessages } = recordEcsLogLines()
 
   test('Should show the unable to sign in page, linking back to the start page, and log the error in full, when IDM returns an error', async () => {
     const { statusCode, payload } = await getServer().inject({
@@ -494,19 +494,10 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
     ])
   })
 
-  test('Should show the unable to sign in page and log the decode failure when the ID token cannot be decoded', async () => {
-    const decodeFailed = 'IDM ID token could not be decoded'
-
+  test('Should show the unable to sign in page and log one refusal with the decode error when the ID token cannot be decoded', async () => {
     const { payload } = await completeSignIn({ idToken: 'not-a-jwt' })
 
     expectUnableToSignInPage(payload)
-    expect(loggedWith(decodeFailed)).toEqual([
-      ecsLine({
-        level: 'warn',
-        message: decodeFailed,
-        fields: { error: ecsError(new Error('Invalid token structure')) }
-      })
-    ])
     expect(loggedWith(TOKEN_REFUSED)).toEqual([
       ecsLine({
         level: 'error',
@@ -514,6 +505,11 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
         fields: { error: ecsError(new Error('Invalid token structure')) }
       })
     ])
+    expect(
+      levelledMessages().filter(
+        ({ level }) => level === 'warn' || level === 'error'
+      )
+    ).toEqual([{ level: 'error', message: TOKEN_REFUSED }])
   })
 
   test('Should send a visitor with no IDM sign-in from the signed-in page to the start page', async () => {
