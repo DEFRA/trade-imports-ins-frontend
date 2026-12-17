@@ -7,9 +7,8 @@ import {
   serviceSignInProvider
 } from './identity-providers.js'
 import {
-  applyIdmSettings,
-  idmDiscoveryDocument,
-  idmSettingKeys
+  configureIdm,
+  idmDiscoveryDocument
 } from '../server/common/test-helpers/idm-sign-in-settings.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
 import {
@@ -26,6 +25,7 @@ import {
   setStackDefraIdRewrite,
   STACK_DEFRA_ID_REWRITE_KEYS
 } from '../server/common/test-helpers/stack-defra-id-rewrite.js'
+import { restoreConfigAfterEach } from '../server/common/test-helpers/test-config.js'
 
 const getTraceIdMock = vi.hoisted(() => vi.fn())
 
@@ -44,9 +44,8 @@ describe('#getOidcConfig', () => {
   const emf = recordEmfDocuments()
   const ecsLog = recordCdpCheckedLines()
 
-  runAgainstMockOidcDiscoveryUrl({
-    restoringConfigKeys: [...STACK_DEFRA_ID_REWRITE_KEYS, ...idmSettingKeys]
-  })
+  runAgainstMockOidcDiscoveryUrl()
+  restoreConfigAfterEach(STACK_DEFRA_ID_REWRITE_KEYS)
 
   beforeEach(() => {
     getTraceIdMock.mockReset()
@@ -100,21 +99,24 @@ describe('#getOidcConfig', () => {
     )
   })
 
-  test('Should return the hidden IDM sign-in discovery document from its own URL, measured as idm openid-configuration', async () => {
-    applyIdmSettings()
-    serveOidcDiscovery(servedDocument)
-    serveOidcDiscovery(idmDiscoveryDocument, {
-      provider: hiddenIdmSignInProvider
-    })
+  describe('with the hidden IDM sign-in configured', () => {
+    configureIdm()
 
-    expect(await getOidcConfig(hiddenIdmSignInProvider)).toEqual(
-      idmDiscoveryDocument
-    )
+    test('Should return the hidden IDM sign-in discovery document from its own URL, measured as idm openid-configuration', async () => {
+      serveOidcDiscovery(servedDocument)
+      serveOidcDiscovery(idmDiscoveryDocument, {
+        provider: hiddenIdmSignInProvider
+      })
 
-    expect(await emf.onlyExternalCall()).toEqual({
-      dependency: 'idm',
-      operation: 'openid-configuration',
-      failure: 0
+      expect(await getOidcConfig(hiddenIdmSignInProvider)).toEqual(
+        idmDiscoveryDocument
+      )
+
+      expect(await emf.onlyExternalCall()).toEqual({
+        dependency: 'idm',
+        operation: 'openid-configuration',
+        failure: 0
+      })
     })
   })
 

@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
 import {
-  expectedAvailabilityPoint,
+  availabilityPublish,
   recordEmfDocuments
 } from '../../test-helpers/emf-documents.js'
 import { importWithNoRecordedAvailabilityEachTest } from '../../test-helpers/dependency-availability.js'
@@ -29,7 +29,7 @@ describe('the availability of an HTTP dependency, from its most recent call', ()
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(emf.availabilityOf(dependency)).toEqual([
-      expectedAvailabilityPoint(dependency, 1)
+      availabilityPublish(dependency, 1)
     ])
   })
 
@@ -42,8 +42,8 @@ describe('the availability of an HTTP dependency, from its most recent call', ()
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(emf.availabilityOf(dependency)).toEqual([
-      expectedAvailabilityPoint(dependency, 1),
-      expectedAvailabilityPoint(dependency, 1)
+      availabilityPublish(dependency, 1),
+      availabilityPublish(dependency, 1)
     ])
   })
 
@@ -57,8 +57,8 @@ describe('the availability of an HTTP dependency, from its most recent call', ()
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(emf.availabilityOf(dependency)).toEqual([
-      expectedAvailabilityPoint(dependency, 0),
-      expectedAvailabilityPoint(dependency, 1)
+      availabilityPublish(dependency, 0),
+      availabilityPublish(dependency, 1)
     ])
   })
 
@@ -78,7 +78,7 @@ describe('the availability of an HTTP dependency, from its most recent call', ()
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(emf.availabilityOf(dependency)).toEqual([
-      expectedAvailabilityPoint(dependency, 0)
+      availabilityPublish(dependency, 0)
     ])
   })
 
@@ -91,7 +91,7 @@ describe('the availability of an HTTP dependency, from its most recent call', ()
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(emf.availabilityOf(dependency)).toEqual([
-      expectedAvailabilityPoint(dependency, 1)
+      availabilityPublish(dependency, 1)
     ])
   })
 
@@ -101,11 +101,7 @@ describe('the availability of an HTTP dependency, from its most recent call', ()
     vi.advanceTimersByTime(ONE_MINUTE_MS)
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
-    expect(emf.availabilityOf('up')).toEqual([
-      expectedAvailabilityPoint('up', 1)
-    ])
-    expect(emf.availabilityOf('down')).toEqual([
-      expectedAvailabilityPoint('down', 0)
-    ])
+    expect(emf.availabilityOf('up')).toEqual([availabilityPublish('up', 1)])
+    expect(emf.availabilityOf('down')).toEqual([availabilityPublish('down', 0)])
   })
 })

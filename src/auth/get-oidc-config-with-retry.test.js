@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 import { getOidcConfigWithRetry } from './get-oidc-config-with-retry.js'
 import { config } from '../config/config.js'
-import { restoreConfigAfterEach } from '../server/common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../server/common/test-helpers/test-config.js'
 import { isErrorLogged } from '../server/common/helpers/logging/logged-error.js'
 import {
   hiddenIdmSignInProvider,

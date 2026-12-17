@@ -19,7 +19,7 @@ import {
   recordCdpCheckedLines
 } from '../common/test-helpers/ecs-log-lines.js'
 import { listenAsRefusingProxy } from '../common/test-helpers/refusing-proxy.js'
-import { restoreConfigAfterEach } from '../common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../common/test-helpers/test-config.js'
 import {
   startServerPastDiscoveryRetries,
   stopTestServer

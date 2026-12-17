@@ -4,7 +4,7 @@ import Wreck from '@hapi/wreck'
 
 import { config } from '../config/config.js'
 import { listenAsRefusingProxy } from '../server/common/test-helpers/refusing-proxy.js'
-import { restoreConfigAfterEach } from '../server/common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../server/common/test-helpers/test-config.js'
 import {
   ecsError,
   ecsLine,

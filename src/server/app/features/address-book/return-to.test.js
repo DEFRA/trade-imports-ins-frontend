@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 
 import { config } from '../../../../config/config.js'
 import {
@@ -17,7 +17,7 @@ import {
   cdpCheckedRecordingLogger
 } from '../../../common/test-helpers/ecs-log-lines.js'
 import { recordRequestLogFields } from '../../../common/helpers/logging/request-log-fields.js'
-import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
+import { setConfigForDescribe } from '../../../common/test-helpers/test-config.js'
 import {
   addressTabPathOf,
   deadLinkDestination,
@@ -53,11 +53,7 @@ const requestWithReturn = (returnQuery) => {
   return { path: REQUEST_PATH, query: { return: returnQuery }, logger }
 }
 
-restoreConfigAfterEach(['stubMode'])
-
-beforeEach(() => {
-  config.set('stubMode', false)
-})
+setConfigForDescribe({ stubMode: false })
 
 describe('#honouredReturnOf', () => {
   test.each(['/', '/address-book?page=2'])(

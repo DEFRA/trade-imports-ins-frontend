@@ -5,7 +5,13 @@ import {
   recordCdpCheckedLines
 } from '../../common/test-helpers/ecs-log-lines.js'
 import {
+  configureIdmStub,
+  configureNextSignIn
+} from '../../common/test-helpers/next-sign-in-settings.js'
+import {
   addressBookApi,
+  authApi,
+  idmStubAdminApi,
   insBackendApi,
   referenceDataApi,
   refuseOutboundHttp
@@ -13,7 +19,9 @@ import {
 import { ORGANISATION_ID } from '../../common/test-helpers/session-auth.js'
 import * as addressBook from './address-book/client.js'
 import * as addressLookup from './address-lookup/client.js'
+import * as auth from './auth/client.js'
 import { fetchCountries } from './countries/client.js'
+import { listStubAccounts } from './idm-stub/client.js'
 import { listNotifications } from './ins-backend/client.js'
 import * as transporters from './transporters/client.js'
 
@@ -28,6 +36,8 @@ const callTo = (dependency, api) => (operation, call) => ({
 const addressBookCall = callTo('address-book', addressBookApi)
 const insBackendCall = callTo('ins-backend', insBackendApi)
 const referenceDataCall = callTo('reference-data', referenceDataApi)
+const authCall = callTo('auth', authApi)
+const idmStubCall = callTo('idm-stub', idmStubAdminApi)
 
 const operationCatalogue = [
   addressBookCall('list-addresses', () =>
@@ -66,11 +76,18 @@ const operationCatalogue = [
   insBackendCall('lookup-address', () =>
     addressLookup.lookupByPostcode('SW1A 1AA')
   ),
-  referenceDataCall('get-countries', () => fetchCountries())
+  referenceDataCall('get-countries', () => fetchCountries()),
+  authCall('begin-sign-in', () => auth.beginSignIn({ returnPath: '/' })),
+  authCall('complete-sign-in', () =>
+    auth.completeSignIn({ state: 'state-1', code: 'code-1' })
+  ),
+  idmStubCall('list-accounts', () => listStubAccounts())
 ]
 
-describe('each address-book, ins-backend and reference-data call is recorded under its fixed operation name', () => {
+describe('each dependency call is recorded under its fixed operation name', () => {
   refuseOutboundHttp()
+  configureNextSignIn()
+  configureIdmStub()
   const emf = recordEmfDocuments()
 
   const answerEveryRequest = (api, status, body) => {

@@ -13,7 +13,10 @@ import {
   recordCdpCheckedLines
 } from '../test-helpers/ecs-log-lines.js'
 import { refuseOutboundHttp } from '../test-helpers/real-mode.js'
-import { restoreConfigAfterEach } from '../test-helpers/restore-config-after-each.js'
+import {
+  restoreConfigAfterEach,
+  setConfigForDescribe
+} from '../test-helpers/test-config.js'
 import { serveOidcDiscovery } from '../test-helpers/serve-oidc-discovery.js'
 import { startServer } from './start-server.js'
 
@@ -39,13 +42,13 @@ const startedThenStopped = async () => {
 
 describe('#startServer', () => {
   refuseOutboundHttp()
-  restoreConfigAfterEach(['port'])
 
   describe('When server starts', () => {
     let server
 
+    setConfigForDescribe({ port: 0 })
+
     beforeAll(async () => {
-      config.set('port', 0)
       serveOidcDiscovery()
       server = await startServer()
     })
@@ -118,6 +121,15 @@ describe('#startServer', () => {
           level: 'info',
           message: 'No IDM discovery URL set, IDM sign-in not served'
         },
+        {
+          level: 'info',
+          message:
+            'No auth service or INS public base URL set, sign-in under /auth/next not served'
+        },
+        {
+          level: 'info',
+          message: 'No IDM stub Admin API URL set, stub users page not served'
+        },
         { level: 'info', message: SERVER_STARTED_MESSAGE },
         { level: 'info', message: SERVER_STOPPED_MESSAGE }
       ])
@@ -161,6 +173,8 @@ describe('#startServer', () => {
   })
 
   describe('When server start fails', () => {
+    restoreConfigAfterEach(['port'])
+
     test('rejects when the port is already in use', async () => {
       const occupier = await listenOnFreePort(config.get('host'))
       config.set('port', occupier.address().port)
