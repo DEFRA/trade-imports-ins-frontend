@@ -102,9 +102,13 @@ describe('the stub transporters service', () => {
     })
 
     test.each([
-      ['a name', 'aberdeen', privateTransporter],
+      ['a name', 'livestock', privateTransporter],
       ['an address line', 'drovers', privateTransporter],
-      ['a town or city', 'ABERDEEN', privateTransporter],
+      [
+        'a town or city',
+        'ABERDEEN',
+        () => privateTransporter({ name: 'Granite City Haulage' })
+      ],
       ['a postcode', 'ab10', privateTransporter],
       ['an approval number', '00104115', commercialTransporter]
     ])(
