@@ -36,6 +36,7 @@ describe('#eventFields', () => {
     [{ notificationReference: null }],
     [{ notificationReference: '' }],
     [{ notificationReference: null, reason: null }],
+    [{ notificationReference: '', reason: [] }],
     [undefined]
   ])('Should write no event for %o', (values) => {
     expect(eventFields(values)).toEqual({})
@@ -71,6 +72,7 @@ describe('#tenantFields', () => {
     [{}],
     [{ organisationId: null, uploadId: null }],
     [{ organisationId: '' }],
+    [{ organisationId: '', uploadIds: [] }],
     [undefined]
   ])('Should write no tenant for %o', (values) => {
     expect(tenantFields(values)).toEqual({})
