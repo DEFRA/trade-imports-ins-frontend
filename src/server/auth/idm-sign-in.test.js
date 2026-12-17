@@ -30,6 +30,7 @@ import { mockOidcConfig } from '../common/test-helpers/mock-oidc-config.js'
 import {
   ecsError,
   ecsLine,
+  ecsRequestFields,
   recordCdpCheckedLines
 } from '../common/test-helpers/ecs-log-lines.js'
 import { restoreConfigAfterEach } from '../common/test-helpers/test-config.js'
@@ -103,6 +104,13 @@ const summaryListOf = ($, testId) =>
       ])
       .get()
   )
+
+const requestLine = ({ level, message, path, fields }) =>
+  ecsLine({
+    level,
+    message,
+    fields: { url: { path }, ...ecsRequestFields(), ...fields }
+  })
 
 const claimsShownFor = (token) =>
   Object.fromEntries(
@@ -376,14 +384,28 @@ describe('IDM sign-in, with an IDM discovery URL', () => {
 describe('IDM sign-in, once IDM returns a sign-in', () => {
   const { getServer, completeSignIn, signInAndOpenSignedInPage } =
     startIdmSignInServer()
+  const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
 
-  test('Should redirect a verified sign-in to the signed-in page', async () => {
+  test('Should redirect a verified sign-in to the signed-in page and log it with the IDM user and correlation ids and the request', async () => {
+    const signInCompleted = 'IDM sign-in completed'
+
     const { statusCode, headers } = await completeSignIn({
       idToken: idTokenSignedWith(signingKey)
     })
 
     expect(statusCode).toBe(statusCodes.redirectFound)
     expect(headers.location).toBe(idmPaths.signedIn)
+    expect(loggedWith(signInCompleted)).toEqual([
+      requestLine({
+        level: 'info',
+        message: signInCompleted,
+        path: idmPaths.callback,
+        fields: {
+          user: { id: 'contact-1' },
+          tenant: { message: 'correlationId correlation-1' }
+        }
+      })
+    ])
   })
 
   test('Should list every ID token claim with its value and the token response, and say the access token is the ID token', async () => {
@@ -435,10 +457,11 @@ describe('IDM sign-in, once IDM returns a sign-in', () => {
   })
 })
 
-const idmErrorLine = (extraFields = {}) =>
-  ecsLine({
+const idmErrorLine = ({ path, extraFields = {} }) =>
+  requestLine({
     level: 'error',
     message: SIGN_IN_FAILED,
+    path,
     fields: {
       tenant: {
         message: `idmError access_denied, idmErrorDescription ${IDM_ERROR_DESCRIPTION}`
@@ -463,7 +486,10 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
     expect(payload).not.toContain(IDM_ERROR_DESCRIPTION)
     expect(loggedWith(SIGN_IN_FAILED)).toEqual([
       idmErrorLine({
-        error: ecsError(new Error(`App rejected: ${IDM_ERROR_DESCRIPTION}`))
+        path: idmPaths.callback,
+        extraFields: {
+          error: ecsError(new Error(`App rejected: ${IDM_ERROR_DESCRIPTION}`))
+        }
       })
     ])
   })
@@ -477,7 +503,9 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
     expect(statusCode).toBe(statusCodes.ok)
     expectUnableToSignInPage(payload)
     expect(payload).not.toContain(IDM_ERROR_DESCRIPTION)
-    expect(loggedWith(SIGN_IN_FAILED)).toEqual([idmErrorLine()])
+    expect(loggedWith(SIGN_IN_FAILED)).toEqual([
+      idmErrorLine({ path: idmPaths.signedOut })
+    ])
   })
 
   test('Should show the unable to sign in page, and log the refusal with the IDM user and correlation ids, when the ID token is signed by a key IDM does not serve', async () => {
@@ -488,9 +516,10 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
 
     expectUnableToSignInPage(payload)
     expect(loggedWith(TOKEN_REFUSED)).toEqual([
-      ecsLine({
+      requestLine({
         level: 'error',
         message: TOKEN_REFUSED,
+        path: idmPaths.callback,
         fields: {
           user: { id: 'contact-1' },
           tenant: { message: 'correlationId correlation-1' },
@@ -505,9 +534,10 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
 
     expectUnableToSignInPage(payload)
     expect(loggedWith(TOKEN_REFUSED)).toEqual([
-      ecsLine({
+      requestLine({
         level: 'error',
         message: TOKEN_REFUSED,
+        path: idmPaths.callback,
         fields: { error: ecsError(new Error('Invalid token structure')) }
       })
     ])
@@ -518,11 +548,16 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
     ).toEqual([{ level: 'error', message: TOKEN_REFUSED }])
   })
 
-  test('Should send a visitor with no IDM sign-in from the signed-in page to the start page', async () => {
+  test('Should send a visitor with no IDM sign-in from the signed-in page to the start page and log it with the request', async () => {
+    const noSignIn = 'No IDM sign-in in the session, starting one'
+
     const { statusCode, headers } = await openSignedInPage('')
 
     expect(statusCode).toBe(statusCodes.redirectFound)
     expect(headers.location).toBe(idmPaths.signIn)
+    expect(loggedWith(noSignIn)).toEqual([
+      requestLine({ level: 'info', message: noSignIn, path: idmPaths.signedIn })
+    ])
   })
 
   test('Should show the signed-out page without a session', async () => {

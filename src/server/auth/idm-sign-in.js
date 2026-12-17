@@ -80,8 +80,8 @@ const idmErrorOf = (query) =>
     idmErrorDescription: query.error_description
   })
 
-const refuseSignIn = (h, fields, message) => {
-  logger.error(fields, message)
+const refuseSignIn = (request, h, fields, message) => {
+  request.logger.error(fields, message)
   return renderUnableToSignIn(h, { signInUrl: idmPaths.signIn })
 }
 
@@ -100,6 +100,7 @@ const completeSignIn = async (request, h) => {
 
   if (!request.auth.isAuthenticated) {
     return refuseSignIn(
+      request,
       h,
       { err: request.auth.error, ...idmErrorOf(request.query) },
       signInFailed
@@ -112,13 +113,14 @@ const completeSignIn = async (request, h) => {
   try {
     idTokenClaims = claimsOf(profile.idToken)
   } catch (err) {
-    return refuseSignIn(h, { err }, 'IDM ID token refused')
+    return refuseSignIn(request, h, { err }, 'IDM ID token refused')
   }
 
   try {
     await verifyToken(profile.idToken, hiddenIdmSignInProvider)
   } catch (err) {
     return refuseSignIn(
+      request,
       h,
       { err, ...idmIdsOf(idTokenClaims) },
       'IDM ID token refused'
@@ -132,7 +134,7 @@ const completeSignIn = async (request, h) => {
     scope: profile.scope,
     refreshTokenReturned: profile.refreshTokenReturned
   })
-  logger.info(idmIdsOf(idTokenClaims), 'IDM sign-in completed')
+  request.logger.info(idmIdsOf(idTokenClaims), 'IDM sign-in completed')
 
   return h.redirect(idmPaths.signedIn)
 }
@@ -141,7 +143,7 @@ const showSignedIn = (request, h) => {
   const signIn = request.yar.get(signInSessionKey)
 
   if (!signIn) {
-    logger.info('No IDM sign-in in the session, starting one')
+    request.logger.info('No IDM sign-in in the session, starting one')
     return h.redirect(idmPaths.signIn)
   }
 
@@ -154,7 +156,7 @@ const showSignedIn = (request, h) => {
 
 const showSignedOut = (request, h) => {
   if (request.query.error) {
-    return refuseSignIn(h, idmErrorOf(request.query), signInFailed)
+    return refuseSignIn(request, h, idmErrorOf(request.query), signInFailed)
   }
 
   return h.view('auth/idm-signed-out', base('Signed out'))
