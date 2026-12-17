@@ -140,7 +140,7 @@ const failedLine = ({ message, path, error }) =>
 const TIMED_OUT_CALL_ERROR = {
   type: 'DOMException',
   message: 'The operation was aborted due to timeout',
-  code: 23,
+  code: '23',
   stack_trace: expect.stringMatching(/^TimeoutError: /)
 }
 
