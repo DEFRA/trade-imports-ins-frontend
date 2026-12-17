@@ -34,8 +34,7 @@ const NO_TYPE_CHOSEN_MESSAGE =
 
 const { expectInfoLine: expectTransporterCreatedLine } =
   expectationsForRecordLines({ transporterId: TRANSPORTER_ID })
-const { expectRefusedCallErrorLine: expectOrganisationRefusalLine } =
-  expectationsForRecordLines({})
+const { expectRefusedCallErrorLine } = expectationsForRecordLines({})
 
 const CAPTION = '.govuk-caption-l'
 const FORM_LABEL_SELECTOR = 'form label'
@@ -238,7 +237,7 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     expect(textsOf(load(result), ERROR_SUMMARY_LINKS)).toContain(
       'Postcode is not recognised'
     )
-    expectOrganisationRefusalLine(
+    expectRefusedCallErrorLine(
       linesWithMessage,
       'Address book refused the new transporter',
       'create-transporter',
@@ -260,7 +259,7 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     )
 
     expect(statusCode).toBe(statusCodes.internalServerError)
-    expectOrganisationRefusalLine(
+    expectRefusedCallErrorLine(
       linesWithMessage,
       'Failed to create transporter',
       'create-transporter'
