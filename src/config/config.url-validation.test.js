@@ -39,4 +39,26 @@ describe('config URL validation', () => {
       expect(() => config.validate({ allowed: 'strict' })).not.toThrow()
     })
   })
+
+  describe('the sign-in under /auth/next', () => {
+    const signInUrlKeys = [
+      'tradeImportsAuthApi.baseUrl',
+      'insPublic.baseUrl',
+      'idmStub.adminBaseUrl'
+    ]
+
+    restoreConfigAfterEach(signInUrlKeys)
+
+    test.each(signInUrlKeys)('rejects a malformed %s', (key) => {
+      config.set(key, 'not a valid url')
+
+      expect(() => config.validate({ allowed: 'strict' })).toThrow(key)
+    })
+
+    test.each(signInUrlKeys)('accepts no %s', (key) => {
+      config.set(key, null)
+
+      expect(() => config.validate({ allowed: 'strict' })).not.toThrow()
+    })
+  })
 })
