@@ -34,8 +34,7 @@ describe('#recordIdParams', () => {
 describe('#redirectingRecordIdRouteOptions', () => {
   const ecsLog = recordEcsLogLines()
 
-  test('Should redirect from failAction to the path fallbackPathOf gives', () => {
-    const fallbackPath = '/address-book'
+  const failActionForMalformedId = (fallbackPath, err) => {
     const options = redirectingRecordIdRouteOptions(
       (request) => request.query.returnTo
     )
@@ -47,28 +46,22 @@ describe('#redirectingRecordIdRouteOptions', () => {
       query: { returnTo: fallbackPath },
       auth: { credentials: { crn: 'CRN123', organisationId: 'org-1' } }
     }
+    return options.validate.failAction(request, toolkit, err)
+  }
 
-    const failActionResponse = options.validate.failAction(request, toolkit)
+  test('Should redirect from failAction to the path fallbackPathOf gives', () => {
+    const fallbackPath = '/address-book'
+
+    const failActionResponse = failActionForMalformedId(fallbackPath)
 
     expect(failActionResponse).toEqual({ redirectedTo: fallbackPath })
   })
 
   test('Should log the malformed record id and the fallback path in tenant.message, with the organisation as tenant.id and the user as user.id, when it redirects', () => {
     const fallbackPath = '/address-book/addresses'
-    const options = redirectingRecordIdRouteOptions(
-      (request) => request.query.returnTo
-    )
-    const toolkit = {
-      redirect: (path) => ({ takeover: () => ({ redirectedTo: path }) })
-    }
-    const request = {
-      params: { id: MALFORMED_ADDRESS_ID },
-      query: { returnTo: fallbackPath },
-      auth: { credentials: { crn: 'CRN123', organisationId: 'org-1' } }
-    }
     const { error: err } = recordIdParams.validate({ id: MALFORMED_ADDRESS_ID })
 
-    options.validate.failAction(request, toolkit, err)
+    failActionForMalformedId(fallbackPath, err)
 
     expect(
       ecsLog.linesWithMessage('Record id failed validation, redirecting')
