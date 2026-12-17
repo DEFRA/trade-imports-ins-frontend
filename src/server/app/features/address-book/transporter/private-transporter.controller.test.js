@@ -27,7 +27,7 @@ import {
 } from '../../../../common/test-helpers/rendered-text.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
-import { noTypeChosenLine } from '../no-type-chosen.test-support.js'
+import { organisationInfoLine } from '../organisation-info-line.test-support.js'
 
 const NO_TYPE_CHOSEN_MESSAGE =
   'No transporter type chosen that this form serves, sending the user to choose one'
@@ -81,7 +81,7 @@ describe('#privateTransporterController', { concurrent: false }, () => {
 
     expectRedirectTo(response, transporterTypePath())
     expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
-      noTypeChosenLine({
+      organisationInfoLine({
         path: privateTransporterPath(),
         message: NO_TYPE_CHOSEN_MESSAGE,
         organisationId: ORGANISATION_ID
@@ -99,7 +99,7 @@ describe('#privateTransporterController', { concurrent: false }, () => {
 
     expectRedirectTo(response, transporterTypePath())
     expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
-      noTypeChosenLine({
+      organisationInfoLine({
         method: 'POST',
         path: privateTransporterPath(),
         message: NO_TYPE_CHOSEN_MESSAGE,

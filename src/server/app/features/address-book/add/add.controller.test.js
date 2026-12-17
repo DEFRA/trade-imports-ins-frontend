@@ -48,7 +48,6 @@ import {
 } from '../../../../common/test-helpers/journey-handshake.js'
 import {
   ecsLine,
-  ecsRequestFields,
   recordEcsLogLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
@@ -58,7 +57,7 @@ import {
 } from '../../../services/address-book/index.js'
 import { GB_COUNTRY } from '../address-countries.js'
 import { copy } from '../copy/copy.en.js'
-import { noTypeChosenLine } from '../no-type-chosen.test-support.js'
+import { organisationInfoLine } from '../organisation-info-line.test-support.js'
 import { ADDRESS_LANDING } from '../journey-registry.js'
 import {
   expectPlaceholderThenCountriesUnitedKingdomSelected,
@@ -445,7 +444,7 @@ describe(
 
       expectRedirectTo(response, addressTypePath())
       expect(loggedWith(NO_TYPE_MESSAGE)).toEqual([
-        noTypeChosenLine({
+        organisationInfoLine({
           path: addressAddPath(),
           message: NO_TYPE_MESSAGE,
           organisationId: ORGANISATION_ID
@@ -465,7 +464,7 @@ describe(
       expectRedirectTo(response, addressTypePath())
       expect(createScope.isDone()).toBe(false)
       expect(loggedWith(NO_TYPE_MESSAGE)).toEqual([
-        noTypeChosenLine({
+        organisationInfoLine({
           method: 'POST',
           path: addressAddPath(),
           message: NO_TYPE_MESSAGE,
@@ -490,17 +489,11 @@ describe(
 
       expectRedirectTo(response, addressTypePath())
       expect(loggedWith(NO_TYPE_MESSAGE)).toEqual([
-        ecsLine({
-          level: 'info',
+        organisationInfoLine({
+          path: addressAddPath(),
           message: NO_TYPE_MESSAGE,
-          fields: {
-            url: { path: addressAddPath() },
-            ...ecsRequestFields(),
-            tenant: {
-              id: ORGANISATION_ID,
-              message: `storedAddressType ${ADDRESS_TYPES.TRANSPORTER}`
-            }
-          }
+          organisationId: ORGANISATION_ID,
+          tenantMessage: `storedAddressType ${ADDRESS_TYPES.TRANSPORTER}`
         })
       ])
     })

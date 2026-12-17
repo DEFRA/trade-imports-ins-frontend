@@ -33,6 +33,7 @@ import {
   transporterTypeStartPath
 } from '../../../shared/paths.js'
 import { UNSUPPORTED_ADDRESS_TYPE } from '../fit/address-book-list.js'
+import { organisationInfoLine } from '../organisation-info-line.test-support.js'
 
 const CAPTION = '.govuk-caption-l'
 const LEGEND = 'fieldset legend'
@@ -195,14 +196,10 @@ describe('#addressTypeController', { concurrent: false }, () => {
     await getPage(getServer(), addressTypeStartPath(), 'type-start-log')
 
     expect(loggedWith(message)).toEqual([
-      ecsLine({
-        level: 'info',
+      organisationInfoLine({
+        path: addressTypePath(),
         message,
-        fields: {
-          url: { path: addressTypePath() },
-          ...ecsRequestFields(),
-          tenant: { id: ORGANISATION_ID }
-        }
+        organisationId: ORGANISATION_ID
       })
     ])
   })

@@ -25,7 +25,7 @@ import {
 } from '../../../../common/test-helpers/rendered-text.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
-import { noTypeChosenLine } from '../no-type-chosen.test-support.js'
+import { organisationInfoLine } from '../organisation-info-line.test-support.js'
 import { copy } from '../copy/copy.en.js'
 
 const NO_TYPE_CHOSEN_MESSAGE =
@@ -86,7 +86,7 @@ describe('#commercialTransporterController', { concurrent: false }, () => {
 
     expectRedirectTo(response, transporterTypePath())
     expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
-      noTypeChosenLine({
+      organisationInfoLine({
         path: commercialTransporterPath(),
         message: NO_TYPE_CHOSEN_MESSAGE,
         organisationId: ORGANISATION_ID
@@ -104,7 +104,7 @@ describe('#commercialTransporterController', { concurrent: false }, () => {
 
     expectRedirectTo(response, transporterTypePath())
     expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
-      noTypeChosenLine({
+      organisationInfoLine({
         method: 'POST',
         path: commercialTransporterPath(),
         message: NO_TYPE_CHOSEN_MESSAGE,
