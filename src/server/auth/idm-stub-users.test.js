@@ -261,7 +261,7 @@ describe('#idmStubUsersRoutes by CDP environment', () => {
     serveOidcDiscovery()
   })
 
-  test.each(['test', 'ext-test', 'prod'])(
+  test.each(['ext-test', 'prod'])(
     'Should refuse to start in %s, which uses real IDM',
     async (environment) => {
       config.set('cdpEnvironment', environment)
@@ -272,7 +272,7 @@ describe('#idmStubUsersRoutes by CDP environment', () => {
     }
   )
 
-  test.each(['local', 'dev', 'perf-test'])(
+  test.each(['local', 'dev', 'test', 'perf-test'])(
     'Should start in %s, serving the stub users page',
     async (environment) => {
       config.set('cdpEnvironment', environment)

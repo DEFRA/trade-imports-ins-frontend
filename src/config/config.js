@@ -326,7 +326,7 @@ export const config = convict({
   },
   idmStub: {
     adminBaseUrl: {
-      doc: "The IDM stub's base URL, for its Admin API. With the sign-in under /auth/next on, serves a page listing the stub's users and organisations to sign in as. Refused in test, ext-test and prod; unset leaves the page unserved.",
+      doc: "The IDM stub's base URL, for its Admin API. With the sign-in under /auth/next on, serves a page listing the stub's users and organisations to sign in as. Refused in ext-test and prod; unset leaves the page unserved.",
       format: 'url',
       nullable: true,
       default: null,

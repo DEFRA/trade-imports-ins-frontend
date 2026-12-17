@@ -71,8 +71,8 @@ row for each user and organisation the stub holds, read from its Admin API,
 and each row links to `/auth/next/sign-in` on `INS_PUBLIC_BASE_URL` with
 that organisation's `relationshipId`, so the binding cookie is set on the
 origin the callback returns to. The tester then enters the user's email address on the
-stub's own login page. Where real IDM is used (`ENVIRONMENT` is `test`,
-`ext-test` or `prod`), the service refuses to start with
+stub's own login page. Where real IDM is used (`ENVIRONMENT` is `ext-test`
+or `prod`), the service refuses to start with
 `IDM_STUB_ADMIN_URL` set. Delete the page when the stub has a picker.
 
 Last comes [`router.js`](../../router.js), which registers

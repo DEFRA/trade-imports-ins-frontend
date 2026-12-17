@@ -259,7 +259,7 @@ stub's Admin API.
 Against the IDM stub, `IDM_STUB_ADMIN_URL` and `IDM_STUB_ADMIN_API_KEY`
 also serve `/auth/next/stub-users`, a page listing the stub's users and
 organisations to sign in as. The service refuses to start with
-`IDM_STUB_ADMIN_URL` set in `test`, `ext-test` or `prod`. See
+`IDM_STUB_ADMIN_URL` set in `ext-test` or `prod`. See
 [architecture.md](src/server/app/docs/architecture.md) for how it works.
 
 ## Docker

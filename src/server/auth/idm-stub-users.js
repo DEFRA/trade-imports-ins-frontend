@@ -55,7 +55,7 @@ const showStubUsers = async (_request, h) =>
   })
 
 const isRealIdmEnvironment = (environment) =>
-  ['test', 'ext-test', 'prod'].includes(environment)
+  ['ext-test', 'prod'].includes(environment)
 
 /**
  * Serves a page listing the IDM stub's users and organisations, each linking

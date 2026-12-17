@@ -200,7 +200,7 @@ described in [Shared HTTP helpers](#shared-http-helpers).
 browser-visible: the routing proxy's address, where that sign-in sends the
 browser back into INS. `IDM_STUB_ADMIN_URL` turns on the IDM stub's users
 page, which also needs that sign-in on; the service refuses to start with it
-set in `test`, `ext-test` or `prod`, which use real IDM.
+set in `ext-test` or `prod`, which use real IDM.
 
 `TRADE_IMPORTS_AUTH_TIMEOUT_MS` and `IDM_STUB_ADMIN_TIMEOUT_MS` bound each call
 to the auth service and to the IDM stub's Admin API. A call that runs past its
