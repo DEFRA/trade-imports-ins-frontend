@@ -101,6 +101,11 @@ describe('#startServer', () => {
           fields: { tenant: { message: `port ${server.info.port}` } }
         })
       ])
+    })
+
+    test('Should write these lines, in order, when it starts and stops', async () => {
+      await startedThenStopped()
+
       expect(ecsLog.levelledMessages()).toEqual([
         { level: 'info', message: WRECK_AGENT_MESSAGE },
         { level: 'info', message: 'Using Catbox Memory session cache' },
