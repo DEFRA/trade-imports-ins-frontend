@@ -139,7 +139,6 @@ describe('#notificationTypeController', { concurrent: false }, () => {
 
       expect(statusCode).toBe(statusCodes.redirectFound)
       expect(headers.location).toBe(location)
-      expect(loggedWith(RETURN_MESSAGE)).toEqual([])
       expect(loggedWith(HAND_OVER_MESSAGE)).toEqual([
         ecsLine({
           level: 'info',
@@ -152,6 +151,10 @@ describe('#notificationTypeController', { concurrent: false }, () => {
             }
           }
         })
+      ])
+      expect(levelledMessages()).toEqual([
+        { level: 'info', message: HAND_OVER_MESSAGE },
+        REQUEST_COMPLETED
       ])
     }
   )
@@ -277,7 +280,8 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServer()
-    const { linesWithMessage: loggedWith } = recordEcsLogLines()
+    const { linesWithMessage: loggedWith, levelledMessages } =
+      recordEcsLogLines()
     const { getPage, postType } = requestsTo(getServer)
 
     test('GET with a live animals notification checks Live animals alone and carries the reference and type in hidden fields', async () => {
@@ -355,14 +359,14 @@ describe(
       ])
     })
 
-    test('GET with a recognised returning notification or no reference logs no warning', async () => {
+    test('GET with a recognised returning notification or no reference logs only that each request completed', async () => {
       await getPage('type-recognised-quiet', RETURNING_QUERY)
       await getPage(
         'type-no-reference-quiet',
         'current-notification-type=unknown'
       )
 
-      expect(loggedWith(GET_NOT_RECOGNISED_MESSAGE)).toEqual([])
+      expect(levelledMessages()).toEqual([REQUEST_COMPLETED, REQUEST_COMPLETED])
     })
   }
 )
