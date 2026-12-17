@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, expect, vi } from 'vitest'
 
-import { config } from '../../../config/config.js'
 import { countEventInBackground } from '../helpers/metrics/publish-metrics.js'
-import { restoreConfigAfterEach } from './test-config.js'
+import { setConfigForDescribe } from './test-config.js'
 
 export const EMF_TEST_NAMESPACE = 'test-namespace'
 export const DEPENDENCY_AVAILABLE = 'external.dependency.available'
@@ -66,15 +65,13 @@ const publishOf = (document, metricName) => {
  * }} readers of the documents captured so far, each in the order published
  */
 export const recordEmfDocuments = () => {
-  const NAMESPACE_KEY = 'metrics.namespace'
   const EXTERNAL_CALL_FAILURE = 'external.call.failure'
   const FLUSH_MARKER = 'test.flush.marker'
 
-  restoreConfigAfterEach([NAMESPACE_KEY])
+  setConfigForDescribe({ 'metrics.namespace': EMF_TEST_NAMESPACE })
   let logSpy
 
   beforeEach(() => {
-    config.set(NAMESPACE_KEY, EMF_TEST_NAMESPACE)
     logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
   })
 

@@ -18,7 +18,10 @@ import {
   runInRealMode,
   runInStubMode
 } from '../server/common/test-helpers/real-mode.js'
-import { setConfigForDescribe } from '../server/common/test-helpers/test-config.js'
+import {
+  restoreConfigAfterEach,
+  setConfigForDescribe
+} from '../server/common/test-helpers/test-config.js'
 import {
   discoveryUrlRequest,
   runAgainstServedOidcDiscovery,
@@ -283,9 +286,8 @@ describe('#getBellOptions', () => {
 
 describe('#getCookieOptions', () => {
   setConfigForDescribe(testSettings)
-  runAgainstServedOidcDiscovery(mockOidcConfig, {
-    restoringConfigKeys: ['stubMode']
-  })
+  runAgainstServedOidcDiscovery(mockOidcConfig)
+  restoreConfigAfterEach(['stubMode'])
 
   test('Should use the configured auth cookie name', () => {
     expect(getCookieOptions().cookie.name).toBe(AUTH_COOKIE_NAME)

@@ -2,7 +2,7 @@ import {
   hiddenIdmSignInProvider,
   providerSettingKey
 } from '../../../auth/identity-providers.js'
-import { applyConfig, setConfigForDescribe } from './test-config.js'
+import { setConfigForDescribe } from './test-config.js'
 
 const IDM_ORIGIN = 'https://idm.example.test'
 
@@ -26,9 +26,5 @@ const idmConfig = Object.fromEntries(
     value
   ])
 )
-
-export const idmSettingKeys = Object.keys(idmConfig)
-
-export const applyIdmSettings = () => applyConfig(idmConfig)
 
 export const configureIdm = () => setConfigForDescribe(idmConfig)

@@ -13,7 +13,7 @@ export const restoreConfigAfterEach = (keys) => {
   })
 }
 
-export const applyConfig = (settings) => {
+const applyConfig = (settings) => {
   for (const [key, value] of Object.entries(settings)) {
     config.set(key, value)
   }

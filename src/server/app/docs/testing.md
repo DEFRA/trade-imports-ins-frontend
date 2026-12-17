@@ -152,13 +152,13 @@ so start-up runs through every OIDC discovery retry, `startRealModeServer()`,
 `startRealModeServerServingCountries(countries)`, which returns a getter
 for the started server), `test-config.js`
 (`restoreConfigAfterEach(keys)`, which restores the named config keys after
-each test, and is how every test restores config it changes;
-`applyConfig(settings)`, which sets config values by key; and
-`setConfigForDescribe(settings)`, which sets them for the enclosing
+each test, for a test that sets config itself; and
+`setConfigForDescribe(settings)`, which sets config values by key for the enclosing
 `describe`, before its later `beforeAll` hooks such as a server start and
 before each test, and restores them after each, and which `runInRealMode()`,
-`runInStubMode()`, `configureIdm()`, `configureNextSignIn()` and
-`configureIdmStub()` are built on) and `serve-oidc-discovery.js`. That file exports
+`runInStubMode()`, `configureIdm()`, `configureNextSignIn()`,
+`configureIdmStub()`, `runAgainstMockOidcDiscoveryUrl()` and
+`recordEmfDocuments()` are built on) and `serve-oidc-discovery.js`. That file exports
 `serveOidcDiscovery(document, { provider })`, which serves an OIDC discovery
 document at the network boundary, and `startRealModeServer()` calls it.
 `provider` is one of the two in `src/auth/identity-providers.js`, as
@@ -169,7 +169,6 @@ own URL. It also exports `discoveryUrlRequest({ persist, provider,
 discovery URL, for a test that matches a header, delays the reply or fails
 it, and `keysRequest(document, { persist, ...scopeOptions })`, the nock
 interceptor at a discovery document's `jwks_uri`. `idm-sign-in-settings.js` holds the IDM test settings once:
-`applyIdmSettings()` sets them, `idmSettingKeys` names them for restoring,
 `configureIdm()` sets them for every test of the enclosing `describe` and
 restores them after each, and `idmDiscoveryDocument` is IDM's discovery
 document. `next-sign-in-settings.js` holds the settings for the sign-in
@@ -183,11 +182,12 @@ alone gets a 404 from it. `set-cookies.js` exports `setCookiesOf(headers)`,
 every `Set-Cookie` value a response carries, which every test reading a
 response's cookies uses.
 `serve-oidc-discovery.js` also exports
-`runAgainstMockOidcDiscoveryUrl({ restoringConfigKeys })`, which refuses
-outbound HTTP, restores the discovery URL and the named config keys after each
-test, and sets the discovery URL to a mock host before each test, and
-`runAgainstServedOidcDiscovery(document, { restoringConfigKeys })`, which does
-the same and also serves the given discovery document before each test.
+`runAgainstMockOidcDiscoveryUrl()`, which refuses outbound HTTP and sets the
+discovery URL to a mock host for the enclosing `describe`, and
+`runAgainstServedOidcDiscovery(document)`, which does the same and also serves
+the given discovery document before each test. A test that sets other config
+keys sets them with `setConfigForDescribe()` or `configureIdm()`, or restores
+them with `restoreConfigAfterEach()`.
 `emf-documents.js` exports `recordEmfDocuments()`, called inside a
 `describe`, which captures the EMF documents published during each test
 under the namespace `EMF_TEST_NAMESPACE` and reads them back:
