@@ -5,6 +5,7 @@ import { refreshTokens, TOKEN_ENDPOINT_TIMEOUT_MS } from './refresh-tokens.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
 import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
 import { runAgainstServedOidcDiscovery } from '../server/common/test-helpers/serve-oidc-discovery.js'
+import { setConfigForDescribe } from '../server/common/test-helpers/test-config.js'
 import { statusCodes } from '../server/common/constants/status-codes.js'
 import { replyAfter } from './reply-after.test-support.js'
 
@@ -30,16 +31,14 @@ describe('#refreshTokens', () => {
   const emf = recordEmfDocuments()
   const ecsLog = recordEcsLogLines()
 
-  runAgainstServedOidcDiscovery(
-    { token_endpoint: `${tokenOrigin}${tokenPath}` },
-    {
-      restoringConfigKeys: [
-        'defraId.clientId',
-        'defraId.clientSecret',
-        'defraId.redirectUrl'
-      ]
-    }
-  )
+  runAgainstServedOidcDiscovery({
+    token_endpoint: `${tokenOrigin}${tokenPath}`
+  })
+  setConfigForDescribe({
+    'defraId.clientId': clientId,
+    'defraId.clientSecret': clientSecret,
+    'defraId.redirectUrl': redirectUrl
+  })
 
   const tokenEndpointRequest = ({ body, ...scopeOptions } = {}) =>
     nock(tokenOrigin, scopeOptions).post(tokenPath, body)
@@ -47,9 +46,6 @@ describe('#refreshTokens', () => {
   beforeEach(() => {
     getTraceIdMock.mockReset()
     getTraceIdMock.mockReturnValue(traceId)
-    config.set('defraId.clientId', clientId)
-    config.set('defraId.clientSecret', clientSecret)
-    config.set('defraId.redirectUrl', redirectUrl)
   })
 
   test('Should post the refresh grant to the token endpoint and return the issued tokens', async () => {

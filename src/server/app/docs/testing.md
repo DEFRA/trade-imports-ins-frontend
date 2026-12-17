@@ -51,7 +51,9 @@ See [`add/add.controller.test.js`](../features/address-book/add/add.controller.t
 for the pattern, and the helpers in
 [`common/test-helpers/`](../../common/test-helpers/): `real-mode.js`
 (`runInRealMode()`, `refuseOutboundHttp()`, `addressBookApi()`,
-`referenceDataApi()`, `insBackendApi()`, `serveCountries(list)`),
+`referenceDataApi()`, `insBackendApi()`, `authApi()`,
+`idmStubAdminApi()`,
+`serveCountries(list)`),
 `module-logger-lines.js` (`recordModuleLoggerInfo()`,
 `recordModuleLoggerWarn()` and `recordModuleLoggerError()`, which record the
 info, warn or error lines the module-level logger writes during each test of
@@ -148,9 +150,15 @@ names the stub lists at that page size),
 `startServerPastDiscoveryRetries()`, which starts the server on fake timers
 so start-up runs through every OIDC discovery retry, `startRealModeServer()`,
 `startRealModeServerServingCountries(countries)`, which returns a getter
-for the started server), `restore-config-after-each.js`
+for the started server), `test-config.js`
 (`restoreConfigAfterEach(keys)`, which restores the named config keys after
-each test, and is how every test restores config it changes) and `serve-oidc-discovery.js`. That file exports
+each test, for a test that sets config itself; and
+`setConfigForDescribe(settings)`, which sets config values by key for the enclosing
+`describe`, before its later `beforeAll` hooks such as a server start and
+before each test, and restores them after each, and which `runInRealMode()`,
+`runInStubMode()`, `configureIdm()`, `configureNextSignIn()`,
+`configureIdmStub()`, `runAgainstMockOidcDiscoveryUrl()` and
+`recordEmfDocuments()` are built on) and `serve-oidc-discovery.js`. That file exports
 `serveOidcDiscovery(document, { provider })`, which serves an OIDC discovery
 document at the network boundary, and `startRealModeServer()` calls it.
 `provider` is one of the two in `src/auth/identity-providers.js`, as
@@ -161,21 +169,30 @@ own URL. It also exports `discoveryUrlRequest({ persist, provider,
 discovery URL, for a test that matches a header, delays the reply or fails
 it, and `keysRequest(document, { persist, ...scopeOptions })`, the nock
 interceptor at a discovery document's `jwks_uri`. `idm-sign-in-settings.js` holds the IDM test settings once:
-`applyIdmSettings()` sets them, `idmSettingKeys` names them for restoring,
 `configureIdm()` sets them for every test of the enclosing `describe` and
 restores them after each, and `idmDiscoveryDocument` is IDM's discovery
-document.
+document. `next-sign-in-settings.js` holds the settings for the sign-in
+under `/auth/next`, `nextSignInSettings`. `configureNextSignIn()` sets them
+before the enclosing `describe`'s server starts, because that sign-in decides
+whether to serve its routes when the server starts, and
+`configureNextSignInWithout(key)` sets all but one. `configureIdmStub()` does
+the same for the IDM stub's Admin API settings, `idmStubSettings`. The IDM
+stub's users page needs both: a `describe` that calls `configureIdmStub()`
+alone gets a 404 from it. `set-cookies.js` exports `setCookiesOf(headers)`,
+every `Set-Cookie` value a response carries, which every test reading a
+response's cookies uses.
 `serve-oidc-discovery.js` also exports
-`runAgainstMockOidcDiscoveryUrl({ restoringConfigKeys })`, which refuses
-outbound HTTP, restores the discovery URL and the named config keys after each
-test, and sets the discovery URL to a mock host before each test, and
-`runAgainstServedOidcDiscovery(document, { restoringConfigKeys })`, which does
-the same and also serves the given discovery document before each test.
+`runAgainstMockOidcDiscoveryUrl()`, which refuses outbound HTTP and sets the
+discovery URL to a mock host for the enclosing `describe`, and
+`runAgainstServedOidcDiscovery(document)`, which does the same and also serves
+the given discovery document before each test. A test that sets other config
+keys sets them with `setConfigForDescribe()` or `configureIdm()`, or restores
+them with `restoreConfigAfterEach()`.
 `emf-documents.js` exports `recordEmfDocuments()`, called inside a
 `describe`, which captures the EMF documents published during each test
 under the namespace `EMF_TEST_NAMESPACE` and reads them back:
-`documentsWith(name)`, `valuesOf(name)`, `pointsOf(name)`
-(each metric point's `value`, `unit` and `dimensions`),
+`documents()`, `documentsWith(name)`, `valuesOf(name)`, `publishesOf(name)`
+(each publish's `value`, `unit` and `dimensions`),
 `availabilityOf(dependency)`, `onlyDocument()`, `externalCalls()` (each
 call's `dependency`, `operation` and `failure`), `onlyExternalCall()` and
 `publishMarkerAndAwaitEarlierPublishes()`, which waits for every earlier
@@ -183,7 +200,7 @@ publish to be written. `externalCallsForOperation(operation)` and
 `externalCallsToDependency(dependency)` wait the same way, then return the
 external calls recorded for that operation or that dependency. The file also
 exports `DEPENDENCY_AVAILABLE`, the availability metric's name, and
-`expectedAvailabilityPoint(dependency, value)`, the point expected for it.
+`availabilityPublish(dependency, value)`, the publish expected for it.
 `stub-metrics-flush.js` exports
 `stubMetricsFlush(flush)`, which replaces the cdp-metrics logger for the rest
 of the test with one whose flush runs `flush`, so a test can hold a publish

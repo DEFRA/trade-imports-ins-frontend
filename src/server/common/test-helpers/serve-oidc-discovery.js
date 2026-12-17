@@ -6,11 +6,10 @@ import {
   providerSettingKey,
   serviceSignInProvider
 } from '../../../auth/identity-providers.js'
-import { config } from '../../../config/config.js'
 import { statusCodes } from '../constants/status-codes.js'
 import { mockOidcConfig } from './mock-oidc-config.js'
 import { refuseOutboundHttp } from './real-mode.js'
-import { restoreConfigAfterEach } from './restore-config-after-each.js'
+import { setConfigForDescribe } from './test-config.js'
 
 const serviceDiscoveryUrlKey = providerSettingKey(
   serviceSignInProvider,
@@ -41,24 +40,16 @@ export const serveOidcDiscovery = (
     document
   )
 
-export const runAgainstMockOidcDiscoveryUrl = ({
-  restoringConfigKeys = []
-} = {}) => {
+export const runAgainstMockOidcDiscoveryUrl = () => {
   refuseOutboundHttp()
-  restoreConfigAfterEach([serviceDiscoveryUrlKey, ...restoringConfigKeys])
-
-  const mockOidcDiscoveryUrl =
-    'https://mock-auth-server/idp/.well-known/openid-configuration'
-  beforeEach(() => {
-    config.set(serviceDiscoveryUrlKey, mockOidcDiscoveryUrl)
+  setConfigForDescribe({
+    [serviceDiscoveryUrlKey]:
+      'https://mock-auth-server/idp/.well-known/openid-configuration'
   })
 }
 
-export const runAgainstServedOidcDiscovery = (
-  document,
-  { restoringConfigKeys } = {}
-) => {
-  runAgainstMockOidcDiscoveryUrl({ restoringConfigKeys })
+export const runAgainstServedOidcDiscovery = (document) => {
+  runAgainstMockOidcDiscoveryUrl()
 
   beforeEach(() => {
     serveOidcDiscovery(document)

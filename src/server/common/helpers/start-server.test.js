@@ -10,7 +10,10 @@ import { config } from '../../../config/config.js'
 import { expectHealthy } from '../test-helpers/expect-healthy.js'
 import { recordModuleLoggerInfo } from '../test-helpers/module-logger-lines.js'
 import { refuseOutboundHttp } from '../test-helpers/real-mode.js'
-import { restoreConfigAfterEach } from '../test-helpers/restore-config-after-each.js'
+import {
+  restoreConfigAfterEach,
+  setConfigForDescribe
+} from '../test-helpers/test-config.js'
 import { serveOidcDiscovery } from '../test-helpers/serve-oidc-discovery.js'
 import { startServer } from './start-server.js'
 
@@ -23,13 +26,13 @@ const listenOnFreePort = (host) =>
 
 describe('#startServer', () => {
   refuseOutboundHttp()
-  restoreConfigAfterEach(['port'])
 
   describe('When server starts', () => {
     let server
 
+    setConfigForDescribe({ port: 0 })
+
     beforeAll(async () => {
-      config.set('port', 0)
       serveOidcDiscovery()
       server = await startServer()
     })
@@ -105,6 +108,8 @@ describe('#startServer', () => {
   })
 
   describe('When server start fails', () => {
+    restoreConfigAfterEach(['port'])
+
     test('rejects when the port is already in use', async () => {
       const occupier = await listenOnFreePort(config.get('host'))
       config.set('port', occupier.address().port)

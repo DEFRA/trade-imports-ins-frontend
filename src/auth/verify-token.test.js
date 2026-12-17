@@ -15,11 +15,11 @@ import { replyAfter } from './reply-after.test-support.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
 import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
 import {
-  applyIdmSettings,
+  configureIdm,
   idmDiscoveryDocument,
-  idmSettingKeys,
   idmSettings
 } from '../server/common/test-helpers/idm-sign-in-settings.js'
+import { setConfigForDescribe } from '../server/common/test-helpers/test-config.js'
 import {
   keysRequest,
   runAgainstServedOidcDiscovery,
@@ -44,9 +44,9 @@ describe('#verifyToken', () => {
   const emf = recordEmfDocuments()
   const ecsLog = recordEcsLogLines()
 
-  runAgainstServedOidcDiscovery(serviceDiscoveryDocument, {
-    restoringConfigKeys: ['defraId.clientId', ...idmSettingKeys]
-  })
+  runAgainstServedOidcDiscovery(serviceDiscoveryDocument)
+  setConfigForDescribe({ 'defraId.clientId': 'test-client-id' })
+  configureIdm()
 
   const tokenSignedWith = (
     signingKeyToUse,
@@ -71,8 +71,6 @@ describe('#verifyToken', () => {
   beforeEach(() => {
     getTraceIdMock.mockReset()
     getTraceIdMock.mockReturnValue(traceId)
-    config.set('defraId.clientId', 'test-client-id')
-    applyIdmSettings()
     serveOidcDiscovery(idmDiscoveryDocument, {
       provider: hiddenIdmSignInProvider
     })
