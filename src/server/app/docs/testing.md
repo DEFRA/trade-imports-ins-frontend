@@ -191,8 +191,8 @@ the same and also serves the given discovery document before each test.
 `emf-documents.js` exports `recordEmfDocuments()`, called inside a
 `describe`, which captures the EMF documents published during each test
 under the namespace `EMF_TEST_NAMESPACE` and reads them back:
-`documentsWith(name)`, `valuesOf(name)`, `pointsOf(name)`
-(each metric point's `value`, `unit` and `dimensions`),
+`documents()`, `documentsWith(name)`, `valuesOf(name)`, `publishesOf(name)`
+(each publish's `value`, `unit` and `dimensions`),
 `availabilityOf(dependency)`, `onlyDocument()`, `externalCalls()` (each
 call's `dependency`, `operation` and `failure`), `onlyExternalCall()` and
 `publishMarkerAndAwaitEarlierPublishes()`, which waits for every earlier
@@ -200,7 +200,7 @@ publish to be written. `externalCallsForOperation(operation)` and
 `externalCallsToDependency(dependency)` wait the same way, then return the
 external calls recorded for that operation or that dependency. The file also
 exports `DEPENDENCY_AVAILABLE`, the availability metric's name, and
-`expectedAvailabilityPoint(dependency, value)`, the point expected for it.
+`availabilityPublish(dependency, value)`, the publish expected for it.
 `stub-metrics-flush.js` exports
 `stubMetricsFlush(flush)`, which replaces the cdp-metrics logger for the rest
 of the test with one whose flush runs `flush`, so a test can hold a publish
