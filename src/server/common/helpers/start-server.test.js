@@ -26,6 +26,14 @@ const listenOnFreePort = (host) =>
     occupier.listen(0, host, () => resolve(occupier))
   })
 
+const startedThenStopped = async () => {
+  config.set('port', 0)
+  serveOidcDiscovery()
+  const server = await startServer()
+  await server.stop({ timeout: 0 })
+  return server
+}
+
 describe('#startServer', () => {
   refuseOutboundHttp()
   restoreConfigAfterEach(['port'])
@@ -67,11 +75,8 @@ describe('#startServer', () => {
 
     test('logs once that the retrying keep-alive agent is installed', async () => {
       config.set('httpProxy', null)
-      config.set('port', 0)
-      serveOidcDiscovery()
 
-      const server = await startServer()
-      await server.stop({ timeout: 0 })
+      await startedThenStopped()
 
       expect(ecsLog.linesWithMessage(WRECK_AGENT_MESSAGE)).toEqual([
         ecsLine({
@@ -87,11 +92,7 @@ describe('#startServer', () => {
     restoreConfigAfterEach(['port'])
 
     test('Should log one start line with the port it listens on in tenant.message', async () => {
-      config.set('port', 0)
-      serveOidcDiscovery()
-
-      const server = await startServer()
-      await server.stop({ timeout: 0 })
+      const server = await startedThenStopped()
 
       expect(ecsLog.linesWithMessage(SERVER_STARTED_MESSAGE)).toEqual([
         ecsLine({
@@ -121,11 +122,8 @@ describe('#startServer', () => {
 
     test("logs once that Wreck plain-HTTP calls keep Wreck's own agent, without the proxy URL", async () => {
       config.set('httpProxy', 'http://proxy.test:3128')
-      config.set('port', 0)
-      serveOidcDiscovery()
 
-      const server = await startServer()
-      await server.stop({ timeout: 0 })
+      await startedThenStopped()
 
       expect(
         ecsLog.linesWithMessage(
@@ -146,11 +144,7 @@ describe('#startServer', () => {
     restoreConfigAfterEach(['port'])
 
     test('writes one whole schema-clean line saying so', async () => {
-      config.set('port', 0)
-      serveOidcDiscovery()
-
-      const server = await startServer()
-      await server.stop({ timeout: 0 })
+      await startedThenStopped()
 
       expect(ecsLog.linesWithMessage(SERVER_STOPPED_MESSAGE)).toEqual([
         ecsLine({ level: 'info', message: SERVER_STOPPED_MESSAGE })
