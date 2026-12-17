@@ -102,8 +102,8 @@ const handBackLine = (handshake) =>
     }
   })
 
-const expectAddressAddedLine = (linesWithMessage) =>
-  expect(linesWithMessage('Address added from the address book')).toEqual([
+const expectAddressAddedLine = (loggedWith) =>
+  expect(loggedWith('Address added from the address book')).toEqual([
     ecsLine({
       level: 'info',
       message: 'Address added from the address book',
@@ -116,8 +116,8 @@ const expectAddressAddedLine = (linesWithMessage) =>
     })
   ])
 
-const expectCreateFailedLine = (linesWithMessage) =>
-  expect(linesWithMessage('Failed to create address')).toEqual([
+const expectCreateFailedLine = (loggedWith) =>
+  expect(loggedWith('Failed to create address')).toEqual([
     ecsLine({
       level: 'error',
       message: 'Failed to create address',
@@ -218,7 +218,7 @@ beforeEach(() => {
 
 describe('#addressBookAddController', { concurrent: false }, () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage: loggedWith } = recordEcsLogLines()
 
   test('GET sets Cache-Control: no-store', async () => {
     const { headers, statusCode } = await getAddWithTypeChosen(
@@ -333,7 +333,7 @@ describe('#addressBookAddController', { concurrent: false }, () => {
         `${STORED_ADDRESS.name} address added to your address book`
       )
     ])
-    expectAddressAddedLine(linesWithMessage)
+    expectAddressAddedLine(loggedWith)
   })
 
   test('POST shows the recoverable-error banner when the address book rejects the save with a server error', async () => {
@@ -354,7 +354,7 @@ describe('#addressBookAddController', { concurrent: false }, () => {
     )
     expect(result).toContain(`value="${STORED_ADDRESS.name}"`)
     expect(headers['cache-control']).toBe('no-store')
-    expectCreateFailedLine(linesWithMessage)
+    expectCreateFailedLine(loggedWith)
   })
 
   test('POST sends the trimmed form fields and the ticked roles, and no address type or anything else, to the address book', async () => {
