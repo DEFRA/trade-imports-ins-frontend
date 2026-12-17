@@ -32,8 +32,9 @@ import { organisationInfoLine } from '../organisation-info-line.test-support.js'
 const NO_TYPE_CHOSEN_MESSAGE =
   'No transporter type chosen that this form serves, sending the user to choose one'
 
-const { expectInfoLine: expectTransporterCreatedLine } =
-  expectationsForRecordLines({ transporterId: TRANSPORTER_ID })
+const { expectInfoLine } = expectationsForRecordLines({
+  transporterId: TRANSPORTER_ID
+})
 const { expectRefusedCallErrorLine } = expectationsForRecordLines({})
 
 const CAPTION = '.govuk-caption-l'
@@ -209,7 +210,7 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     expectRedirectTo(response, TRANSPORTER_TAB_PATH)
     expect(scope.isDone()).toBe(true)
     expect(captured.body).toMatchObject({ ...VALID_PAYLOAD, type: 'PRIVATE' })
-    expectTransporterCreatedLine(
+    expectInfoLine(
       linesWithMessage,
       'A transporter is created from the address book'
     )
