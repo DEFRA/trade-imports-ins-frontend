@@ -307,6 +307,12 @@ export const config = convict({
       nullable: true,
       default: null,
       env: 'TRADE_IMPORTS_AUTH_URL'
+    },
+    timeoutMs: {
+      doc: 'How long a call to the auth service may take, in milliseconds, before the front door gives up on it',
+      format: 'nat',
+      default: 5000,
+      env: 'TRADE_IMPORTS_AUTH_TIMEOUT_MS'
     }
   },
   insPublic: {
@@ -332,6 +338,12 @@ export const config = convict({
       default: '',
       env: 'IDM_STUB_ADMIN_API_KEY',
       sensitive: true
+    },
+    adminTimeoutMs: {
+      doc: "How long a call to the IDM stub's Admin API may take, in milliseconds, before the front door gives up on it",
+      format: 'nat',
+      default: 5000,
+      env: 'IDM_STUB_ADMIN_TIMEOUT_MS'
     }
   },
   cdpEnvironment: {

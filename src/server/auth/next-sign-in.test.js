@@ -10,6 +10,7 @@ import {
   vi
 } from 'vitest'
 
+import { replyAfter } from '../../auth/reply-after.test-support.js'
 import { unauthorisedPage } from '../app/auth/page.js'
 import { copy as sharedEn } from '../app/shared/copy.en.js'
 import { statusCodes } from '../common/constants/status-codes.js'
@@ -26,6 +27,7 @@ import {
 import { authApi } from '../common/test-helpers/real-mode.js'
 import { textOf } from '../common/test-helpers/rendered-text.js'
 import { setCookiesOf } from '../common/test-helpers/set-cookies.js'
+import { setConfigForDescribe } from '../common/test-helpers/test-config.js'
 import {
   startRealModeServer,
   startTestServer,
@@ -82,6 +84,8 @@ const requestBodyRecorder = () => {
 const now = new Date('2026-12-11T09:11:00Z')
 const tenMinutesOn = '2026-12-11T09:21:00Z'
 const eightHoursOn = '2026-12-11T17:11:00Z'
+const AUTH_TIME_LIMIT_MS = 50
+const AUTH_ANSWER_DELAY_MS = 500
 
 const fixTheClockForEachTest = () => {
   beforeEach(() => {
@@ -364,6 +368,38 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
       statusCode: statusCodes.internalServerError,
       page: unableToSignInPage,
       logged: 1
+    })
+  })
+
+  describe('when the auth service answers after its time limit', () => {
+    setConfigForDescribe({ 'tradeImportsAuthApi.timeoutMs': AUTH_TIME_LIMIT_MS })
+
+    test('Should answer 500 with the unable-to-sign-in page and log the error', async () => {
+      authApi()
+        .post('/sign-ins')
+        .reply(
+          replyAfter(AUTH_ANSWER_DELAY_MS, statusCodes.created, {
+            authorizeUrl,
+            bindingValue: 'binding-1',
+            bindingExpiresAt: tenMinutesOn
+          })
+        )
+
+      const { statusCode, payload } = await getServer().inject({
+        method: 'GET',
+        url: nextSignInPaths.signIn
+      })
+
+      expect({
+        statusCode,
+        page: unableToSignInPageOf(payload),
+        logged: errors.entriesWith('Auth service did not begin a sign-in')
+          .length
+      }).toEqual({
+        statusCode: statusCodes.internalServerError,
+        page: unableToSignInPage,
+        logged: 1
+      })
     })
   })
 })
@@ -667,6 +703,41 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback} when the auth servic
       page: unableToSignInPage,
       binding: clearedBinding,
       logged: 1
+    })
+  })
+
+  describe('when the auth service answers after its time limit', () => {
+    setConfigForDescribe({ 'tradeImportsAuthApi.timeoutMs': AUTH_TIME_LIMIT_MS })
+
+    test('Should answer 500 with the unable-to-sign-in page, clear the binding cookie and log the error', async () => {
+      authApi()
+        .post('/sign-ins/completions')
+        .reply(
+          replyAfter(AUTH_ANSWER_DELAY_MS, statusCodes.created, {
+            sealedSessionValue: 'session-1',
+            returnPath: '/',
+            sessionAbsoluteExpiresAt: eightHoursOn
+          })
+        )
+
+      const { statusCode, payload, headers } = await getServer().inject({
+        method: 'GET',
+        url: `${nextSignInPaths.callback}?${callbackQuery}`,
+        headers: withBinding
+      })
+
+      expect({
+        statusCode,
+        page: unableToSignInPageOf(payload),
+        binding: setCookieNamed(headers, nextSignInCookies.binding),
+        logged: errors.entriesWith('Auth service did not complete a sign-in')
+          .length
+      }).toEqual({
+        statusCode: statusCodes.internalServerError,
+        page: unableToSignInPage,
+        binding: clearedBinding,
+        logged: 1
+      })
     })
   })
 })

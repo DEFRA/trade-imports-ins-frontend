@@ -252,6 +252,10 @@ unserved with a log line saying why:
 - `INS_PUBLIC_BASE_URL`: INS's public address, the routing proxy's, where
   the sign-in sends the browser back into INS
 
+`TRADE_IMPORTS_AUTH_TIMEOUT_MS` (default 5000) bounds each call to the auth
+service, and `IDM_STUB_ADMIN_TIMEOUT_MS` (default 5000) each call to the IDM
+stub's Admin API.
+
 Against the IDM stub, `IDM_STUB_ADMIN_URL` and `IDM_STUB_ADMIN_API_KEY`
 also serve `/auth/next/stub-users`, a page listing the stub's users and
 organisations to sign in as. The service refuses to start with

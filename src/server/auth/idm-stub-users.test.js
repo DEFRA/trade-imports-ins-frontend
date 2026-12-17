@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio'
 import { beforeEach, describe, expect, test } from 'vitest'
 
+import { replyAfter } from '../../auth/reply-after.test-support.js'
 import { config } from '../../config/config.js'
 import { statusCodes } from '../common/constants/status-codes.js'
 import {
@@ -14,7 +15,10 @@ import {
   runInRealMode
 } from '../common/test-helpers/real-mode.js'
 import { textOf, textsOf } from '../common/test-helpers/rendered-text.js'
-import { restoreConfigAfterEach } from '../common/test-helpers/test-config.js'
+import {
+  restoreConfigAfterEach,
+  setConfigForDescribe
+} from '../common/test-helpers/test-config.js'
 import { serveOidcDiscovery } from '../common/test-helpers/serve-oidc-discovery.js'
 import {
   startRealModeServer,
@@ -199,6 +203,23 @@ describe(`#idmStubUsersRoutes GET ${idmStubUsersPath}`, () => {
     })
 
     expect(statusCode).toBe(statusCodes.internalServerError)
+  })
+
+  describe("when the stub's Admin API answers after its time limit", () => {
+    setConfigForDescribe({ 'idmStub.adminTimeoutMs': 50 })
+
+    test('Should answer 500', async () => {
+      idmStubAdminApi()
+        .get('/admin/accounts')
+        .reply(replyAfter(500, statusCodes.ok, [luke]))
+
+      const { statusCode } = await getServer().inject({
+        method: 'GET',
+        url: idmStubUsersPath
+      })
+
+      expect(statusCode).toBe(statusCodes.internalServerError)
+    })
   })
 })
 

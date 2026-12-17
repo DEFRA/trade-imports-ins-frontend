@@ -9,7 +9,8 @@ const postToAuth = async (operation, path, body) => {
     {
       method: 'POST',
       headers: jsonDependencyHeaders(),
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(config.get('tradeImportsAuthApi.timeoutMs'))
     }
   )
   return response.json()

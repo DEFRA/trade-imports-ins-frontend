@@ -189,9 +189,11 @@ described in [Shared HTTP helpers](#shared-http-helpers).
 | `tradeImportsAnimalsFrontend.baseUrl`  | `TRADE_IMPORTS_ANIMALS_FRONTEND_URL` | `http://localhost:3000` |
 | `tradeImportsPlantsFrontend.baseUrl`   | `TRADE_IMPORTS_PLANTS_FRONTEND_URL`  | `http://localhost:3003` |
 | `tradeImportsAuthApi.baseUrl`          | `TRADE_IMPORTS_AUTH_URL`             | none                    |
+| `tradeImportsAuthApi.timeoutMs`        | `TRADE_IMPORTS_AUTH_TIMEOUT_MS`      | `5000`                  |
 | `insPublic.baseUrl`                    | `INS_PUBLIC_BASE_URL`                | none                    |
 | `idmStub.adminBaseUrl`                 | `IDM_STUB_ADMIN_URL`                 | none                    |
 | `idmStub.adminApiKey`                  | `IDM_STUB_ADMIN_API_KEY`             | empty                   |
+| `idmStub.adminTimeoutMs`               | `IDM_STUB_ADMIN_TIMEOUT_MS`          | `5000`                  |
 
 `TRADE_IMPORTS_AUTH_URL` and `INS_PUBLIC_BASE_URL` turn on the sign-in under
 `/auth/next`, which is off while either is unset. `INS_PUBLIC_BASE_URL` is
@@ -199,6 +201,12 @@ browser-visible: the routing proxy's address, where that sign-in sends the
 browser back into INS. `IDM_STUB_ADMIN_URL` turns on the IDM stub's users
 page, which also needs that sign-in on; the service refuses to start with it
 set in `test`, `ext-test` or `prod`, which use real IDM.
+
+`TRADE_IMPORTS_AUTH_TIMEOUT_MS` and `IDM_STUB_ADMIN_TIMEOUT_MS` bound each call
+to the auth service and to the IDM stub's Admin API. A call that runs past its
+limit is answered as the service being unavailable: the unable-to-sign-in page
+with a 500 and an error log line for a sign-in, and a 500 for the stub users
+page.
 
 `TRADE_IMPORTS_ANIMALS_FRONTEND_URL` and `TRADE_IMPORTS_PLANTS_FRONTEND_URL` are browser-visible (the dashboard's row links, the notification
 type question's hand-over to `<base><set>/start` and its return to a

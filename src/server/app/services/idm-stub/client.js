@@ -16,7 +16,8 @@ export const listStubAccounts = async () => {
       headers: {
         'api-key': config.get('idmStub.adminApiKey'),
         ...tracingHeaders()
-      }
+      },
+      signal: AbortSignal.timeout(config.get('idmStub.adminTimeoutMs'))
     }
   )
   return response.json()
