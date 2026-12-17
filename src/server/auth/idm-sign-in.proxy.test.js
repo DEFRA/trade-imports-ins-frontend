@@ -16,7 +16,7 @@ import {
 import {
   PROXIED_HOSTNAMES_MESSAGE,
   proxiedHostnamesLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../common/test-helpers/ecs-log-lines.js'
 import { listenAsRefusingProxy } from '../common/test-helpers/refusing-proxy.js'
 import { restoreConfigAfterEach } from '../common/test-helpers/restore-config-after-each.js'
@@ -58,7 +58,7 @@ const listenAsIdmDiscovery = async () => {
 describe('IDM sign-in, behind an HTTP proxy', () => {
   configureIdm()
   restoreConfigAfterEach(['httpProxy'])
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
   const idmDiscoveryUrlKey = providerSettingKey(
     hiddenIdmSignInProvider,
     'oidcDiscoveryUrl'

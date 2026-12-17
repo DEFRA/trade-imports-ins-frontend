@@ -17,7 +17,7 @@ import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
-import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServer } from '../../../../common/test-helpers/test-server.js'
 import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
@@ -39,7 +39,7 @@ const checkedValuesOf = ($) =>
 
 describe('#transporterTypeController', { concurrent: false }, () => {
   const getServer = startRealModeServer()
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('GET of the start of a transporter logs once that a new transporter is starting', async () => {
     const message =

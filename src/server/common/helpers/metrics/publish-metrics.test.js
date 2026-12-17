@@ -8,11 +8,11 @@ import {
   EMF_TEST_NAMESPACE,
   recordEmfDocuments
 } from '../../test-helpers/emf-documents.js'
-import { recordEcsLogLines } from '../../test-helpers/ecs-log-lines.js'
+import { recordCdpCheckedLines } from '../../test-helpers/ecs-log-lines.js'
 import { stubMetricsFlush } from '../../test-helpers/stub-metrics-flush.js'
 
 describe('publish metrics', () => {
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
   const emf = recordEmfDocuments()
 
   test('counting an event publishes a count of 1 with exactly the dimensions given', async () => {

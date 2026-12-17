@@ -5,7 +5,7 @@ import { refreshTokens, TOKEN_ENDPOINT_TIMEOUT_MS } from './refresh-tokens.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
 import {
   expectedExternalCallLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../server/common/test-helpers/ecs-log-lines.js'
 import { runAgainstServedOidcDiscovery } from '../server/common/test-helpers/serve-oidc-discovery.js'
 import { statusCodes } from '../server/common/constants/status-codes.js'
@@ -31,7 +31,7 @@ describe('#refreshTokens', () => {
   }
 
   const emf = recordEmfDocuments()
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
 
   runAgainstServedOidcDiscovery(
     { token_endpoint: `${tokenOrigin}${tokenPath}` },

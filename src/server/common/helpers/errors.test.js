@@ -8,7 +8,7 @@ import { serveOidcDiscovery } from '../test-helpers/serve-oidc-discovery.js'
 import {
   ecsError,
   ecsLine,
-  recordingLogger
+  cdpCheckedRecordingLogger
 } from '../test-helpers/ecs-log-lines.js'
 
 describe('#errors', () => {
@@ -109,7 +109,7 @@ describe('#catchAll', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    requestLogger = recordingLogger()
+    requestLogger = cdpCheckedRecordingLogger()
   })
 
   const expectedContext = (pageTitle, heading) =>

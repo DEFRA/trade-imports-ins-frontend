@@ -48,7 +48,7 @@ import {
 } from '../../../../common/test-helpers/journey-handshake.js'
 import {
   ecsLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
   ADDRESS_FORM_TYPES,
@@ -218,7 +218,7 @@ beforeEach(() => {
 
 describe('#addressBookAddController', { concurrent: false }, () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage: loggedWith } = recordEcsLogLines()
+  const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
 
   test('GET sets Cache-Control: no-store', async () => {
     const { headers, statusCode } = await getAddWithTypeChosen(
@@ -437,7 +437,7 @@ describe(
     const getServer = startRealModeServerServingCountries(COUNTRIES)
     const NO_TYPE_MESSAGE =
       'No address type chosen that this form serves, sending the user to choose one'
-    const { linesWithMessage: loggedWith } = recordEcsLogLines()
+    const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
 
     test('GET with no address type chosen redirects to the address type page and logs it once', async () => {
       const response = await getAdd(getServer(), 'add-get-no-type')
@@ -524,7 +524,7 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServerServingCountries(COUNTRIES)
-    const { linesWithMessage: loggedWith } = recordEcsLogLines()
+    const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
     const FIRST_ROLE_OF = (addressType) => ROLES_BY_ADDRESS_TYPE[addressType][0]
     const ROLE_CHECKBOXES = 'input[name="roles"]'
 
@@ -929,7 +929,7 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServerServingCountries(COUNTRIES)
-    const { linesWithMessage: loggedWith } = recordEcsLogLines()
+    const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
 
     test.each(Object.entries(ROLES_BY_PARTY))(
       'POST from the %s handshake saves the address with only its own role when the posted role is from outside its side',
@@ -1186,7 +1186,7 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServerServingCountries(COUNTRIES)
-    const { linesWithMessage: loggedWith } = recordEcsLogLines()
+    const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
 
     test('GET refuses an unrecognised journey type', async () => {
       const { statusCode } = await getAdd(
@@ -1387,7 +1387,7 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServerServingCountries(COUNTRIES)
-    const { linesWithMessage: loggedWith } = recordEcsLogLines()
+    const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
     const GERMINAL_CONSIGNOR_HANDSHAKE =
       GERMINAL_PRODUCTS_JOURNEY_HANDSHAKES_BY_PARTY.consignor
     const HANDSHAKE_OWN_RETURN = '/live-animals/dashboard'

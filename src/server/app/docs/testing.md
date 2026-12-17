@@ -191,20 +191,18 @@ recorded dependency availability and no minute publish running. It returns a
 getter for the module imported for the current test; every test of
 availability published each minute uses it.
 
-`ecs-log-lines.js` exports `recordEcsLogLines()`, which keeps every line the
+`ecs-log-lines.js` exports `recordCdpCheckedLines()`, which keeps every line the
 module logger writes during each test of the enclosing `describe` as parsed ECS
 JSON. It returns `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
-`externalCallLine(action)` and `onlyExternalCallLine()`, and takes a
-`resetModules` option that records a module imported after a module reset.
+`externalCallLine(action)` and `onlyExternalCallLine()`. Its `resetModules`
+option, `'beforeAll'` or `'beforeEach'`, resets the module registry once
+before the first test or before each test, and records the logger modules
+imported after the reset.
 
 It also exports:
 
-- `recordingLogger()`, a `request.logger` stand-in that keeps each line it
-  writes in `entries`
-- `recordLogsWrittenTo(destination, lines)`, the spy on a log destination that
-  `recordEcsLogLines()` is built on. It spies the `logDestination` that
-  `logger-options.js` exports; a test that re-imports the logger module gives
-  it the `logDestination` it imported
+- `cdpCheckedRecordingLogger()`, a `request.logger` stand-in that keeps each
+  line it writes in `entries`
 - `ECS_PLATFORM_FIELDS`, the fields the ECS format writes on every line, to
   spread into an expected line
 - `ecsLine({ level, message, fields })`, which builds a whole expected line
@@ -221,7 +219,7 @@ It also exports:
   line whole
 
 The repo's `vitest.config.js` sets `LOG_FORMAT` to `ecs`, so the lines are the
-deployed format. Every line `recordEcsLogLines()` and `recordingLogger()`
+deployed format. Every line `recordCdpCheckedLines()` and `cdpCheckedRecordingLogger()`
 record runs through CDP's log pipeline, and the running test fails for a line
 it does not index, a field it drops other than `event.dataset`, or a repeated
 key.

@@ -6,7 +6,7 @@ import { startRealModeServer } from '../../../common/test-helpers/test-server.js
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import {
   ecsLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../../../common/test-helpers/ecs-log-lines.js'
 import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
 import { ORGANISATION_ID } from '../../../common/test-helpers/session-auth.js'
@@ -58,7 +58,8 @@ describe('#notificationTypeController', { concurrent: false }, () => {
     'tradeImportsPlantsFrontend.baseUrl'
   ])
   const getServer = startRealModeServer()
-  const { linesWithMessage: loggedWith, levelledMessages } = recordEcsLogLines()
+  const { linesWithMessage: loggedWith, levelledMessages } =
+    recordCdpCheckedLines()
 
   beforeEach(() => {
     config.set('csrf.enabled', false)
@@ -281,7 +282,7 @@ describe(
   () => {
     const getServer = startRealModeServer()
     const { linesWithMessage: loggedWith, levelledMessages } =
-      recordEcsLogLines()
+      recordCdpCheckedLines()
     const { getPage, postType } = requestsTo(getServer)
 
     test('GET with a live animals notification checks Live animals alone and carries the reference and type in hidden fields', async () => {

@@ -30,7 +30,7 @@ import {
   STORED_DESTINATION_ADDRESS
 } from '../../../../common/test-helpers/address-book-requests.js'
 import { openEmptyAddressBookWithCookiesFrom } from '../../../../common/test-helpers/open-empty-address-book-with-cookies.js'
-import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
 import { pathWithReturn } from '../return-to.js'
@@ -125,7 +125,7 @@ describe('#deletedSuccessMessage', () => {
 
 describe('GET /address-book/{addressId}/delete', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('Should render the confirmation with one Address summary row, the warning, Yes, delete and a No, cancel link', async () => {
     serveStoredAddress()
@@ -279,7 +279,7 @@ describe('GET /address-book/{addressId}/delete', () => {
 
 describe('POST /address-book/{addressId}/delete', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   const interceptDeleteOf = (addressId) =>
     addressBookApi().delete(addressApiPath(addressId))

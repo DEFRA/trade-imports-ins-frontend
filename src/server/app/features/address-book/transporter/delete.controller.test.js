@@ -20,7 +20,7 @@ import {
   transporterApiPath,
   TRANSPORTER_TAB_PATH
 } from '../../../../common/test-helpers/address-book-requests.js'
-import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { addressBookApi } from '../../../../common/test-helpers/real-mode.js'
 import { textOf } from '../../../../common/test-helpers/rendered-text.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
@@ -91,7 +91,7 @@ describe('#deletedSuccessMessage', () => {
 
 describe('GET /address-book/transporter/{id}/delete', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('Should ask for confirmation, summarising the transporter it would delete', async () => {
     serveStoredTransporter()
@@ -211,7 +211,7 @@ describe('GET /address-book/transporter/{id}/delete', () => {
 
 describe('POST /address-book/transporter/{id}/delete', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   const interceptUnwantedDelete = () =>
     interceptAddressBookRequest('DELETE', transporterApiPath(TRANSPORTER_ID))

@@ -4,7 +4,7 @@ import { statusCodes } from '../../../common/constants/status-codes.js'
 import {
   ecsLine,
   ecsParseFailure,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../../../common/test-helpers/ecs-log-lines.js'
 import { sessionAuth } from '../../../common/test-helpers/session-auth.js'
 import { insBackendApi } from '../../../common/test-helpers/real-mode.js'
@@ -246,7 +246,7 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServer()
-    const { linesWithMessage } = recordEcsLogLines()
+    const { linesWithMessage } = recordCdpCheckedLines()
 
     test('choosing a result maps it onto the address book fields without searching again', async () => {
       const scope = insBackendApi()

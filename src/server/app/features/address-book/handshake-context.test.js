@@ -9,7 +9,7 @@ import {
 } from '../../../common/test-helpers/journey-handshake.js'
 import {
   ecsLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../../../common/test-helpers/ecs-log-lines.js'
 import {
   loadHandshakeContext,
@@ -33,7 +33,7 @@ const UNLISTED_FULFILMENT_ID = 'not-a-fulfilment-id'
 const SESSION_DISCARDED_MESSAGE =
   'Session journey handshake discarded, the journey type or fulfilment id is not listed'
 
-const { lines } = recordEcsLogLines()
+const { lines } = recordCdpCheckedLines()
 
 const validContext = handshakeContextOf(CONSIGNOR_HANDSHAKE)
 

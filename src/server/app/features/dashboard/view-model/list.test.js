@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { config } from '../../../../../config/config.js'
 import {
   ecsLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { restoreConfigAfterEach } from '../../../../common/test-helpers/restore-config-after-each.js'
 import {
@@ -98,7 +98,7 @@ describe('#buildNotificationLink', () => {
 })
 
 describe('#mapNotificationRows', () => {
-  const { lines } = recordEcsLogLines()
+  const { lines } = recordCdpCheckedLines()
 
   test('maps backend fields to row view-model, resolving country names and building the link', () => {
     const rows = mapNotificationRows(

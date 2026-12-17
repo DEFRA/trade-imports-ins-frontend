@@ -14,7 +14,7 @@ import {
 import {
   ecsLine,
   ecsRequestFields,
-  recordingLogger
+  cdpCheckedRecordingLogger
 } from '../../../common/test-helpers/ecs-log-lines.js'
 import { recordRequestLogFields } from '../../../common/helpers/logging/request-log-fields.js'
 import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
@@ -45,7 +45,7 @@ const BACKSLASH_PATH = '/\\evil.example'
 const REQUEST_PATH = '/address-book/x'
 
 const requestWithReturn = (returnQuery) => {
-  const logger = recordingLogger()
+  const logger = cdpCheckedRecordingLogger()
   recordRequestLogFields(logger, {
     url: { path: REQUEST_PATH },
     http: { request: { method: 'GET', id: '1:request' } }

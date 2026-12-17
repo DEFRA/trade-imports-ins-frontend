@@ -33,7 +33,7 @@ import {
   VALID_ADDRESS_FIELDS,
   VALID_ADDRESS_RECORD
 } from '../../../../common/test-helpers/address-book-requests.js'
-import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { expectAddressFormAutocomplete } from '../../../../common/test-helpers/expect-address-form-autocomplete.js'
 import { expectAddressFormWidths } from '../../../../common/test-helpers/expect-address-form-widths.js'
 import {
@@ -83,7 +83,7 @@ const countryValuesOf = ($) =>
 
 describe('GET /address-book/{addressId}/edit', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('Should head the page and title the browser Edit address and contact details', async () => {
     serveStoredAddress()
@@ -285,7 +285,7 @@ describe('GET /address-book/{addressId}/edit', () => {
 
 describe('POST /address-book/{addressId}/edit', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   const interceptUnwantedUpdate = () =>
     interceptAddressBookRequest('PUT', addressApiPath(ADDRESS_ID))
@@ -514,7 +514,7 @@ describe('POST /address-book/{addressId}/edit', () => {
 
 describe('POST /address-book/{addressId}/edit when the address book rejects the update as invalid', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('Should show the address book field errors, keep the posted values and log the "Address book refused the address update" warn line when the address book rejects the update as invalid', async () => {
     const emailFormatError = 'Enter an email address in the correct format'

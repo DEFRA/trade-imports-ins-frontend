@@ -8,7 +8,7 @@ import {
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
   ecsLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
@@ -47,7 +47,7 @@ const ignoredFilterValueLine = (addressType, typeFilterParam, requestedValue) =>
 
 describe('#addressBookListTypeFilter', () => {
   const readPage = startServerWithPageReader()
-  const { linesWithMessage: loggedWith } = recordEcsLogLines()
+  const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
 
   test.each([
     [

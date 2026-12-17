@@ -2,7 +2,7 @@ import { recordEmfDocuments } from '../../common/test-helpers/emf-documents.js'
 import {
   ecsLine,
   ecsParseFailure,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../../common/test-helpers/ecs-log-lines.js'
 import {
   addressBookApi,
@@ -115,7 +115,7 @@ describe('each address-book, ins-backend and reference-data call is recorded und
 
 describe('a refusal whose body is not JSON', () => {
   refuseOutboundHttp()
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
 
   test('is refused with an empty body and logs one warn line naming the call and its status', async () => {
     referenceDataApi()

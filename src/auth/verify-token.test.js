@@ -15,7 +15,7 @@ import { replyAfter } from './reply-after.test-support.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
 import {
   expectedExternalCallLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../server/common/test-helpers/ecs-log-lines.js'
 import {
   applyIdmSettings,
@@ -45,7 +45,7 @@ describe('#verifyToken', () => {
   const otherKey = generateSigningKey('other-key')
 
   const emf = recordEmfDocuments()
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
 
   runAgainstServedOidcDiscovery(serviceDiscoveryDocument, {
     restoringConfigKeys: ['defraId.clientId', ...idmSettingKeys]

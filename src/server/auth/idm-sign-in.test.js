@@ -30,7 +30,7 @@ import { mockOidcConfig } from '../common/test-helpers/mock-oidc-config.js'
 import {
   ecsError,
   ecsLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../common/test-helpers/ecs-log-lines.js'
 import { restoreConfigAfterEach } from '../common/test-helpers/restore-config-after-each.js'
 import { textOf, textsOf } from '../common/test-helpers/rendered-text.js'
@@ -118,7 +118,7 @@ describe('IDM sign-in, without an IDM discovery URL', () => {
 describe('IDM sign-in, when IDM discovery fails', () => {
   runInRealMode()
   configureIdm()
-  const { linesWithMessage: loggedWith } = recordEcsLogLines()
+  const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
 
   let server
 
@@ -159,7 +159,7 @@ describe('IDM sign-in, when IDM discovery fails', () => {
 describe('IDM sign-in, with an IDM discovery URL but no client secret', () => {
   runInRealMode()
   configureIdm()
-  const { linesWithMessage: loggedWith } = recordEcsLogLines()
+  const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
   const clientSecretKey = providerSettingKey(
     hiddenIdmSignInProvider,
     'clientSecret'
@@ -444,7 +444,8 @@ const idmErrorLine = (extraFields = {}) =>
 
 describe('IDM sign-in, when the sign-in fails or ends', () => {
   const { getServer, completeSignIn, openSignedInPage } = startIdmSignInServer()
-  const { linesWithMessage: loggedWith, levelledMessages } = recordEcsLogLines()
+  const { linesWithMessage: loggedWith, levelledMessages } =
+    recordCdpCheckedLines()
 
   test('Should show the unable to sign in page, linking back to the start page, and log the error in full, when IDM returns an error', async () => {
     const { statusCode, payload } = await getServer().inject({

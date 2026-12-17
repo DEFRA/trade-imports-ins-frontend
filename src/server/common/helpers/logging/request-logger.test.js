@@ -7,7 +7,7 @@ import {
   ecsHttpRequest,
   ecsLine,
   ecsRequestFields,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../../test-helpers/ecs-log-lines.js'
 import { config } from '../../../../config/config.js'
 
@@ -42,7 +42,7 @@ const pageShownHandler = (request) => {
 }
 
 describe('#requestLogger lines', () => {
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
   let server
 
   beforeAll(async () => {

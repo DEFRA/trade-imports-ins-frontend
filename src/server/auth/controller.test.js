@@ -11,7 +11,7 @@ import {
   ecsError,
   ecsLine,
   ecsRequestFields,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../common/test-helpers/ecs-log-lines.js'
 import { textOf } from '../common/test-helpers/rendered-text.js'
 import {
@@ -74,7 +74,7 @@ describe('#authController', () => {
   const getServer = startRealModeServer()
 
   runAgainstServedOidcDiscovery(mockOidcConfig)
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
   const signInRefusal = (message, fields) =>
     ecsLine({
       level: 'error',

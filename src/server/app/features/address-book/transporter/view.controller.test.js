@@ -24,7 +24,7 @@ import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
-import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
 import {
   transporterDeletePath,
@@ -211,7 +211,7 @@ describe('GET /address-book/transporter/{id}', () => {
 
 describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot serve', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('Should go back to the address book on the Transporter tab when opened without a return', async () => {
     serveStoredTransporter()

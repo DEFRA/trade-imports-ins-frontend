@@ -37,7 +37,7 @@ import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
-import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
 import { pathWithReturn } from '../return-to.js'
@@ -99,7 +99,7 @@ describe('#buildRows', () => {
 
 describe('GET /address-book/{addressId}', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test("Should show the signed-in organisation's address field by field with the country by name", async () => {
     const scope = addressBookApi()

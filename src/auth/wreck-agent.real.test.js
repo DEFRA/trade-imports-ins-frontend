@@ -9,7 +9,7 @@ import {
   ecsError,
   ecsLine,
   proxiedHostnamesLine,
-  recordingLogger
+  cdpCheckedRecordingLogger
 } from '../server/common/test-helpers/ecs-log-lines.js'
 import {
   createRetryingKeepAliveAgent,
@@ -71,7 +71,7 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
   test('connects on the second attempt after the first is refused, and logs the retry with the port', async () => {
     const port = await portNobodyListensOn()
     const server = answeringWithUrl()
-    const logger = recordingLogger({
+    const logger = cdpCheckedRecordingLogger({
       onLine: () => server.listen(port, '127.0.0.1')
     })
     const agent = createRetryingKeepAliveAgent(logger)
@@ -94,7 +94,7 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
 
   test('fails with the second refusal when the retry is refused too', async () => {
     const port = await portNobodyListensOn()
-    const logger = recordingLogger()
+    const logger = cdpCheckedRecordingLogger()
     const agent = createRetryingKeepAliveAgent(logger)
 
     try {
@@ -118,7 +118,7 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
       connections += 1
     })
     const port = await listen(server)
-    const agent = createRetryingKeepAliveAgent(recordingLogger())
+    const agent = createRetryingKeepAliveAgent(cdpCheckedRecordingLogger())
 
     try {
       await Wreck.post(`http://127.0.0.1:${port}/token`, {
@@ -150,7 +150,7 @@ describe('useRetryingKeepAliveAgentForWreck', () => {
       connections += 1
     })
     const port = await listen(server)
-    useRetryingKeepAliveAgentForWreck(recordingLogger())
+    useRetryingKeepAliveAgentForWreck(cdpCheckedRecordingLogger())
 
     try {
       await Wreck.get(`http://127.0.0.1:${port}/openid-configuration`)
@@ -177,7 +177,7 @@ describe('proxyWreckHttpsCallsTo', () => {
 
   beforeEach(() => {
     config.set('httpProxy', proxyUrl)
-    logger = recordingLogger()
+    logger = cdpCheckedRecordingLogger()
   })
 
   afterEach(() => {

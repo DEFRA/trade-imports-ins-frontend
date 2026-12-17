@@ -14,7 +14,7 @@ import {
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
 import {
   expectedExternalCallLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../server/common/test-helpers/ecs-log-lines.js'
 import {
   discoveryUrlRequest,
@@ -42,7 +42,7 @@ describe('#getOidcConfig', () => {
   }
 
   const emf = recordEmfDocuments()
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
 
   runAgainstMockOidcDiscoveryUrl({
     restoringConfigKeys: [...STACK_DEFRA_ID_REWRITE_KEYS, ...idmSettingKeys]

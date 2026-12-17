@@ -18,7 +18,7 @@ import {
   TRANSPORTER_ID,
   transporterTypePath
 } from '../../../../common/test-helpers/address-book-requests.js'
-import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
   textOf,
   textsOf
@@ -75,7 +75,7 @@ const postWithCommercialTypeChosen = async (server, sessionId, payload) => {
 
 describe('#commercialTransporterController', { concurrent: false }, () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('GET without a transporter type chosen returns to the transporter type question, logging once', async () => {
     const response = await getPage(

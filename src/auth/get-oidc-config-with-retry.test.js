@@ -11,7 +11,7 @@ import { createLogger } from '../server/common/helpers/logging/logger.js'
 import {
   ecsError,
   ecsLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../server/common/test-helpers/ecs-log-lines.js'
 
 const wreckGetMock = vi.hoisted(() => vi.fn())
@@ -51,7 +51,7 @@ describe('getOidcConfigWithRetry', () => {
     'https://defra-id-stub/idp/.well-known/openid-configuration'
   const payload = { authorization_endpoint: 'https://defra-id-stub/auth' }
 
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
   restoreConfigAfterEach(['defraId.oidcDiscoveryUrl', 'idm.oidcDiscoveryUrl'])
   const retryWarnings = () =>
     ecsLog.linesWithMessage('OIDC discovery failed, retrying')

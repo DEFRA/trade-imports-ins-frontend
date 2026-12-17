@@ -7,7 +7,7 @@ import {
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
   ecsLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { textOf } from '../../../../common/test-helpers/rendered-text.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
@@ -70,7 +70,7 @@ describe('#addressBookListTabs', () => {
   describe('logging the address type it serves in place of the one asked', () => {
     const IGNORED_ADDRESS_TYPE_MESSAGE =
       'Address book list ignored an address type it does not offer'
-    const { linesWithMessage } = recordEcsLogLines()
+    const { linesWithMessage } = recordCdpCheckedLines()
 
     test('logs an unknown address type once, with the organisation and the address type served', async () => {
       stubAddressPage(

@@ -3,7 +3,7 @@ import { onTestFinished, vi } from 'vitest'
 import {
   ecsLine,
   ecsParseFailure,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../../../common/test-helpers/ecs-log-lines.js'
 import { requestDependency } from './request-dependency.js'
 
@@ -18,7 +18,7 @@ const answerFetchWith = (response) => {
 }
 
 describe('requestDependency', () => {
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('a refusal with no status text names the reason its problem body gives, with no status text between', async () => {
     answerFetchWith(

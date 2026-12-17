@@ -13,7 +13,7 @@ import {
   getPage,
   postPage
 } from '../../../../common/test-helpers/address-book-requests.js'
-import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
   textOf,
   textsOf
@@ -48,7 +48,7 @@ const checkedValuesOf = ($) =>
 
 describe('#addressTypeController', { concurrent: false }, () => {
   const getServer = startRealModeServer()
-  const { linesWithMessage: loggedWith } = recordEcsLogLines()
+  const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
 
   test('GET shows the caption, the heading, a visually hidden legend, the three address types with their hints in order and none chosen, Continue and Back to the address book', async () => {
     const { result, statusCode, headers } = await getPage(

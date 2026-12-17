@@ -7,7 +7,7 @@ import {
 import {
   ecsError,
   ecsLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../../../common/test-helpers/ecs-log-lines.js'
 import {
   recordIdParams,
@@ -32,7 +32,7 @@ describe('#recordIdParams', () => {
 })
 
 describe('#redirectingRecordIdRouteOptions', () => {
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
 
   const failActionForMalformedId = (fallbackPath, err) => {
     const options = redirectingRecordIdRouteOptions(

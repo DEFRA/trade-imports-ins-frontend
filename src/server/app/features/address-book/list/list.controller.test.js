@@ -9,7 +9,7 @@ import {
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
   ecsLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
@@ -39,7 +39,7 @@ const LOAD_FAILED_MESSAGE = 'Failed to load address book'
 
 describe('#addressBookListController', () => {
   const readPage = startServerWithPageReader()
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test("renders the results count, column headings, and each address's View link and country label", async () => {
     stubAddressPage({ page: '1' }, pageOf([highlandAddress, parisDepotAddress]))
@@ -253,7 +253,7 @@ describe('#addressBookListController', () => {
 
 describe('#addressBookListController — search term privacy', () => {
   const readPage = startServerWithPageReader()
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('logs no trace of a typed search term when falling back past the last page', async () => {
     const SEARCH_TERM = 'confidential-trader-name'
@@ -283,7 +283,7 @@ describe('#addressBookListController — search term privacy', () => {
 
 describe('#addressBookListController — the Transporter tab', () => {
   const readPage = startServerWithPageReader()
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   const stubTransporterPastLastPage = (query = {}) => ({
     pastLastPage: stubTransporterPage(
@@ -368,7 +368,7 @@ describe('#addressBookListController — the Transporter tab', () => {
 
 describe('#addressBookListController when the address book cannot be reached', () => {
   const readPage = startServerWithPageReader()
-  const { linesWithMessage } = recordEcsLogLines()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('returns 500 with the heading, intro, Add button and filter but no results line or table, and logs the failure once', async () => {
     stubAddressBookUnavailable()

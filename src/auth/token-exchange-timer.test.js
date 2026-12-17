@@ -8,12 +8,12 @@ import { serviceSignInProvider } from './identity-providers.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
 import {
   expectedExternalCallLine,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../server/common/test-helpers/ecs-log-lines.js'
 
 describe('token exchange timer', () => {
   const emf = recordEmfDocuments()
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
 
   test.each([
     {

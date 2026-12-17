@@ -8,7 +8,10 @@ import { beforeAll, afterAll, describe, expect, test } from 'vitest'
 
 import { config } from '../../../config/config.js'
 import { expectHealthy } from '../test-helpers/expect-healthy.js'
-import { ecsLine, recordEcsLogLines } from '../test-helpers/ecs-log-lines.js'
+import {
+  ecsLine,
+  recordCdpCheckedLines
+} from '../test-helpers/ecs-log-lines.js'
 import { refuseOutboundHttp } from '../test-helpers/real-mode.js'
 import { restoreConfigAfterEach } from '../test-helpers/restore-config-after-each.js'
 import { serveOidcDiscovery } from '../test-helpers/serve-oidc-discovery.js'
@@ -70,7 +73,7 @@ describe('#startServer', () => {
   })
 
   describe('When no HTTP proxy is configured', () => {
-    const ecsLog = recordEcsLogLines()
+    const ecsLog = recordCdpCheckedLines()
     restoreConfigAfterEach(['httpProxy', 'port'])
 
     test('logs once that the retrying keep-alive agent is installed', async () => {
@@ -88,7 +91,7 @@ describe('#startServer', () => {
   })
 
   describe('When the start is logged', () => {
-    const ecsLog = recordEcsLogLines()
+    const ecsLog = recordCdpCheckedLines()
     restoreConfigAfterEach(['port'])
 
     test('Should log one start line with the port it listens on in tenant.message', async () => {
@@ -122,7 +125,7 @@ describe('#startServer', () => {
   })
 
   describe('When an HTTP proxy is configured', () => {
-    const ecsLog = recordEcsLogLines()
+    const ecsLog = recordCdpCheckedLines()
     restoreConfigAfterEach(['httpProxy', 'port'])
 
     test("logs once that Wreck plain-HTTP calls keep Wreck's own agent, without the proxy URL", async () => {
@@ -145,7 +148,7 @@ describe('#startServer', () => {
   })
 
   describe('When the server stops', () => {
-    const ecsLog = recordEcsLogLines()
+    const ecsLog = recordCdpCheckedLines()
     restoreConfigAfterEach(['port'])
 
     test('writes one whole schema-clean line saying so', async () => {
