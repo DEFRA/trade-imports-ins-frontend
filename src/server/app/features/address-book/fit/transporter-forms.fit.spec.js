@@ -212,6 +212,27 @@ test.describe('the commercial transporter form', () => {
     ).toHaveText(copy.list.transporterTypes.COMMERCIAL)
   })
 
+  test('an approval number of 255 characters saves and the list shows it whole', async ({
+    page
+  }) => {
+    const approvalNumber = validCommercialTransporter.approvalNumber.padEnd(
+      255,
+      '0'
+    )
+    await openCommercialTransporterForm(
+      page,
+      'stub-org-commercial-transporter-long-approval'
+    )
+    await fillCommercialTransporterForm(page, { approvalNumber })
+
+    await saveTransporterButton(page, copy.commercialTransporterForm).click()
+
+    await expect(page).toHaveURL(addressBookPathPattern)
+    await expect(
+      transporterApprovalNumberCellOf(page, validCommercialTransporter.name)
+    ).toHaveText(approvalNumber)
+  })
+
   test('a missing approval number refuses the save with no serious or critical accessibility violations', async ({
     page
   }) => {

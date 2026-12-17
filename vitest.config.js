@@ -7,7 +7,12 @@ export default defineConfig({
     clearMocks: true,
     // AWS_EMF_ENVIRONMENT: write metric documents to stdout, with no agent.
     // LOG_FORMAT: write log lines as ECS JSON, the deployed format.
+    // *_PROXY: empty, so a proxy set in the caller's shell never reaches the tests.
     env: {
+      HTTP_PROXY: '',
+      HTTPS_PROXY: '',
+      http_proxy: '',
+      https_proxy: '',
       STUB_MODE: 'true',
       TZ: 'UTC',
       AWS_EMF_ENVIRONMENT: 'Local',

@@ -19,6 +19,7 @@ import {
   getPage,
   interceptAddressBookRequest,
   INVALID_ADDRESS_PAYLOAD,
+  ORIGIN_OR_CONSIGNOR_TAB_PATH,
   postPage,
   SELECTED_COUNTRY_OPTION,
   serveAddressCreated,
@@ -126,7 +127,6 @@ const postAddWithTypeChosen = async (
   return postPage(server, addressAddPath(), sessionId, payload, typeCookie)
 }
 
-const ORIGIN_OR_CONSIGNOR_LIST_PATH = `${addressBookPath()}?addressType=${ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR}`
 const ERROR_SUMMARY_LINKS = '.govuk-error-summary a'
 const ROLES_ERROR = 'Select what this address can be used for'
 const ROLES_LEGEND = 'What can this address be used for?'
@@ -262,7 +262,7 @@ describe('#addressBookAddController', { concurrent: false }, () => {
       VALID_ADDRESS_PAYLOAD
     )
 
-    expectRedirectTo(response, ORIGIN_OR_CONSIGNOR_LIST_PATH)
+    expectRedirectTo(response, ORIGIN_OR_CONSIGNOR_TAB_PATH)
     expect(scope.isDone()).toBe(true)
     expect(captured.body).toMatchObject(VALID_ADDRESS_FIELDS)
     expect(response.headers['cache-control']).not.toBe('no-store')
@@ -601,7 +601,7 @@ describe(
         { ...VALID_ADDRESS_PAYLOAD, roles: ['PLACE_OF_ORIGIN', 'CONSIGNOR'] }
       )
 
-      expectRedirectTo(response, ORIGIN_OR_CONSIGNOR_LIST_PATH)
+      expectRedirectTo(response, ORIGIN_OR_CONSIGNOR_TAB_PATH)
       expect(scope.isDone()).toBe(true)
       expect(captured.body.roles).toEqual(['PLACE_OF_ORIGIN', 'CONSIGNOR'])
     })
@@ -615,7 +615,7 @@ describe(
         { ...VALID_ADDRESS_PAYLOAD, roles: ['CONSIGNOR', 'IMPORTER'] }
       )
 
-      expectRedirectTo(response, ORIGIN_OR_CONSIGNOR_LIST_PATH)
+      expectRedirectTo(response, ORIGIN_OR_CONSIGNOR_TAB_PATH)
       expect(scope.isDone()).toBe(true)
       expect(captured.body).toMatchObject({ roles: ['CONSIGNOR'] })
       expect(loggedWith(DISCARDED_MESSAGE)).toEqual([
