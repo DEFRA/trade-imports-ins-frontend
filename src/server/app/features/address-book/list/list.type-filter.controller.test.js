@@ -3,10 +3,10 @@ import { describe, expect, test } from 'vitest'
 import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
   addressBookPath,
+  addressBookRefusalError,
   pageOf
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
-  ecsError,
   ecsLine,
   recordEcsLogLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
@@ -20,7 +20,6 @@ import {
   resultsLineOf,
   rowCellsOf,
   startServerWithPageReader,
-  addressBookUnavailableError,
   stubAddressBookUnavailable,
   stubAddressPage,
   stubTransporterPage,
@@ -249,11 +248,7 @@ describe('#addressBookListTypeFilter', () => {
         level: 'error',
         message: LOAD_FAILED_MESSAGE,
         fields: {
-          error: ecsError(
-            addressBookUnavailableError({
-              tabAddressType: ADDRESS_TYPES.TRANSPORTER
-            })
-          ),
+          error: addressBookRefusalError('list-transporters'),
           tenant: {
             id: ORGANISATION_ID,
             message: `addressType ${ADDRESS_TYPES.TRANSPORTER}, typeFilterValue COMMERCIAL`

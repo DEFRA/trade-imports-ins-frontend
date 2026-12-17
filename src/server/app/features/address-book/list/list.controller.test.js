@@ -4,10 +4,10 @@ import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
   addressTypeStartPath,
   addressBookPath,
+  addressBookRefusalError,
   pageOf
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
-  ecsError,
   ecsLine,
   recordEcsLogLines
 } from '../../../../common/test-helpers/ecs-log-lines.js'
@@ -27,7 +27,6 @@ import {
   resultsLineOf,
   rowCellsOf,
   startServerWithPageReader,
-  addressBookUnavailableError,
   stubAddressBookUnavailable,
   stubAddressPage,
   stubTransporterPage,
@@ -402,7 +401,7 @@ describe('#addressBookListController when the address book cannot be reached', (
         level: 'error',
         message: LOAD_FAILED_MESSAGE,
         fields: {
-          error: ecsError(addressBookUnavailableError()),
+          error: addressBookRefusalError('list-addresses'),
           tenant: {
             id: ORGANISATION_ID,
             message: `addressType ${DEFAULT_ADDRESS_BOOK_TAB.addressType}`
