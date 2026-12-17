@@ -17,15 +17,12 @@ import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
-import {
-  ecsLine,
-  ecsRequestFields,
-  recordEcsLogLines
-} from '../../../../common/test-helpers/ecs-log-lines.js'
+import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServer } from '../../../../common/test-helpers/test-server.js'
 import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
 import { transporterTypeStartPath } from '../../../shared/paths.js'
+import { organisationInfoLine } from '../organisation-info-line.test-support.js'
 
 const CAPTION = '.govuk-caption-l'
 const WARNING = '.govuk-warning-text__text'
@@ -55,14 +52,10 @@ describe('#transporterTypeController', { concurrent: false }, () => {
     )
 
     expect(linesWithMessage(message)).toEqual([
-      ecsLine({
-        level: 'info',
+      organisationInfoLine({
+        path: transporterTypePath(),
         message,
-        fields: {
-          url: { path: transporterTypePath() },
-          ...ecsRequestFields(),
-          tenant: { id: ORGANISATION_ID }
-        }
+        organisationId: ORGANISATION_ID
       })
     ])
   })

@@ -13,11 +13,7 @@ import {
   getPage,
   postPage
 } from '../../../../common/test-helpers/address-book-requests.js'
-import {
-  ecsLine,
-  ecsRequestFields,
-  recordEcsLogLines
-} from '../../../../common/test-helpers/ecs-log-lines.js'
+import { recordEcsLogLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
   textOf,
   textsOf
@@ -158,18 +154,13 @@ describe('#addressTypeController', { concurrent: false }, () => {
         'Address type question handed over to the add-a-transporter pages'
       )
     ).toEqual([
-      ecsLine({
-        level: 'info',
+      organisationInfoLine({
+        path: addressTypePath(),
+        method: 'POST',
         message:
           'Address type question handed over to the add-a-transporter pages',
-        fields: {
-          url: { path: addressTypePath() },
-          ...ecsRequestFields('POST'),
-          tenant: {
-            id: ORGANISATION_ID,
-            message: `addressType ${ADDRESS_TYPES.TRANSPORTER}`
-          }
-        }
+        organisationId: ORGANISATION_ID,
+        tenantMessage: `addressType ${ADDRESS_TYPES.TRANSPORTER}`
       })
     ])
   })
