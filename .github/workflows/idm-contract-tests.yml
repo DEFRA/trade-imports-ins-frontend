@@ -21,11 +21,6 @@ permissions:
   contents: read
   pull-requests: read
 
-# The suite runs against the workspace stack's IDM stub, the
-# trade-imports-idm-stub image: its tag for this branch name when one is
-# published, else latest. A workspace pull request that changes how the stack
-# runs it runs this suite there.
-
 jobs:
   changes:
     name: Contract test changes
@@ -118,7 +113,7 @@ jobs:
 
       - name: Show the IDM stub's logs
         if: failure()
-        run: docker logs trade-imports-trade-imports-idm-stub-1
+        run: node "$WORKSPACE/tim/src/cli.js" docker logs --workspace "$GITHUB_WORKSPACE/$WORKSPACE" --no-follow idm-stub
 
   cpdev:
     name: Against IDM in cpdev
