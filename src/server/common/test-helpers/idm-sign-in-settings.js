@@ -1,11 +1,8 @@
-import { beforeAll, beforeEach } from 'vitest'
-
 import {
   hiddenIdmSignInProvider,
   providerSettingKey
 } from '../../../auth/identity-providers.js'
-import { config } from '../../../config/config.js'
-import { restoreConfigAfterEach } from './restore-config-after-each.js'
+import { setConfigForDescribe } from './test-config.js'
 
 const IDM_ORIGIN = 'https://idm.example.test'
 
@@ -23,18 +20,11 @@ export const idmDiscoveryDocument = Object.freeze({
   jwks_uri: `${IDM_ORIGIN}/keys`
 })
 
-export const idmSettingKeys = Object.keys(idmSettings).map((setting) =>
-  providerSettingKey(hiddenIdmSignInProvider, setting)
+const idmConfig = Object.fromEntries(
+  Object.entries(idmSettings).map(([setting, value]) => [
+    providerSettingKey(hiddenIdmSignInProvider, setting),
+    value
+  ])
 )
 
-export const applyIdmSettings = () => {
-  for (const [setting, value] of Object.entries(idmSettings)) {
-    config.set(providerSettingKey(hiddenIdmSignInProvider, setting), value)
-  }
-}
-
-export const configureIdm = () => {
-  restoreConfigAfterEach(idmSettingKeys)
-  beforeAll(applyIdmSettings)
-  beforeEach(applyIdmSettings)
-}
+export const configureIdm = () => setConfigForDescribe(idmConfig)

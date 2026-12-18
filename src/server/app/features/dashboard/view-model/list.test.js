@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 
 import { config } from '../../../../../config/config.js'
 import { recordModuleLoggerWarn } from '../../../../common/test-helpers/module-logger-lines.js'
-import { restoreConfigAfterEach } from '../../../../common/test-helpers/restore-config-after-each.js'
+import { setConfigForDescribe } from '../../../../common/test-helpers/test-config.js'
 import {
   buildDashboardQueryString,
   buildNotificationLink,
@@ -15,11 +15,7 @@ const ANIMALS_BASE_URL = 'http://localhost:3000'
 const REFERENCE_NUMBER = 'GBN-AG-26-000001'
 const LAST_UPDATED_OLDEST_FIRST = 'lastUpdated,asc'
 
-restoreConfigAfterEach([ANIMALS_BASE_URL_KEY])
-
-beforeEach(() => {
-  config.set(ANIMALS_BASE_URL_KEY, ANIMALS_BASE_URL)
-})
+setConfigForDescribe({ [ANIMALS_BASE_URL_KEY]: ANIMALS_BASE_URL })
 
 describe('#buildDashboardQueryString', () => {
   test('is empty with no arguments', () => {

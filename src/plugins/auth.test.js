@@ -1,14 +1,6 @@
 import Jwt from '@hapi/jwt'
 import nock from 'nock'
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  test,
-  vi
-} from 'vitest'
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import {
   hiddenIdmSignInProvider,
@@ -26,7 +18,10 @@ import {
   runInRealMode,
   runInStubMode
 } from '../server/common/test-helpers/real-mode.js'
-import { restoreConfigAfterEach } from '../server/common/test-helpers/restore-config-after-each.js'
+import {
+  restoreConfigAfterEach,
+  setConfigForDescribe
+} from '../server/common/test-helpers/test-config.js'
 import {
   discoveryUrlRequest,
   runAgainstServedOidcDiscovery,
@@ -62,16 +57,6 @@ const testSettings = {
   [settingKey('policy')]: 'policy-abc',
   [settingKey('refreshTokens')]: true,
   'auth.cookieName': AUTH_COOKIE_NAME
-}
-
-const applyTestSettings = () => {
-  restoreConfigAfterEach(Object.keys(testSettings))
-
-  beforeEach(() => {
-    for (const [key, value] of Object.entries(testSettings)) {
-      config.set(key, value)
-    }
-  })
 }
 
 const tokenExpiringIn = (ttlSec, payload = {}) =>
@@ -193,7 +178,7 @@ describe('#authPlugin, when Defra ID discovery fails', () => {
 })
 
 describe('#getBellOptions', () => {
-  applyTestSettings()
+  setConfigForDescribe(testSettings)
 
   const oidcConfig = {
     authorization_endpoint: 'https://idp.example.com/auth',
@@ -300,10 +285,9 @@ describe('#getBellOptions', () => {
 })
 
 describe('#getCookieOptions', () => {
-  applyTestSettings()
-  runAgainstServedOidcDiscovery(mockOidcConfig, {
-    restoringConfigKeys: ['stubMode']
-  })
+  setConfigForDescribe(testSettings)
+  runAgainstServedOidcDiscovery(mockOidcConfig)
+  restoreConfigAfterEach(['stubMode'])
 
   test('Should use the configured auth cookie name', () => {
     expect(getCookieOptions().cookie.name).toBe(AUTH_COOKIE_NAME)

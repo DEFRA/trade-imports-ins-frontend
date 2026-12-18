@@ -41,7 +41,12 @@ and `/public/*`. In stub mode `/auth/*` is `/auth/sign-in`,
 an identity provider. When `IDM_OIDC_CONFIGURATION_URL` is set, in either
 mode, the hidden IDM sign-in adds `/auth/idm/sign-in`,
 `/auth/idm/go-to-defra-id`, `/auth/callback`, `/auth/idm/signed-in` and
-`/auth/signed-out`, none of them linked from the service. The dashboard's row links leave the service for the
+`/auth/signed-out`, none of them linked from the service. When
+`TRADE_IMPORTS_AUTH_URL` and `INS_PUBLIC_BASE_URL` are set, the sign-in through
+the auth service adds `/auth/next/sign-in` and `/auth/next/callback`,
+not linked from the service either. With `IDM_STUB_ADMIN_URL` set as well,
+`/auth/next/stub-users` lists the IDM stub's users and organisations to sign
+in as. The dashboard's row links leave the service for the
 animals frontend (`TRADE_IMPORTS_ANIMALS_FRONTEND_URL`), which owns the
 notification a row represents. Choosing a type on `/notification-type` leaves
 the service too: the POST redirects to the start entry of the animals or

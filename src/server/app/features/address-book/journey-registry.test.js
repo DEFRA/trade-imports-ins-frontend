@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 
 import { config } from '../../../../config/config.js'
 import { ADDRESS_ID } from '../../../common/test-helpers/address-book-requests.js'
@@ -13,7 +13,7 @@ import {
   UNREGISTERED_JOURNEY_TYPE,
   ROLES_BY_PARTY
 } from '../../../common/test-helpers/journey-handshake.js'
-import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
+import { setConfigForDescribe } from '../../../common/test-helpers/test-config.js'
 import {
   ADDRESS_LANDING,
   rolesToSaveForParty,
@@ -44,11 +44,7 @@ const UNRESOLVABLE_PARTY_CASES = Object.freeze([
 const BASE_URL_CONFIG_KEY = 'tradeImportsAnimalsFrontend.baseUrl'
 
 describe('journey-registry', () => {
-  restoreConfigAfterEach([BASE_URL_CONFIG_KEY])
-
-  beforeEach(() => {
-    config.set(BASE_URL_CONFIG_KEY, ANIMALS_BASE_URL)
-  })
+  setConfigForDescribe({ [BASE_URL_CONFIG_KEY]: ANIMALS_BASE_URL })
 
   describe('isResolvableHandshake', () => {
     test.each(Object.entries(JOURNEY_HANDSHAKES_BY_PARTY))(

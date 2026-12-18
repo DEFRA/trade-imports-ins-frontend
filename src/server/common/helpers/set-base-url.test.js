@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { config } from '../../../config/config.js'
-import { restoreConfigAfterEach } from '../test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../test-helpers/test-config.js'
 import { buildNotificationUrl, buildSetBaseUrl } from './set-base-url.js'
 
 const LIVE_ANIMALS_BASE = '/live-animals'
