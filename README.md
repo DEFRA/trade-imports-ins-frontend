@@ -47,7 +47,7 @@ repository `trade-imports-ins-tests`, as its `ins` domain (`tests/ins/`)
 
 ### Node.js
 
-Node 26.13.1 or later, and npm 11.6.2 or later — the floor in `engines`.
+Node 26.15.1 or later, and npm 11.6.2 or later — the floor in `engines`.
 
 To use the correct version of Node.js for this application, via nvm:
 
