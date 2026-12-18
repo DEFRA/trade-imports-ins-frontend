@@ -33,12 +33,6 @@ export const ecsHttpRequest = (method = 'GET') => ({
   id: expect.stringMatching(/^\d+:/)
 })
 
-/**
- * The `http` object of a line written through `request.logger` that carries no
- * response.
- *
- * @param {string} [method] - the request's method, in capitals
- */
 const ecsRequestFields = (method = 'GET') => ({
   http: { request: ecsHttpRequest(method) }
 })
