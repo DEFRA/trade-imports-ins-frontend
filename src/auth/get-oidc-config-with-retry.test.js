@@ -42,7 +42,7 @@ const discoveryFailureLine = ({ level, message, url, attempt }) =>
       trace: { id: 'test-trace-id' },
       url: { full: url },
       tenant: { message: `attempt ${attempt}` },
-      error: ecsError(timedOut())
+      error: { ...ecsError(timedOut()), code: 'ETIMEDOUT' }
     }
   })
 

@@ -12,9 +12,8 @@ import {
   ORIGIN_OR_CONSIGNOR_TAB_PATH
 } from '../../../common/test-helpers/address-book-requests.js'
 import {
-  ecsLine,
-  ecsRequestFields,
-  cdpCheckedRecordingLogger
+  cdpCheckedRecordingLogger,
+  requestLine
 } from '../../../common/test-helpers/ecs-log-lines.js'
 import { recordRequestLogFields } from '../../../common/helpers/logging/request-log-fields.js'
 import { setConfigForDescribe } from '../../../common/test-helpers/test-config.js'
@@ -144,12 +143,11 @@ describe('#honouredReturnOf', () => {
 
 describe('#honouredReturnOf refusal log', () => {
   const refusalLine = ({ requestedReturn, reason }) =>
-    ecsLine({
+    requestLine({
       level: 'info',
       message: 'Return query refused, ignoring it',
+      path: REQUEST_PATH,
       fields: {
-        url: { path: REQUEST_PATH },
-        ...ecsRequestFields(),
         event: { reason },
         tenant: { message: `requestedReturn ${requestedReturn}` }
       }

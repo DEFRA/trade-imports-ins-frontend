@@ -25,11 +25,10 @@ const retryWarningLine = (port) =>
     message: RETRY_WARNING,
     fields: {
       server: { address: `127.0.0.1:${port}` },
-      error: ecsError(
-        Object.assign(new Error(`connect ECONNREFUSED 127.0.0.1:${port}`), {
-          code: 'ECONNREFUSED'
-        })
-      )
+      error: {
+        ...ecsError(new Error(`connect ECONNREFUSED 127.0.0.1:${port}`)),
+        code: 'ECONNREFUSED'
+      }
     }
   })
 

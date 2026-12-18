@@ -30,8 +30,8 @@ import { mockOidcConfig } from '../common/test-helpers/mock-oidc-config.js'
 import {
   ecsError,
   ecsLine,
-  ecsRequestFields,
-  recordCdpCheckedLines
+  recordCdpCheckedLines,
+  requestLine
 } from '../common/test-helpers/ecs-log-lines.js'
 import { restoreConfigAfterEach } from '../common/test-helpers/test-config.js'
 import { textOf, textsOf } from '../common/test-helpers/rendered-text.js'
@@ -104,13 +104,6 @@ const summaryListOf = ($, testId) =>
       ])
       .get()
   )
-
-const requestLine = ({ level, message, path, fields }) =>
-  ecsLine({
-    level,
-    message,
-    fields: { url: { path }, ...ecsRequestFields(), ...fields }
-  })
 
 const claimsShownFor = (token) =>
   Object.fromEntries(

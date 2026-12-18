@@ -1,7 +1,4 @@
-import {
-  ecsLine,
-  ecsRequestFields
-} from '../../../common/test-helpers/ecs-log-lines.js'
+import { requestLine } from '../../../common/test-helpers/ecs-log-lines.js'
 
 export const organisationInfoLine = ({
   path,
@@ -10,12 +7,12 @@ export const organisationInfoLine = ({
   organisationId,
   tenantMessage
 }) =>
-  ecsLine({
+  requestLine({
     level: 'info',
     message,
+    path,
+    method,
     fields: {
-      url: { path },
-      ...ecsRequestFields(method),
       tenant: {
         id: organisationId,
         ...(tenantMessage === undefined ? {} : { message: tenantMessage })

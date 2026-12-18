@@ -9,9 +9,8 @@ import { recordEmfDocuments } from '../common/test-helpers/emf-documents.js'
 import { mockOidcConfig } from '../common/test-helpers/mock-oidc-config.js'
 import {
   ecsError,
-  ecsLine,
-  ecsRequestFields,
-  recordCdpCheckedLines
+  recordCdpCheckedLines,
+  requestLine
 } from '../common/test-helpers/ecs-log-lines.js'
 import { textOf } from '../common/test-helpers/rendered-text.js'
 import {
@@ -84,15 +83,7 @@ describe('#authController', () => {
   runAgainstServedOidcDiscovery(mockOidcConfig)
   const ecsLog = recordCdpCheckedLines()
   const signInRefusal = (message, fields) =>
-    ecsLine({
-      level: 'error',
-      message,
-      fields: {
-        url: { path: SIGN_IN_OIDC_URL },
-        ...ecsRequestFields(),
-        ...fields
-      }
-    })
+    requestLine({ level: 'error', message, path: SIGN_IN_OIDC_URL, fields })
 
   const signInOidc = (profile) =>
     getServer().inject({

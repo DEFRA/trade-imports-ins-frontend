@@ -8,7 +8,6 @@ import {
   logDestination,
   loggerOptions
 } from '../helpers/logging/logger-options.js'
-import { hasLogValue } from '../helpers/logging/named-values-text.js'
 
 /**
  * Matches the fields the ECS format writes on every line, whatever the code
@@ -44,16 +43,12 @@ export const ecsRequestFields = (method = 'GET') => ({
   http: { request: ecsHttpRequest(method) }
 })
 
-/** The ECS `error` that `err` is written as. */
-export const ecsError = (err) => {
-  const code = err.code ?? err.cause?.code
-  return {
-    type: err.name,
-    message: err.message,
-    ...(hasLogValue(code) ? { code: String(code) } : {}),
-    stack_trace: expect.stringMatching(new RegExp(`^${err.name}: `))
-  }
-}
+/** The ECS `error` that `err` is written as, apart from any `code`. */
+export const ecsError = (err) => ({
+  type: err.name,
+  message: err.message,
+  stack_trace: expect.stringMatching(new RegExp(`^${err.name}: `))
+})
 
 /** The ECS `error` of a parse failure written without its input. */
 export const ecsParseFailure = () => ({
@@ -170,6 +165,24 @@ export const ecsLine = ({ level, message, fields = {} }) => ({
   message,
   ...fields
 })
+
+/**
+ * The whole line `request.logger` writes for `message` at `level`.
+ *
+ * @param {object} line
+ * @param {string} line.level - the line's `log.level`
+ * @param {string} line.message - the line's message
+ * @param {string} line.path - `url.path`
+ * @param {string} [line.method] - the request's method, in capitals
+ * @param {object} [line.fields] - any other field the line carries
+ * @returns {object} the expected line
+ */
+export const requestLine = ({ level, message, path, method, fields = {} }) =>
+  ecsLine({
+    level,
+    message,
+    fields: { url: { path }, ...ecsRequestFields(method), ...fields }
+  })
 
 /** The message of the line naming the hostnames Wreck sends through the HTTP proxy. */
 export const PROXIED_HOSTNAMES_MESSAGE =

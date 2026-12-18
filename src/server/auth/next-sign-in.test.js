@@ -18,8 +18,8 @@ import { RefusedCallError } from '../app/services/http/dependency-error.js'
 import {
   ecsError,
   ecsLine,
-  ecsRequestFields,
-  recordCdpCheckedLines
+  recordCdpCheckedLines,
+  requestLine
 } from '../common/test-helpers/ecs-log-lines.js'
 import {
   configureNextSignIn,
@@ -123,13 +123,6 @@ const answerCompletionRecordingRequests = (status, body) => {
     .reply(status, answer)
   return recorder.requestBodies
 }
-
-const requestLine = ({ level, message, path, fields }) =>
-  ecsLine({
-    level,
-    message,
-    fields: { url: { path }, ...ecsRequestFields(), ...fields }
-  })
 
 const reasonLine = ({ level, message, path, reason }) =>
   requestLine({ level, message, path, fields: { event: { reason } } })
@@ -643,15 +636,27 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
     ])
   })
 
-  test('Should start the sign-in again without asking the auth service when the callback carries no state', async () => {
+  test('Should start the sign-in again without asking the auth service, and log it with the reason no-state, when the callback carries no state', async () => {
     const { statusCode, headers } = await getServer().inject({
       method: 'GET',
       url: `${nextSignInPaths.callback}?code=code-1`
     })
 
-    expect({ statusCode, location: headers.location }).toEqual({
+    expect({
+      statusCode,
+      location: headers.location,
+      notCompleted: loggedWith(SIGN_IN_NOT_COMPLETED)
+    }).toEqual({
       statusCode: statusCodes.redirectFound,
-      location: signInAgainUrl
+      location: signInAgainUrl,
+      notCompleted: [
+        reasonLine({
+          level: 'info',
+          message: SIGN_IN_NOT_COMPLETED,
+          path: nextSignInPaths.callback,
+          reason: 'no-state'
+        })
+      ]
     })
   })
 })

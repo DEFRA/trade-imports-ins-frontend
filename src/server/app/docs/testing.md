@@ -223,7 +223,10 @@ It also exports:
 - `ECS_PLATFORM_FIELDS`, the fields the ECS format writes on every line, to
   spread into an expected line
 - `ecsLine({ level, message, fields })`, which builds a whole expected line
-- `ecsError(err)`, the `error` field an error is logged as
+- `requestLine({ level, message, path, method, fields })`, which builds the
+  whole line `request.logger` writes
+- `ecsError(err)`, the `error` field an error is logged as, apart from any
+  `code`: a test that expects `error.code` writes it as a literal
 - `ecsParseFailure()`, the `error` field a parse failure is logged as, without
   the input in its stack trace
 - `PROXIED_HOSTNAMES_MESSAGE`, the message of the line naming the hostnames

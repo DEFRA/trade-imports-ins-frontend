@@ -6,8 +6,8 @@ import {
   ecsError,
   ecsHttpRequest,
   ecsLine,
-  ecsRequestFields,
-  recordCdpCheckedLines
+  recordCdpCheckedLines,
+  requestLine
 } from '../../test-helpers/ecs-log-lines.js'
 import { config } from '../../../../config/config.js'
 
@@ -80,11 +80,7 @@ describe('#requestLogger lines', () => {
     await server.inject(PAGE_PATH)
 
     expect(ecsLog.linesWithMessage(PAGE_SHOWN)).toEqual([
-      ecsLine({
-        level: 'info',
-        message: PAGE_SHOWN,
-        fields: { url: { path: PAGE_PATH }, ...ecsRequestFields() }
-      })
+      requestLine({ level: 'info', message: PAGE_SHOWN, path: PAGE_PATH })
     ])
   })
 
@@ -92,10 +88,11 @@ describe('#requestLogger lines', () => {
     await server.inject({ method: 'POST', url: PAGE_PATH })
 
     expect(ecsLog.linesWithMessage(PAGE_SHOWN)).toEqual([
-      ecsLine({
+      requestLine({
         level: 'info',
         message: PAGE_SHOWN,
-        fields: { url: { path: PAGE_PATH }, ...ecsRequestFields('POST') }
+        path: PAGE_PATH,
+        method: 'POST'
       })
     ])
   })
@@ -129,14 +126,11 @@ describe('#requestLogger lines', () => {
       { level: 'info', message: 'Request completed' }
     ])
     expect(ecsLog.linesWithMessage(requestFailed)).toEqual([
-      ecsLine({
+      requestLine({
         level: 'error',
         message: requestFailed,
-        fields: {
-          url: { path: '/broken' },
-          ...ecsRequestFields(),
-          error: ecsError(new Error(PAGE_FAILED))
-        }
+        path: '/broken',
+        fields: { error: ecsError(new Error(PAGE_FAILED)) }
       })
     ])
     expect(ecsLog.lines().at(-1).http.response).toEqual({ status_code: 500 })

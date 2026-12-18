@@ -34,7 +34,7 @@ describe('#recordIdParams', () => {
 describe('#redirectingRecordIdRouteOptions', () => {
   const ecsLog = recordCdpCheckedLines()
 
-  const failActionForMalformedId = (fallbackPath, err) => {
+  const failActionResponseForMalformedId = (fallbackPath, err) => {
     const options = redirectingRecordIdRouteOptions(
       (request) => request.query.returnTo
     )
@@ -52,7 +52,7 @@ describe('#redirectingRecordIdRouteOptions', () => {
   test('Should redirect from failAction to the path fallbackPathOf gives', () => {
     const fallbackPath = '/address-book'
 
-    const failActionResponse = failActionForMalformedId(fallbackPath)
+    const failActionResponse = failActionResponseForMalformedId(fallbackPath)
 
     expect(failActionResponse).toEqual({ redirectedTo: fallbackPath })
   })
@@ -61,7 +61,7 @@ describe('#redirectingRecordIdRouteOptions', () => {
     const fallbackPath = '/address-book/addresses'
     const { error: err } = recordIdParams.validate({ id: MALFORMED_ADDRESS_ID })
 
-    failActionForMalformedId(fallbackPath, err)
+    failActionResponseForMalformedId(fallbackPath, err)
 
     expect(
       ecsLog.linesWithMessage('Record id failed validation, redirecting')
