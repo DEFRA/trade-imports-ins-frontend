@@ -13,7 +13,7 @@ import {
   getPage,
   postPage
 } from '../../../../common/test-helpers/address-book-requests.js'
-import { recordModuleLoggerInfo } from '../../../../common/test-helpers/module-logger-lines.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
   textOf,
   textsOf
@@ -29,6 +29,7 @@ import {
   transporterTypeStartPath
 } from '../../../shared/paths.js'
 import { UNSUPPORTED_ADDRESS_TYPE } from '../fit/address-book-list.js'
+import { organisationInfoLine } from '../organisation-info-line.test-support.js'
 
 const CAPTION = '.govuk-caption-l'
 const LEGEND = 'fieldset legend'
@@ -47,7 +48,7 @@ const checkedValuesOf = ($) =>
 
 describe('#addressTypeController', { concurrent: false }, () => {
   const getServer = startRealModeServer()
-  const { entriesWith: loggedWith } = recordModuleLoggerInfo()
+  const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
 
   test('GET shows the caption, the heading, a visually hidden legend, the three address types with their hints in order and none chosen, Continue and Back to the address book', async () => {
     const { result, statusCode, headers } = await getPage(
@@ -153,15 +154,14 @@ describe('#addressTypeController', { concurrent: false }, () => {
         'Address type question handed over to the add-a-transporter pages'
       )
     ).toEqual([
-      {
-        fields: {
-          organisationId: ORGANISATION_ID,
-          path: addressTypePath(),
-          addressType: ADDRESS_TYPES.TRANSPORTER
-        },
+      organisationInfoLine({
+        path: addressTypePath(),
+        method: 'POST',
         message:
-          'Address type question handed over to the add-a-transporter pages'
-      }
+          'Address type question handed over to the add-a-transporter pages',
+        organisationId: ORGANISATION_ID,
+        tenantMessage: `addressType ${ADDRESS_TYPES.TRANSPORTER}`
+      })
     ])
   })
 
@@ -187,10 +187,11 @@ describe('#addressTypeController', { concurrent: false }, () => {
     await getPage(getServer(), addressTypeStartPath(), 'type-start-log')
 
     expect(loggedWith(message)).toEqual([
-      {
-        fields: { organisationId: ORGANISATION_ID, path: addressTypePath() },
-        message
-      }
+      organisationInfoLine({
+        path: addressTypePath(),
+        message,
+        organisationId: ORGANISATION_ID
+      })
     ])
   })
 })

@@ -13,7 +13,10 @@ import { OIDC_DOCUMENT_TIMEOUT_MS } from './get-oidc-config.js'
 import { statusCodes } from '../server/common/constants/status-codes.js'
 import { replyAfter } from './reply-after.test-support.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
-import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
+import {
+  expectedExternalCallLine,
+  recordCdpCheckedLines
+} from '../server/common/test-helpers/ecs-log-lines.js'
 import {
   configureIdm,
   idmDiscoveryDocument,
@@ -42,7 +45,7 @@ describe('#verifyToken', () => {
   const otherKey = generateSigningKey('other-key')
 
   const emf = recordEmfDocuments()
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
 
   runAgainstServedOidcDiscovery(serviceDiscoveryDocument)
   setConfigForDescribe({ 'defraId.clientId': 'test-client-id' })
@@ -148,8 +151,14 @@ describe('#verifyToken', () => {
       expect(await emf.externalCallsForOperation('jwks')).toEqual([
         { dependency: 'defra-id', operation: 'jwks', failure: 0 }
       ])
-      expect(ecsLog.externalCallLine('defra-id/jwks').message).toMatch(
-        /^External call defra-id\/jwks \(SYN-12\) success in \d+ ms$/
+      expect(ecsLog.externalCallLine('defra-id/jwks')).toEqual(
+        expectedExternalCallLine({
+          level: 'info',
+          action: 'defra-id/jwks',
+          outcome: 'success',
+          interfaceId: 'SYN-12',
+          fields: { trace: { id: traceId } }
+        })
       )
     })
   })

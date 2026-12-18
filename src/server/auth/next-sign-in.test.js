@@ -14,11 +14,13 @@ import { replyAfter } from '../../auth/reply-after.test-support.js'
 import { unauthorisedPage } from '../app/auth/page.js'
 import { copy as sharedEn } from '../app/shared/copy.en.js'
 import { statusCodes } from '../common/constants/status-codes.js'
+import { RefusedCallError } from '../app/services/http/dependency-error.js'
 import {
-  recordModuleLoggerError,
-  recordModuleLoggerInfo,
-  recordModuleLoggerWarn
-} from '../common/test-helpers/module-logger-lines.js'
+  ecsError,
+  ecsLine,
+  recordCdpCheckedLines,
+  requestLine
+} from '../common/test-helpers/ecs-log-lines.js'
 import {
   configureNextSignIn,
   configureNextSignInWithout,
@@ -88,6 +90,7 @@ const AUTH_TIME_LIMIT_MS = 50
 const AUTH_ANSWER_DELAY_MS = 500
 const BEGIN_SIGN_IN_FAILED = 'Auth service did not begin a sign-in'
 const COMPLETE_SIGN_IN_FAILED = 'Auth service did not complete a sign-in'
+const SIGN_IN_NOT_COMPLETED = 'Sign-in not completed, starting it again'
 
 const fixTheClockForEachTest = () => {
   beforeEach(() => {
@@ -119,6 +122,42 @@ const answerCompletionRecordingRequests = (status, body) => {
     .post('/sign-ins/completions', recorder.recordBody)
     .reply(status, answer)
   return recorder.requestBodies
+}
+
+const reasonLine = ({ level, message, path, reason }) =>
+  requestLine({ level, message, path, fields: { event: { reason } } })
+
+const failedLine = ({ message, path, error }) =>
+  requestLine({ level: 'error', message, path, fields: { error } })
+
+const TIMED_OUT_CALL_ERROR = {
+  type: 'DOMException',
+  message: 'The operation was aborted due to timeout',
+  code: '23',
+  stack_trace: expect.stringMatching(/^TimeoutError: /)
+}
+
+const expiryNotATime = (expiresAt) =>
+  new TypeError(
+    `The auth service answered an expiry that is not a time: ${expiresAt}`
+  )
+
+const authFailure = (operation) =>
+  new RefusedCallError(
+    { dependency: 'auth', operation },
+    {
+      status: statusCodes.internalServerError,
+      statusText: 'Internal Server Error'
+    }
+  )
+
+const recordSignInLines = () => {
+  const { lines, linesWithMessage, levelledMessages } = recordCdpCheckedLines()
+  return {
+    loggedWith: linesWithMessage,
+    levelledMessages,
+    loggedAt: (level) => lines().filter((line) => line['log.level'] === level)
+  }
 }
 
 const refusal = (status, code) => [
@@ -165,6 +204,19 @@ describe('#nextSignInRoutes switched off', () => {
   )
 })
 
+describe('#nextSignInRoutes switched off, at start', () => {
+  const { loggedWith } = recordSignInLines()
+
+  test('Should log once that the sign-in under /auth/next is not served', async () => {
+    const message =
+      'No auth service or INS public base URL set, sign-in under /auth/next not served'
+
+    await stopTestServer(await startTestServer())
+
+    expect(loggedWith(message)).toEqual([ecsLine({ level: 'info', message })])
+  })
+})
+
 describe.each(Object.keys(nextSignInSettings))(
   '#nextSignInRoutes with only %s unset',
   (unsetKey) => {
@@ -208,8 +260,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
   configureNextSignIn()
   fixTheClockForEachTest()
   const getServer = startRealModeServer()
-  const info = recordModuleLoggerInfo()
-  const errors = recordModuleLoggerError()
+  const { loggedWith } = recordSignInLines()
 
   test("Should begin a sign-in for the return path, set the binding cookie and send the browser to IDM's authorize URL", async () => {
     const beginRequests = answerBeginRecordingRequests(statusCodes.created, {
@@ -248,16 +299,18 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
 
     expect({
       beginRequests,
-      logged: info.entriesWith(
+      logged: loggedWith(
         'Sign-in return path refused, returning to the dashboard'
       )
     }).toEqual({
       beginRequests: [{ returnPath: '/' }],
       logged: [
-        {
-          fields: { event: { reason: 'return-path-refused' } },
-          message: 'Sign-in return path refused, returning to the dashboard'
-        }
+        reasonLine({
+          level: 'info',
+          message: 'Sign-in return path refused, returning to the dashboard',
+          path: nextSignInPaths.signIn,
+          reason: 'return-path-refused'
+        })
       ]
     })
   })
@@ -345,12 +398,18 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
       statusCode,
       page: unableToSignInPageOf(payload),
       binding: setCookieNamed(headers, nextSignInCookies.binding),
-      logged: errors.entriesWith(BEGIN_SIGN_IN_FAILED).length
+      logged: loggedWith(BEGIN_SIGN_IN_FAILED)
     }).toEqual({
       statusCode: statusCodes.internalServerError,
       page: unableToSignInPage,
       binding: null,
-      logged: 1
+      logged: [
+        failedLine({
+          message: BEGIN_SIGN_IN_FAILED,
+          path: nextSignInPaths.signIn,
+          error: ecsError(expiryNotATime('soon'))
+        })
+      ]
     })
   })
 
@@ -365,11 +424,17 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
     expect({
       statusCode,
       page: unableToSignInPageOf(payload),
-      logged: errors.entriesWith(BEGIN_SIGN_IN_FAILED).length
+      logged: loggedWith(BEGIN_SIGN_IN_FAILED)
     }).toEqual({
       statusCode: statusCodes.internalServerError,
       page: unableToSignInPage,
-      logged: 1
+      logged: [
+        failedLine({
+          message: BEGIN_SIGN_IN_FAILED,
+          path: nextSignInPaths.signIn,
+          error: ecsError(authFailure('begin-sign-in'))
+        })
+      ]
     })
   })
 
@@ -397,11 +462,17 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.signIn}`, () => {
       expect({
         statusCode,
         page: unableToSignInPageOf(payload),
-        logged: errors.entriesWith(BEGIN_SIGN_IN_FAILED).length
+        logged: loggedWith(BEGIN_SIGN_IN_FAILED)
       }).toEqual({
         statusCode: statusCodes.internalServerError,
         page: unableToSignInPage,
-        logged: 1
+        logged: [
+          failedLine({
+            message: BEGIN_SIGN_IN_FAILED,
+            path: nextSignInPaths.signIn,
+            error: TIMED_OUT_CALL_ERROR
+          })
+        ]
       })
     })
   })
@@ -411,9 +482,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
   configureNextSignIn()
   fixTheClockForEachTest()
   const getServer = startRealModeServer()
-  const info = recordModuleLoggerInfo()
-  const warnings = recordModuleLoggerWarn()
-  const errors = recordModuleLoggerError()
+  const { loggedWith, levelledMessages } = recordSignInLines()
 
   test.each(['//evil.example.com/', '/auth/next/sign-in'])(
     'Should send the browser to the dashboard on INS when the auth service hands back %s as the return path',
@@ -442,20 +511,23 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
     expect({
       statusCode,
       location: headers.location,
-      loggedAtInfo: info.entries,
-      loggedAtWarn: warnings.entries,
-      loggedAtError: errors.entries
+      levelled: levelledMessages(),
+      notCompleted: loggedWith(SIGN_IN_NOT_COMPLETED)
     }).toEqual({
       statusCode: statusCodes.redirectFound,
       location: signInAgainUrl,
-      loggedAtInfo: [
-        {
-          fields: { event: { reason: 'malformed-callback' } },
-          message: 'Sign-in not completed, starting it again'
-        }
+      levelled: [
+        { level: 'info', message: SIGN_IN_NOT_COMPLETED },
+        { level: 'info', message: 'Request completed' }
       ],
-      loggedAtWarn: [],
-      loggedAtError: []
+      notCompleted: [
+        reasonLine({
+          level: 'info',
+          message: SIGN_IN_NOT_COMPLETED,
+          path: nextSignInPaths.callback,
+          reason: 'malformed-callback'
+        })
+      ]
     })
   })
 
@@ -527,13 +599,19 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
       page: unableToSignInPageOf(payload),
       session: setCookieNamed(headers, nextSignInCookies.session),
       binding: setCookieNamed(headers, nextSignInCookies.binding),
-      logged: errors.entriesWith(COMPLETE_SIGN_IN_FAILED).length
+      logged: loggedWith(COMPLETE_SIGN_IN_FAILED)
     }).toEqual({
       statusCode: statusCodes.internalServerError,
       page: unableToSignInPage,
       session: null,
       binding: clearedBinding,
-      logged: 1
+      logged: [
+        failedLine({
+          message: COMPLETE_SIGN_IN_FAILED,
+          path: nextSignInPaths.callback,
+          error: ecsError(expiryNotATime('later'))
+        })
+      ]
     })
   })
 
@@ -558,15 +636,27 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
     ])
   })
 
-  test('Should start the sign-in again without asking the auth service when the callback carries no state', async () => {
+  test('Should start the sign-in again without asking the auth service, and log it with the reason no-state, when the callback carries no state', async () => {
     const { statusCode, headers } = await getServer().inject({
       method: 'GET',
       url: `${nextSignInPaths.callback}?code=code-1`
     })
 
-    expect({ statusCode, location: headers.location }).toEqual({
+    expect({
+      statusCode,
+      location: headers.location,
+      notCompleted: loggedWith(SIGN_IN_NOT_COMPLETED)
+    }).toEqual({
       statusCode: statusCodes.redirectFound,
-      location: signInAgainUrl
+      location: signInAgainUrl,
+      notCompleted: [
+        reasonLine({
+          level: 'info',
+          message: SIGN_IN_NOT_COMPLETED,
+          path: nextSignInPaths.callback,
+          reason: 'no-state'
+        })
+      ]
     })
   })
 })
@@ -574,8 +664,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback}`, () => {
 describe(`#nextSignInRoutes GET ${nextSignInPaths.callback} when the auth service does not complete the sign-in`, () => {
   configureNextSignIn()
   const getServer = startRealModeServer()
-  const warnings = recordModuleLoggerWarn()
-  const errors = recordModuleLoggerError()
+  const { loggedWith, loggedAt } = recordSignInLines()
 
   test.each([
     [statusCodes.notFound, 'sign-in-unknown'],
@@ -596,17 +685,19 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback} when the auth servic
         location: headers.location,
         binding: setCookieNamed(headers, nextSignInCookies.binding),
         session: setCookieNamed(headers, nextSignInCookies.session),
-        warned: warnings.entries
+        warned: loggedAt('warn')
       }).toEqual({
         statusCode: statusCodes.redirectFound,
         location: signInAgainUrl,
         binding: clearedBinding,
         session: null,
         warned: [
-          {
-            fields: { event: { reason: code } },
-            message: 'Auth service refused the sign-in, starting it again'
-          }
+          reasonLine({
+            level: 'warn',
+            message: 'Auth service refused the sign-in, starting it again',
+            path: nextSignInPaths.callback,
+            reason: code
+          })
         ]
       })
     }
@@ -634,7 +725,7 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback} when the auth servic
       },
       session: setCookieNamed(headers, nextSignInCookies.session),
       binding: setCookieNamed(headers, nextSignInCookies.binding),
-      warned: warnings.entries
+      warned: loggedAt('warn')
     }).toEqual({
       statusCode: statusCodes.forbidden,
       heading: sharedEn.accessRefused.title,
@@ -646,10 +737,12 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback} when the auth servic
       session: null,
       binding: clearedBinding,
       warned: [
-        {
-          fields: { event: { reason: 'access-refused' } },
-          message: 'No approved role at the organisation chosen'
-        }
+        reasonLine({
+          level: 'warn',
+          message: 'No approved role at the organisation chosen',
+          path: nextSignInPaths.callback,
+          reason: 'access-refused'
+        })
       ]
     })
   })
@@ -670,17 +763,19 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback} when the auth servic
       page: unableToSignInPageOf(payload),
       session: setCookieNamed(headers, nextSignInCookies.session),
       binding: setCookieNamed(headers, nextSignInCookies.binding),
-      warned: warnings.entries
+      warned: loggedAt('warn')
     }).toEqual({
       statusCode: statusCodes.unauthorized,
       page: unableToSignInPage,
       session: null,
       binding: clearedBinding,
       warned: [
-        {
-          fields: { event: { reason: 'sign-in-inconsistent' } },
-          message: 'Sign-in token inconsistent, not signed in'
-        }
+        reasonLine({
+          level: 'warn',
+          message: 'Sign-in token inconsistent, not signed in',
+          path: nextSignInPaths.callback,
+          reason: 'sign-in-inconsistent'
+        })
       ]
     })
   })
@@ -698,12 +793,18 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback} when the auth servic
       statusCode,
       page: unableToSignInPageOf(payload),
       binding: setCookieNamed(headers, nextSignInCookies.binding),
-      logged: errors.entriesWith(COMPLETE_SIGN_IN_FAILED).length
+      logged: loggedWith(COMPLETE_SIGN_IN_FAILED)
     }).toEqual({
       statusCode: statusCodes.internalServerError,
       page: unableToSignInPage,
       binding: clearedBinding,
-      logged: 1
+      logged: [
+        failedLine({
+          message: COMPLETE_SIGN_IN_FAILED,
+          path: nextSignInPaths.callback,
+          error: ecsError(authFailure('complete-sign-in'))
+        })
+      ]
     })
   })
 
@@ -733,12 +834,18 @@ describe(`#nextSignInRoutes GET ${nextSignInPaths.callback} when the auth servic
         statusCode,
         page: unableToSignInPageOf(payload),
         binding: setCookieNamed(headers, nextSignInCookies.binding),
-        logged: errors.entriesWith(COMPLETE_SIGN_IN_FAILED).length
+        logged: loggedWith(COMPLETE_SIGN_IN_FAILED)
       }).toEqual({
         statusCode: statusCodes.internalServerError,
         page: unableToSignInPage,
         binding: clearedBinding,
-        logged: 1
+        logged: [
+          failedLine({
+            message: COMPLETE_SIGN_IN_FAILED,
+            path: nextSignInPaths.callback,
+            error: TIMED_OUT_CALL_ERROR
+          })
+        ]
       })
     })
   })

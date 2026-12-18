@@ -5,9 +5,9 @@ import { describe, expect, test } from 'vitest'
 import { startRealModeServer } from '../../../common/test-helpers/test-server.js'
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import {
-  recordModuleLoggerInfo,
-  recordModuleLoggerWarn
-} from '../../../common/test-helpers/module-logger-lines.js'
+  ecsLine,
+  recordCdpCheckedLines
+} from '../../../common/test-helpers/ecs-log-lines.js'
 import { setConfigForDescribe } from '../../../common/test-helpers/test-config.js'
 import { ORGANISATION_ID } from '../../../common/test-helpers/session-auth.js'
 import {
@@ -26,6 +26,7 @@ const PLANTS_BASE_URL = 'http://localhost:3003'
 const HAND_OVER_MESSAGE =
   'Notification type chosen, handing over to the journey frontend'
 const RETURN_MESSAGE = 'Notification type kept, returning to the notification'
+const REQUEST_COMPLETED = { level: 'info', message: 'Request completed' }
 const GET_NOT_RECOGNISED_MESSAGE =
   'Returning notification not recognised, type question opened with nothing chosen'
 const POST_NOT_RECOGNISED_MESSAGE =
@@ -56,8 +57,8 @@ describe('#notificationTypeController', { concurrent: false }, () => {
     'tradeImportsPlantsFrontend.baseUrl': PLANTS_BASE_URL
   })
   const getServer = startRealModeServer()
-  const { entries: loggedInfo, entriesWith: loggedWith } =
-    recordModuleLoggerInfo()
+  const { linesWithMessage: loggedWith, levelledMessages } =
+    recordCdpCheckedLines()
 
   const { getPage, postType } = requestsTo(getServer)
 
@@ -101,21 +102,25 @@ describe('#notificationTypeController', { concurrent: false }, () => {
       })
     )
     expect(loggedWith(RETURN_MESSAGE)).toEqual([
-      {
+      ecsLine({
+        level: 'info',
+        message: RETURN_MESSAGE,
         fields: {
-          organisationId: ORGANISATION_ID,
-          crn: CRN,
-          notificationReference: SAMPLE_REFERENCE,
-          notificationType: LIVE_ANIMALS,
-          destination: expectedReturnUrl({
-            animalsBaseUrl: ANIMALS_BASE_URL,
-            reference: SAMPLE_REFERENCE
-          })
-        },
-        message: RETURN_MESSAGE
-      }
+          event: { reference: SAMPLE_REFERENCE },
+          user: { id: CRN },
+          tenant: {
+            id: ORGANISATION_ID,
+            message: `notificationType ${LIVE_ANIMALS}, destination ${expectedReturnUrl(
+              { animalsBaseUrl: ANIMALS_BASE_URL, reference: SAMPLE_REFERENCE }
+            )}`
+          }
+        }
+      })
     ])
-    expect(loggedInfo).toHaveLength(1)
+    expect(levelledMessages()).toEqual([
+      { level: 'info', message: RETURN_MESSAGE },
+      REQUEST_COMPLETED
+    ])
   })
 
   test.each(HAND_OVERS.filter(([value]) => value !== LIVE_ANIMALS))(
@@ -128,19 +133,22 @@ describe('#notificationTypeController', { concurrent: false }, () => {
 
       expect(statusCode).toBe(statusCodes.redirectFound)
       expect(headers.location).toBe(location)
-      expect(loggedWith(RETURN_MESSAGE)).toEqual([])
       expect(loggedWith(HAND_OVER_MESSAGE)).toEqual([
-        {
+        ecsLine({
+          level: 'info',
+          message: HAND_OVER_MESSAGE,
           fields: {
-            organisationId: ORGANISATION_ID,
-            crn: CRN,
-            notificationType: value,
-            destination: location,
-            leftNotificationReference: SAMPLE_REFERENCE,
-            leftNotificationType: LIVE_ANIMALS
-          },
-          message: HAND_OVER_MESSAGE
-        }
+            user: { id: CRN },
+            tenant: {
+              id: ORGANISATION_ID,
+              message: `notificationType ${value}, destination ${location}, leftNotificationReference ${SAMPLE_REFERENCE}, leftNotificationType ${LIVE_ANIMALS}`
+            }
+          }
+        })
+      ])
+      expect(levelledMessages()).toEqual([
+        { level: 'info', message: HAND_OVER_MESSAGE },
+        REQUEST_COMPLETED
       ])
     }
   )
@@ -190,7 +198,7 @@ describe('#notificationTypeController', { concurrent: false }, () => {
     expect(summaryLink.attr('href')).toBe('#notificationType')
     expect($('.govuk-error-message').text()).toContain(ERROR_MESSAGE)
     expect(linkTextsInMain($)).toEqual([ERROR_MESSAGE])
-    expect(loggedInfo).toEqual([])
+    expect(levelledMessages()).toEqual([REQUEST_COMPLETED])
   })
 
   test('POST refuses a value the question does not offer and re-shows the error', async () => {
@@ -202,7 +210,7 @@ describe('#notificationTypeController', { concurrent: false }, () => {
     expect(load(result)('.govuk-error-summary__list a').text()).toBe(
       ERROR_MESSAGE
     )
-    expect(loggedInfo).toEqual([])
+    expect(levelledMessages()).toEqual([REQUEST_COMPLETED])
   })
 
   test.each(HAND_OVERS)('POST %s hands over to %s', async (value, location) => {
@@ -218,17 +226,22 @@ describe('#notificationTypeController', { concurrent: false }, () => {
     await postType('type-post-log', { notificationType: 'potatoes' })
 
     expect(loggedWith(HAND_OVER_MESSAGE)).toEqual([
-      {
+      ecsLine({
+        level: 'info',
+        message: HAND_OVER_MESSAGE,
         fields: {
-          organisationId: ORGANISATION_ID,
-          crn: CRN,
-          notificationType: 'potatoes',
-          destination: `${PLANTS_BASE_URL}/high-risk-plants/start`
-        },
-        message: HAND_OVER_MESSAGE
-      }
+          user: { id: CRN },
+          tenant: {
+            id: ORGANISATION_ID,
+            message: `notificationType potatoes, destination ${PLANTS_BASE_URL}/high-risk-plants/start`
+          }
+        }
+      })
     ])
-    expect(loggedInfo).toHaveLength(1)
+    expect(levelledMessages()).toEqual([
+      { level: 'info', message: HAND_OVER_MESSAGE },
+      REQUEST_COMPLETED
+    ])
   })
 
   test('GET and POST call no other service', async () => {
@@ -261,7 +274,8 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServer()
-    const { entriesWith: warnedWith } = recordModuleLoggerWarn()
+    const { linesWithMessage: loggedWith, levelledMessages } =
+      recordCdpCheckedLines()
     const { getPage, postType } = requestsTo(getServer)
 
     test('GET with a live animals notification checks Live animals alone and carries the reference and type in hidden fields', async () => {
@@ -302,15 +316,18 @@ describe(
         `notification-id=${SAMPLE_REFERENCE}&current-notification-type=unknown`
       )
 
-      expect(warnedWith(GET_NOT_RECOGNISED_MESSAGE)).toEqual([
-        {
+      expect(loggedWith(GET_NOT_RECOGNISED_MESSAGE)).toEqual([
+        ecsLine({
+          level: 'warn',
+          message: GET_NOT_RECOGNISED_MESSAGE,
           fields: {
-            organisationId: ORGANISATION_ID,
-            notificationReference: SAMPLE_REFERENCE,
-            currentNotificationType: 'unknown'
-          },
-          message: GET_NOT_RECOGNISED_MESSAGE
-        }
+            event: { reference: SAMPLE_REFERENCE },
+            tenant: {
+              id: ORGANISATION_ID,
+              message: 'currentNotificationType unknown'
+            }
+          }
+        })
       ])
     })
 
@@ -321,26 +338,29 @@ describe(
         'current-notification-type': 'unknown'
       })
 
-      expect(warnedWith(POST_NOT_RECOGNISED_MESSAGE)).toEqual([
-        {
+      expect(loggedWith(POST_NOT_RECOGNISED_MESSAGE)).toEqual([
+        ecsLine({
+          level: 'warn',
+          message: POST_NOT_RECOGNISED_MESSAGE,
           fields: {
-            organisationId: ORGANISATION_ID,
-            notificationReference: SAMPLE_REFERENCE,
-            currentNotificationType: 'unknown'
-          },
-          message: POST_NOT_RECOGNISED_MESSAGE
-        }
+            event: { reference: SAMPLE_REFERENCE },
+            tenant: {
+              id: ORGANISATION_ID,
+              message: 'currentNotificationType unknown'
+            }
+          }
+        })
       ])
     })
 
-    test('GET with a recognised returning notification or no reference logs no warning', async () => {
+    test('GET with a recognised returning notification or no reference logs only that each request completed', async () => {
       await getPage('type-recognised-quiet', RETURNING_QUERY)
       await getPage(
         'type-no-reference-quiet',
         'current-notification-type=unknown'
       )
 
-      expect(warnedWith(GET_NOT_RECOGNISED_MESSAGE)).toEqual([])
+      expect(levelledMessages()).toEqual([REQUEST_COMPLETED, REQUEST_COMPLETED])
     })
   }
 )

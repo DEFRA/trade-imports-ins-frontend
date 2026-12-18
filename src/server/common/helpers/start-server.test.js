@@ -8,7 +8,10 @@ import { beforeAll, afterAll, describe, expect, test } from 'vitest'
 
 import { config } from '../../../config/config.js'
 import { expectHealthy } from '../test-helpers/expect-healthy.js'
-import { recordModuleLoggerInfo } from '../test-helpers/module-logger-lines.js'
+import {
+  ecsLine,
+  recordCdpCheckedLines
+} from '../test-helpers/ecs-log-lines.js'
 import { refuseOutboundHttp } from '../test-helpers/real-mode.js'
 import {
   restoreConfigAfterEach,
@@ -17,12 +20,25 @@ import {
 import { serveOidcDiscovery } from '../test-helpers/serve-oidc-discovery.js'
 import { startServer } from './start-server.js'
 
+const SERVER_STARTED_MESSAGE = 'Server started successfully'
+const SERVER_STOPPED_MESSAGE = 'Server stopped'
+const WRECK_AGENT_MESSAGE =
+  'Wreck plain-HTTP calls use the retrying keep-alive agent'
+
 const listenOnFreePort = (host) =>
   new Promise((resolve, reject) => {
     const occupier = createNetServer()
     occupier.once('error', reject)
     occupier.listen(0, host, () => resolve(occupier))
   })
+
+const startedThenStopped = async () => {
+  config.set('port', 0)
+  serveOidcDiscovery()
+  const server = await startServer()
+  await server.stop({ timeout: 0 })
+  return server
+}
 
 describe('#startServer', () => {
   refuseOutboundHttp()
@@ -60,49 +76,98 @@ describe('#startServer', () => {
   })
 
   describe('When no HTTP proxy is configured', () => {
-    const infoLines = recordModuleLoggerInfo()
+    const ecsLog = recordCdpCheckedLines()
     restoreConfigAfterEach(['httpProxy', 'port'])
 
     test('logs once that the retrying keep-alive agent is installed', async () => {
       config.set('httpProxy', null)
-      config.set('port', 0)
-      serveOidcDiscovery()
 
-      const server = await startServer()
-      await server.stop({ timeout: 0 })
+      await startedThenStopped()
 
-      expect(
-        infoLines.entriesWith(
-          'Wreck plain-HTTP calls use the retrying keep-alive agent'
-        )
-      ).toEqual([
+      expect(ecsLog.linesWithMessage(WRECK_AGENT_MESSAGE)).toEqual([
+        ecsLine({
+          level: 'info',
+          message: WRECK_AGENT_MESSAGE
+        })
+      ])
+    })
+  })
+
+  describe('When the start is logged', () => {
+    const ecsLog = recordCdpCheckedLines()
+    restoreConfigAfterEach(['port'])
+
+    test('Should log one start line with the port it listens on in tenant.message', async () => {
+      const server = await startedThenStopped()
+
+      expect(ecsLog.linesWithMessage(SERVER_STARTED_MESSAGE)).toEqual([
+        ecsLine({
+          level: 'info',
+          message: SERVER_STARTED_MESSAGE,
+          fields: { tenant: { message: `port ${server.info.port}` } }
+        })
+      ])
+    })
+
+    test('Should write these lines, in order, when it starts and stops', async () => {
+      await startedThenStopped()
+
+      expect(ecsLog.levelledMessages()).toEqual([
+        { level: 'info', message: WRECK_AGENT_MESSAGE },
+        { level: 'info', message: 'Using Catbox Memory session cache' },
+        { level: 'info', message: 'Checking 0 CA certificate configurations' },
+        { level: 'info', message: 'Loaded 0 CA certificates' },
         {
-          fields: { keepAliveAgent: true },
-          message: 'Wreck plain-HTTP calls use the retrying keep-alive agent'
-        }
+          level: 'info',
+          message: 'No IDM discovery URL set, IDM sign-in not served'
+        },
+        {
+          level: 'info',
+          message:
+            'No auth service or INS public base URL set, sign-in under /auth/next not served'
+        },
+        {
+          level: 'info',
+          message: 'No IDM stub Admin API URL set, stub users page not served'
+        },
+        { level: 'info', message: SERVER_STARTED_MESSAGE },
+        { level: 'info', message: SERVER_STOPPED_MESSAGE }
       ])
     })
   })
 
   describe('When an HTTP proxy is configured', () => {
-    const infoLines = recordModuleLoggerInfo()
+    const ecsLog = recordCdpCheckedLines()
     restoreConfigAfterEach(['httpProxy', 'port'])
 
     test("logs once that Wreck plain-HTTP calls keep Wreck's own agent, without the proxy URL", async () => {
       config.set('httpProxy', 'http://proxy.test:3128')
-      config.set('port', 0)
-      serveOidcDiscovery()
 
-      const server = await startServer()
-      await server.stop({ timeout: 0 })
+      await startedThenStopped()
 
       expect(
-        infoLines.entriesWith("Wreck plain-HTTP calls keep Wreck's own agent")
+        ecsLog.linesWithMessage(
+          'HTTP proxy configured; Wreck keeps its own agent'
+        )
       ).toEqual([
-        {
-          fields: { keepAliveAgent: false, reason: 'httpProxy' },
-          message: "Wreck plain-HTTP calls keep Wreck's own agent"
-        }
+        ecsLine({
+          level: 'info',
+          message: 'HTTP proxy configured; Wreck keeps its own agent'
+        })
+      ])
+      expect(JSON.stringify(ecsLog.lines())).not.toContain('proxy.test')
+    })
+  })
+
+  describe('When the server stops', () => {
+    const ecsLog = recordCdpCheckedLines()
+    restoreConfigAfterEach(['port'])
+
+    test('writes one whole schema-clean line saying so', async () => {
+      await startedThenStopped()
+
+      expect(ecsLog.linesWithMessage(SERVER_STOPPED_MESSAGE)).toEqual([
+        ecsLine({ level: 'info', message: SERVER_STOPPED_MESSAGE })
       ])
     })
   })

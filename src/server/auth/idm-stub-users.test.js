@@ -5,6 +5,10 @@ import { replyAfter } from '../../auth/reply-after.test-support.js'
 import { config } from '../../config/config.js'
 import { statusCodes } from '../common/constants/status-codes.js'
 import {
+  ecsLine,
+  recordCdpCheckedLines
+} from '../common/test-helpers/ecs-log-lines.js'
+import {
   configureIdmStub,
   configureNextSignIn,
   idmStubSettings,
@@ -283,4 +287,34 @@ describe('#idmStubUsersRoutes by CDP environment', () => {
       expect(server.match('GET', idmStubUsersPath)).not.toBeNull()
     }
   )
+})
+
+describe.each([
+  [
+    'no IDM stub Admin API set',
+    configureNextSignIn,
+    'No IDM stub Admin API URL set, stub users page not served'
+  ],
+  [
+    'the sign-in under /auth/next off',
+    configureIdmStub,
+    'Sign-in under /auth/next is off, stub users page not served'
+  ]
+])('#idmStubUsersRoutes start with %s', (_name, configure, message) => {
+  configure()
+  runInRealMode()
+  const { linesWithMessage } = recordCdpCheckedLines()
+
+  beforeEach(() => {
+    serveOidcDiscovery()
+  })
+
+  test('Should log once at start that the stub users page is not served', async () => {
+    const server = await startTestServer()
+    await stopTestServer(server)
+
+    expect(linesWithMessage(message)).toEqual([
+      ecsLine({ level: 'info', message })
+    ])
+  })
 })

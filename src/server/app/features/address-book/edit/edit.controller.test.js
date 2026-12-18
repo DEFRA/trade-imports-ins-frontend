@@ -14,6 +14,7 @@ import {
   DESTINATION_TAB_PATH,
   ORIGIN_OR_CONSIGNOR_TAB_PATH,
   addressEditPath,
+  expectationsForRecordLines,
   expectRedirectTo,
   expectServerErrorPage,
   getPage,
@@ -32,6 +33,7 @@ import {
   VALID_ADDRESS_FIELDS,
   VALID_ADDRESS_RECORD
 } from '../../../../common/test-helpers/address-book-requests.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { expectAddressFormAutocomplete } from '../../../../common/test-helpers/expect-address-form-autocomplete.js'
 import { expectAddressFormWidths } from '../../../../common/test-helpers/expect-address-form-widths.js'
 import {
@@ -56,6 +58,9 @@ const UNOFFERED_COUNTRY_CODE = 'XX'
 const RECOVERABLE_ERROR_MESSAGE =
   'Sorry, there is a problem with the service. Try again in a few minutes.'
 
+const { expectInfoLine, expectRefusedCallErrorLine } =
+  expectationsForRecordLines({ addressId: ADDRESS_ID })
+
 const getEdit = (server, sessionId, returnTo) =>
   getPage(
     server,
@@ -78,6 +83,7 @@ const countryValuesOf = ($) =>
 
 describe('GET /address-book/{addressId}/edit', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('Should head the page and title the browser Edit address and contact details', async () => {
     serveStoredAddress()
@@ -199,6 +205,10 @@ describe('GET /address-book/{addressId}/edit', () => {
       await getEdit(getServer(), 'edit-get-unknown'),
       addressBookPath()
     )
+    expectInfoLine(
+      linesWithMessage,
+      'Address not live, redirecting away from its edit page'
+    )
   })
 
   test('Should redirect to the address book when the address was deleted', async () => {
@@ -265,11 +275,17 @@ describe('GET /address-book/{addressId}/edit', () => {
     serveAddressBookServerError(addressApiPath(ADDRESS_ID))
 
     expectServerErrorPage(await getEdit(getServer(), 'edit-get-500'))
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to load address for edit',
+      'get-address'
+    )
   })
 })
 
 describe('POST /address-book/{addressId}/edit', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   const interceptUnwantedUpdate = () =>
     interceptAddressBookRequest('PUT', addressApiPath(ADDRESS_ID))
@@ -396,6 +412,7 @@ describe('POST /address-book/{addressId}/edit', () => {
       addressBookPath()
     )
     update.expectNotSent()
+    expectInfoLine(linesWithMessage, 'Address not live, nothing updated')
   })
 
   test('Should redirect to the page the edit was opened from when the address is not live', async () => {
@@ -423,6 +440,7 @@ describe('POST /address-book/{addressId}/edit', () => {
       addressBookPath()
     )
     expect(scope.isDone()).toBe(true)
+    expectInfoLine(linesWithMessage, 'Address already gone when updated')
   })
 
   test('Should show the recoverable-error banner and keep the posted values when the address book rejects the update with a server error', async () => {
@@ -444,6 +462,11 @@ describe('POST /address-book/{addressId}/edit', () => {
     expect(result).toContain('govuk-notification-banner')
     expect(result).toContain(RECOVERABLE_ERROR_MESSAGE)
     expect(load(result)('#name').val()).toBe(UPDATED_NAME)
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to read or update address',
+      'update-address'
+    )
   })
 
   test('Should show the recoverable-error banner, keep the posted values and send nothing when the live read fails with a server error', async () => {
@@ -486,6 +509,45 @@ describe('POST /address-book/{addressId}/edit', () => {
       '/'
     )
     update.expectNotSent()
+  })
+})
+
+describe('POST /address-book/{addressId}/edit when the address book rejects the update as invalid', () => {
+  const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordCdpCheckedLines()
+
+  test('Should show the address book field errors, keep the posted values and log the "Address book refused the address update" warn line when the address book rejects the update as invalid', async () => {
+    const emailFormatError = 'Enter an email address in the correct format'
+    serveStoredAddress()
+    addressBookApi()
+      .put(addressApiPath(ADDRESS_ID))
+      .reply(statusCodes.badRequest, {
+        type: 'https://api.cdp.defra.cloud/problems/validation-error',
+        errors: { email: [emailFormatError] }
+      })
+
+    const { result, statusCode } = await postEdit(
+      getServer(),
+      'edit-post-api-400',
+      {
+        ...VALID_ADDRESS_FIELDS,
+        name: UPDATED_NAME
+      }
+    )
+
+    expect(statusCode).toBe(statusCodes.badRequest)
+    expect(result).toContain(emailFormatError)
+    expect(load(result)('#name').val()).toBe(UPDATED_NAME)
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Address book refused the address update',
+      'update-address',
+      {
+        level: 'warn',
+        status: statusCodes.badRequest,
+        statusText: 'Bad Request'
+      }
+    )
   })
 })
 

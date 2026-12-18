@@ -11,7 +11,10 @@ import {
   idmDiscoveryDocument
 } from '../server/common/test-helpers/idm-sign-in-settings.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
-import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
+import {
+  expectedExternalCallLine,
+  recordCdpCheckedLines
+} from '../server/common/test-helpers/ecs-log-lines.js'
 import {
   discoveryUrlRequest,
   runAgainstMockOidcDiscoveryUrl,
@@ -39,7 +42,7 @@ describe('#getOidcConfig', () => {
   }
 
   const emf = recordEmfDocuments()
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
 
   runAgainstMockOidcDiscoveryUrl()
   restoreConfigAfterEach(STACK_DEFRA_ID_REWRITE_KEYS)
@@ -86,8 +89,13 @@ describe('#getOidcConfig', () => {
       operation: 'openid-configuration',
       failure: 0
     })
-    expect(ecsLog.onlyExternalCallLine().message).toMatch(
-      /^External call defra-id\/openid-configuration success in \d+ ms$/
+    expect(ecsLog.onlyExternalCallLine()).toEqual(
+      expectedExternalCallLine({
+        level: 'info',
+        action: 'defra-id/openid-configuration',
+        outcome: 'success',
+        fields: { trace: { id: traceId } }
+      })
     )
   })
 

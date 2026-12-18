@@ -8,6 +8,7 @@ import {
   addressPath
 } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import { redirectingRecordIdRouteOptions } from '../record-id-params.js'
 import { ADDRESS_FIELDS, addressFieldText } from '../fields.js'
 import { linesHtml } from '../lines-html.js'
@@ -53,7 +54,7 @@ const get = async (request, toolkit) => {
     )
     if (!liveAddressWithCountryLabel) {
       logger.info(
-        { organisationId, addressId },
+        tenantFields({ organisationId, addressId }),
         'Address not live, redirecting away from its delete page'
       )
       return toolkit.redirect(
@@ -77,7 +78,7 @@ const get = async (request, toolkit) => {
   } catch (err) {
     throw boomFor(err, () =>
       logger.error(
-        { err, organisationId, addressId },
+        { err, ...tenantFields({ organisationId, addressId }) },
         'Failed to load address for delete'
       )
     )
@@ -98,7 +99,7 @@ const post = async (request, toolkit) => {
     const address = await findLiveAddress(organisationId, addressId)
     if (!address) {
       logger.info(
-        { organisationId, addressId },
+        tenantFields({ organisationId, addressId }),
         'Address not live, nothing to delete'
       )
       return toolkit.redirect(notLiveDestination)
@@ -116,14 +117,14 @@ const post = async (request, toolkit) => {
   } catch (err) {
     if (isNotFound(err)) {
       logger.info(
-        { organisationId, addressId },
+        tenantFields({ organisationId, addressId }),
         'Address already gone when deleted'
       )
       return toolkit.redirect(notLiveDestination)
     }
     throw boomFor(err, () =>
       logger.error(
-        { err, organisationId, addressId },
+        { err, ...tenantFields({ organisationId, addressId }) },
         'Failed to delete address'
       )
     )

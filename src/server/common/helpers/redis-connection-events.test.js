@@ -8,7 +8,7 @@ import {
 } from '../test-helpers/emf-documents.js'
 import {
   ECS_PLATFORM_FIELDS,
-  recordEcsLogLines
+  recordCdpCheckedLines
 } from '../test-helpers/ecs-log-lines.js'
 import { importWithNoRecordedAvailabilityEachTest } from '../test-helpers/dependency-availability.js'
 
@@ -32,7 +32,7 @@ const clientEvent = (action) => ({
 })
 
 describe('reportRedisConnectionEvents', () => {
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
   const emf = recordEmfDocuments()
   const redisConnectionEvents = importWithNoRecordedAvailabilityEachTest(
     () => import('./redis-connection-events.js')

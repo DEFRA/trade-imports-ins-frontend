@@ -1,4 +1,9 @@
 import { createLogger } from '../../../common/helpers/logging/logger.js'
+import {
+  loggableError,
+  responseStatusFields,
+  tenantFields
+} from '../../../common/helpers/logging/log-fields.js'
 import { measureExternalResponse } from '../../../common/helpers/metrics/external-call-metrics.js'
 import { RefusedCallError } from './dependency-error.js'
 
@@ -8,14 +13,13 @@ const parseProblemBody = async (call, response) => {
   try {
     return await response.json()
   } catch (err) {
-    const action = `${call.dependency}/${call.operation}`
     logger.warn(
       {
-        err,
-        event: { action },
-        http: { response: { status_code: response.status } }
+        err: loggableError(err),
+        ...tenantFields({ action: `${call.dependency}/${call.operation}` }),
+        ...responseStatusFields(response.status)
       },
-      `Refusal body from ${action} with status ${response.status} was not JSON`
+      'Refusal body was not JSON'
     )
     return {}
   }

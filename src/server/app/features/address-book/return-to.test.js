@@ -11,7 +11,11 @@ import {
   MALFORMED_ADDRESS_ID,
   ORIGIN_OR_CONSIGNOR_TAB_PATH
 } from '../../../common/test-helpers/address-book-requests.js'
-import { recordModuleLoggerInfo } from '../../../common/test-helpers/module-logger-lines.js'
+import {
+  cdpCheckedRecordingLogger,
+  requestLine
+} from '../../../common/test-helpers/ecs-log-lines.js'
+import { recordRequestLogFields } from '../../../common/helpers/logging/request-log-fields.js'
 import { setConfigForDescribe } from '../../../common/test-helpers/test-config.js'
 import {
   addressTabPathOf,
@@ -37,7 +41,16 @@ const LIVE_ANIMALS_PICKER_PATH =
 const OTHER_ORIGIN_URL = 'https://evil.example/live-animals'
 const BACKSLASH_PATH = '/\\evil.example'
 
-const requestWithReturn = (returnQuery) => ({ query: { return: returnQuery } })
+const REQUEST_PATH = '/address-book/x'
+
+const requestWithReturn = (returnQuery) => {
+  const logger = cdpCheckedRecordingLogger()
+  recordRequestLogFields(logger, {
+    url: { path: REQUEST_PATH },
+    http: { request: { method: 'GET', id: '1:request' } }
+  })
+  return { path: REQUEST_PATH, query: { return: returnQuery }, logger }
+}
 
 setConfigForDescribe({ stubMode: false })
 
@@ -129,33 +142,38 @@ describe('#honouredReturnOf', () => {
 })
 
 describe('#honouredReturnOf refusal log', () => {
-  const REQUEST_PATH = '/address-book/x'
-  const REFUSAL_MESSAGE = 'Return query refused, ignoring it'
-  const { entriesWith } = recordModuleLoggerInfo()
-
-  const refuse = (requestedReturn) =>
-    honouredReturnOf({
+  const refusalLine = ({ requestedReturn, reason }) =>
+    requestLine({
+      level: 'info',
+      message: 'Return query refused, ignoring it',
       path: REQUEST_PATH,
-      query: { return: requestedReturn }
+      fields: {
+        event: { reason },
+        tenant: { message: `requestedReturn ${requestedReturn}` }
+      }
     })
 
+  const refuse = (requestedReturn) => {
+    const request = requestWithReturn(requestedReturn)
+    honouredReturnOf(request)
+    return request.logger.entries
+  }
+
   test.each([
-    ['not a single value', ['/', '/x']],
-    ['unsafe characters', BACKSLASH_PATH],
+    ['not a single value', ['/', '/x'], '/,/x'],
+    ['unsafe characters', BACKSLASH_PATH, BACKSLASH_PATH],
     [
       'not an INS path, a live-animals path or an animals frontend URL',
+      OTHER_ORIGIN_URL,
       OTHER_ORIGIN_URL
     ]
   ])(
     'Should log the reason %s with the refused return',
-    (reason, requestedReturn) => {
-      refuse(requestedReturn)
+    (reason, requestedReturn, loggedReturn) => {
+      const written = refuse(requestedReturn)
 
-      expect(entriesWith(REFUSAL_MESSAGE)).toEqual([
-        {
-          fields: { path: REQUEST_PATH, requestedReturn, reason },
-          message: REFUSAL_MESSAGE
-        }
+      expect(written).toEqual([
+        refusalLine({ requestedReturn: loggedReturn, reason })
       ])
     }
   )
@@ -168,26 +186,22 @@ describe('#honouredReturnOf refusal log', () => {
     (_name, requestedReturn) => {
       config.set('stubMode', true)
 
-      refuse(requestedReturn)
+      const written = refuse(requestedReturn)
 
-      expect(entriesWith(REFUSAL_MESSAGE)).toEqual([
-        {
-          fields: {
-            path: REQUEST_PATH,
-            requestedReturn: new URL(requestedReturn, ANIMALS_FRONTEND_ORIGIN)
-              .href,
-            reason: 'animals frontend return refused in stub mode'
-          },
-          message: REFUSAL_MESSAGE
-        }
+      expect(written).toEqual([
+        refusalLine({
+          requestedReturn: new URL(requestedReturn, ANIMALS_FRONTEND_ORIGIN)
+            .href,
+          reason: 'animals frontend return refused in stub mode'
+        })
       ])
     }
   )
 
   test('Should not log an honoured return', () => {
-    refuse('/')
+    const written = refuse('/')
 
-    expect(entriesWith(REFUSAL_MESSAGE)).toEqual([])
+    expect(written).toEqual([])
   })
 })
 

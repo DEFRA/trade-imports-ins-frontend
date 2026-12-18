@@ -1,5 +1,6 @@
 import { statusCodes } from '../constants/status-codes.js'
 import { base, sharedCopy } from '../../app/shared/kit.js'
+import { responseStatusFields } from './logging/log-fields.js'
 
 const ERROR_PAGE_COPY_KEY = {
   [statusCodes.notFound]: 'notFound',
@@ -22,11 +23,13 @@ export function catchAll(request, h) {
   const errorMessage = errorMessageFor(statusCode)
 
   if (statusCode >= statusCodes.internalServerError) {
-    request.logger.error(response?.stack)
-    const cause = response.data?.cause
-    if (cause) {
-      request.logger.error({ err: cause }, `Caused by: ${cause.message}`)
-    }
+    request.logger.error(
+      {
+        err: response.data?.cause ?? response,
+        ...responseStatusFields(statusCode)
+      },
+      'Request failed'
+    )
   }
 
   return h

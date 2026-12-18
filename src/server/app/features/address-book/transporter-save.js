@@ -13,6 +13,7 @@ import {
 import * as kit from '../../shared/kit.js'
 import { copyFor } from '../../shared/copy.js'
 import { createLogger } from '../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../common/helpers/logging/log-fields.js'
 import { clearTransporterAddInProgress } from './transporter-in-progress.js'
 import { setSuccessMessage } from './success-message.js'
 import { addressBookPageHref } from './view-model/list.js'
@@ -31,7 +32,7 @@ export const saveTransporter = async (
   try {
     const created = await createTransporter(organisationId, transporter)
     logger.info(
-      { organisationId, transporterId: created.id },
+      tenantFields({ organisationId, transporterId: created.id }),
       'A transporter is created from the address book'
     )
     clearTransporterAddInProgress(request)
@@ -45,7 +46,7 @@ export const saveTransporter = async (
     }
     if (isValidationFailure(err)) {
       logger.warn(
-        { err, organisationId },
+        { err, ...tenantFields({ organisationId }) },
         'Address book refused the new transporter'
       )
       return (
@@ -55,7 +56,10 @@ export const saveTransporter = async (
         })
       ).code(HTTP_STATUS_BAD_REQUEST)
     }
-    logger.error({ err, organisationId }, 'Failed to create transporter')
+    logger.error(
+      { err, ...tenantFields({ organisationId }) },
+      'Failed to create transporter'
+    )
     return (
       await buildView(toolkit, { formValues, recoverableError: true })
     ).code(HTTP_STATUS_INTERNAL_SERVER_ERROR)
