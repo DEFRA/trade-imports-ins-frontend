@@ -233,8 +233,8 @@ It also exports:
   Wreck sends through the HTTP proxy
 - `proxiedHostnamesLine(hostnames)`, which builds that whole expected line
 - `expectedExternalCallLine`, the line an external call is logged as
-- `ecsRequestFields()` and `ecsHttpRequest()`, the request fields a
-  `request.logger` line carries
+- `ecsHttpRequest()`, the `http.request` a `request.logger` line carries, for
+  a line that also carries a response
 - `reasonsCdpWouldNotKeepTheLine(text)`, which gives why CDP would not keep a
   line whole
 

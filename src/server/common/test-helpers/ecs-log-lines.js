@@ -35,11 +35,11 @@ export const ecsHttpRequest = (method = 'GET') => ({
 
 /**
  * The `http` object of a line written through `request.logger` that carries no
- * response. Spread it into an expected line.
+ * response.
  *
  * @param {string} [method] - the request's method, in capitals
  */
-export const ecsRequestFields = (method = 'GET') => ({
+const ecsRequestFields = (method = 'GET') => ({
   http: { request: ecsHttpRequest(method) }
 })
 
