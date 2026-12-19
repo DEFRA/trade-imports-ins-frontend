@@ -9,7 +9,10 @@ import {
   takesNotificationBack
 } from './destinations.js'
 import {
+  GERMINAL_PRODUCTS,
+  LIVE_ANIMALS,
   SAMPLE_REFERENCE,
+  TAKE_BACK_TYPES,
   expectedReturnUrl,
   handOversFor
 } from './hand-overs.test-support.js'
@@ -19,8 +22,6 @@ const PLANTS_KEY = 'tradeImportsPlantsFrontend.baseUrl'
 const ANIMALS_BASE_URL = 'http://animals.example.test'
 const PLANTS_BASE_URL = 'http://plants.example.test'
 
-const LIVE_ANIMALS = 'live-animals'
-
 describe('notification types', () => {
   setConfigForDescribe({
     [ANIMALS_KEY]: ANIMALS_BASE_URL,
@@ -29,7 +30,8 @@ describe('notification types', () => {
 
   test('are offered in the order the question shows them', () => {
     expect(NOTIFICATION_TYPES.map(({ value }) => value)).toEqual([
-      LIVE_ANIMALS,
+      LIVE_ANIMALS.value,
+      GERMINAL_PRODUCTS.value,
       'plants-for-planting',
       'potatoes',
       'wood-products'
@@ -45,28 +47,32 @@ describe('notification types', () => {
     expect(startUrlFor(value)).toBe(startUrl)
   })
 
-  test('take only a live animals notification back', () => {
+  test('take back exactly live animals and germinal products notifications', () => {
     expect(
       NOTIFICATION_TYPES.filter(({ value }) =>
         takesNotificationBack(value)
       ).map(({ value }) => value)
-    ).toEqual([LIVE_ANIMALS])
+    ).toEqual(TAKE_BACK_TYPES.map(({ value }) => value))
   })
 
-  test('return a live animals notification to its origin page on the animals frontend', () => {
-    expect(returnUrlFor(LIVE_ANIMALS, SAMPLE_REFERENCE)).toBe(
-      expectedReturnUrl({
-        animalsBaseUrl: ANIMALS_BASE_URL,
-        reference: SAMPLE_REFERENCE
-      })
-    )
-  })
+  test.each(TAKE_BACK_TYPES)(
+    'return a $value notification to its origin page on the animals frontend',
+    ({ value, setBase }) => {
+      expect(returnUrlFor(value, SAMPLE_REFERENCE)).toBe(
+        expectedReturnUrl({
+          animalsBaseUrl: ANIMALS_BASE_URL,
+          setBase,
+          reference: SAMPLE_REFERENCE
+        })
+      )
+    }
+  )
 
   test('do not double the slash when a configured base URL ends in one', () => {
     config.set(ANIMALS_KEY, `${ANIMALS_BASE_URL}/`)
 
-    expect(startUrlFor(LIVE_ANIMALS)).toBe(
-      `${ANIMALS_BASE_URL}/live-animals/start`
+    expect(startUrlFor(LIVE_ANIMALS.value)).toBe(
+      `${ANIMALS_BASE_URL}${LIVE_ANIMALS.setBase}/start`
     )
   })
 })
