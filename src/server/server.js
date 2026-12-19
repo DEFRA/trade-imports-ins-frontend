@@ -12,7 +12,7 @@ import { idmSignInRoutes } from './auth/idm-sign-in.js'
 import { idmStubUsersRoutes } from './auth/idm-stub-users.js'
 import { nextSignInRoutes } from './auth/next-sign-in.js'
 import { config } from '../config/config.js'
-import { isStubMode } from './common/services/mode.js'
+import { isProxyAuthMode, isStubMode } from './common/services/mode.js'
 import { pulse } from './common/helpers/pulse.js'
 import { catchAll } from './common/helpers/errors.js'
 import { nunjucksConfig } from '../config/nunjucks/nunjucks.js'
@@ -24,6 +24,13 @@ import { secureContext } from '@defra/hapi-secure-context'
 import { contentSecurityPolicy } from './common/helpers/content-security-policy.js'
 import { csrf } from '../plugins/csrf.js'
 import { requestMetrics } from './common/helpers/metrics/request-metrics.js'
+
+function signInRoutes() {
+  if (isProxyAuthMode()) {
+    return []
+  }
+  return [isStubMode() ? stubSignInRoutes : authRoutes]
+}
 
 export async function createServer() {
   const authEnabled = config.get('auth.enabled')
@@ -76,9 +83,7 @@ export async function createServer() {
     csrf,
     Cookie,
     Bell,
-    ...(authEnabled
-      ? [authPlugin, isStubMode() ? stubSignInRoutes : authRoutes]
-      : []),
+    ...(authEnabled ? [authPlugin, ...signInRoutes()] : []),
     idmSignInRoutes,
     nextSignInRoutes,
     idmStubUsersRoutes,

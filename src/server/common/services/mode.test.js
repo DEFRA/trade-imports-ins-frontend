@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { isStubMode } from './mode.js'
+import { isProxyAuthMode, isStubMode } from './mode.js'
 
 const configGetMock = vi.hoisted(() => vi.fn())
 
@@ -42,5 +42,23 @@ describe('#isStubMode', () => {
     withConfig({ stubMode: false, isProduction: true })
 
     expect(isStubMode()).toBe(false)
+  })
+})
+
+describe('#isProxyAuthMode', () => {
+  test('Should be on when the auth mode is proxy', () => {
+    configGetMock.mockImplementation((key) =>
+      key === 'auth.mode' ? 'proxy' : undefined
+    )
+
+    expect(isProxyAuthMode()).toBe(true)
+  })
+
+  test('Should be off when the auth mode is service', () => {
+    configGetMock.mockImplementation((key) =>
+      key === 'auth.mode' ? 'service' : undefined
+    )
+
+    expect(isProxyAuthMode()).toBe(false)
   })
 })
