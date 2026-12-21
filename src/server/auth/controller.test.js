@@ -7,7 +7,11 @@ import { copy as sharedEn } from '../app/shared/copy.en.js'
 import { statusCodes } from '../common/constants/status-codes.js'
 import { recordEmfDocuments } from '../common/test-helpers/emf-documents.js'
 import { mockOidcConfig } from '../common/test-helpers/mock-oidc-config.js'
-import { recordRequestLoggerError } from '../common/test-helpers/module-logger-lines.js'
+import {
+  ecsError,
+  recordCdpCheckedLines,
+  requestLine
+} from '../common/test-helpers/ecs-log-lines.js'
 import { textOf } from '../common/test-helpers/rendered-text.js'
 import {
   keysRequest,
@@ -77,7 +81,9 @@ describe('#authController', () => {
   const getServer = startRealModeServer()
 
   runAgainstServedOidcDiscovery(mockOidcConfig)
-  const { entriesWith: errorLogs } = recordRequestLoggerError(getServer)
+  const ecsLog = recordCdpCheckedLines()
+  const signInRefusal = (message, fields) =>
+    requestLine({ level: 'error', message, path: SIGN_IN_OIDC_URL, fields })
 
   const signInOidc = (profile) =>
     getServer().inject({
@@ -152,7 +158,7 @@ describe('#authController', () => {
     expectSessionCookieCleared(headers)
   })
 
-  test("GET /auth/sign-in-oidc renders unauthorised, linking to /auth/sign-in, without checking the token, and logs the refusal with the user's ids, when organisationId is missing", async () => {
+  test("GET /auth/sign-in-oidc renders unauthorised, linking to /auth/sign-in, without checking the token, and logs the refusal with the user's id, when organisationId is missing", async () => {
     const sessionId = 'signin-oidc-no-organisation'
     const missingOrganisation =
       'Sign-in rejected: missing organisationId in Defra ID token'
@@ -179,11 +185,8 @@ describe('#authController', () => {
     )
     expect(keys.isDone()).toBe(false)
     expect(await getServer().app.cache.get(sessionId)).toBeNull()
-    expect(errorLogs(missingOrganisation)).toEqual([
-      {
-        fields: { crn: 'CRN123', organisationId: null },
-        message: missingOrganisation
-      }
+    expect(ecsLog.linesWithMessage(missingOrganisation)).toEqual([
+      signInRefusal(missingOrganisation, { user: { id: 'CRN123' } })
     ])
   })
 
@@ -206,19 +209,16 @@ describe('#authController', () => {
       expect.stringContaining('sid=')
     )
     expect(await getServer().app.cache.get(sessionId)).toBeNull()
-    expect(errorLogs(tokenRefused)).toEqual([
-      {
-        fields: {
-          err: expect.any(Error),
-          crn: 'CRN123',
-          organisationId: 'org-1'
-        },
-        message: tokenRefused
-      }
+    expect(ecsLog.linesWithMessage(tokenRefused)).toEqual([
+      signInRefusal(tokenRefused, {
+        user: { id: 'CRN123' },
+        tenant: { id: 'org-1' },
+        error: ecsError(new Error('No signing key other-key served'))
+      })
     ])
   })
 
-  test('GET /auth/sign-in-oidc renders unauthorised and logs the Bell error in full, with the state, when Bell cannot authenticate the callback', async () => {
+  test('GET /auth/sign-in-oidc renders unauthorised and logs the Bell error in full, with no state, when Bell cannot authenticate the callback', async () => {
     const bellFailed = 'Bell auth failed for /auth/sign-in-oidc'
 
     const { statusCode, payload } = await getServer().inject({
@@ -228,11 +228,10 @@ describe('#authController', () => {
 
     expect(statusCode).toBe(statusCodes.ok)
     expect(payload).toContain(sharedEn.unauthorised.heading)
-    expect(errorLogs(bellFailed)).toEqual([
-      {
-        fields: { err: expect.any(Error), state: 'unmatched' },
-        message: bellFailed
-      }
+    expect(ecsLog.linesWithMessage(bellFailed)).toEqual([
+      signInRefusal(bellFailed, {
+        error: ecsError(new Error('Missing defra-id request token cookie'))
+      })
     ])
   })
 

@@ -1,32 +1,28 @@
 import { vi } from 'vitest'
 import { getOidcConfigWithRetry } from './get-oidc-config-with-retry.js'
+import { config } from '../config/config.js'
+import { restoreConfigAfterEach } from '../server/common/test-helpers/test-config.js'
+import { isErrorLogged } from '../server/common/helpers/logging/logged-error.js'
 import {
   hiddenIdmSignInProvider,
   serviceSignInProvider
 } from './identity-providers.js'
+import { createLogger } from '../server/common/helpers/logging/logger.js'
+import {
+  ecsError,
+  ecsLine,
+  recordCdpCheckedLines
+} from '../server/common/test-helpers/ecs-log-lines.js'
 
 const wreckGetMock = vi.hoisted(() => vi.fn())
-const configGetMock = vi.hoisted(() => vi.fn())
 const getTraceIdMock = vi.hoisted(() => vi.fn())
 
 vi.mock('@hapi/wreck', () => ({
   default: { get: wreckGetMock }
 }))
 
-vi.mock('../config/config.js', () => ({
-  config: { get: configGetMock }
-}))
-
 vi.mock('@defra/hapi-tracing', () => ({
   getTraceId: getTraceIdMock
-}))
-
-vi.mock('../server/common/helpers/logging/logger.js', () => ({
-  createLogger: () => ({
-    warn: vi.fn(),
-    info: vi.fn(),
-    error: vi.fn()
-  })
 }))
 
 function timedOut() {
@@ -38,27 +34,39 @@ function timedOut() {
   return error
 }
 
+const discoveryFailureLine = ({ level, message, url, attempt }) =>
+  ecsLine({
+    level,
+    message,
+    fields: {
+      trace: { id: 'test-trace-id' },
+      url: { full: url },
+      tenant: { message: `attempt ${attempt}` },
+      error: { ...ecsError(timedOut()), code: 'ETIMEDOUT' }
+    }
+  })
+
 describe('getOidcConfigWithRetry', () => {
   const discoveryUrl =
     'https://defra-id-stub/idp/.well-known/openid-configuration'
   const payload = { authorization_endpoint: 'https://defra-id-stub/auth' }
 
+  const ecsLog = recordCdpCheckedLines()
+  restoreConfigAfterEach(['defraId.oidcDiscoveryUrl', 'idm.oidcDiscoveryUrl'])
+  const retryWarnings = () =>
+    ecsLog.linesWithMessage('OIDC discovery failed, retrying')
+  const failureErrors = () => ecsLog.linesWithMessage('OIDC discovery failed')
   let logger
 
   beforeEach(() => {
     vi.useFakeTimers()
     wreckGetMock.mockReset()
-    configGetMock.mockReset()
     getTraceIdMock.mockReset()
 
-    configGetMock.mockImplementation((key) => {
-      if (key === 'defraId.oidcDiscoveryUrl') return discoveryUrl
-      if (key === 'tracing.header') return 'x-cdp-request-id'
-      if (key === 'metrics.namespace') return 'trade-imports-ins-frontend'
-    })
+    config.set('defraId.oidcDiscoveryUrl', discoveryUrl)
     getTraceIdMock.mockReturnValue('test-trace-id')
 
-    logger = { warn: vi.fn() }
+    logger = createLogger()
   })
 
   afterEach(() => {
@@ -73,7 +81,7 @@ describe('getOidcConfigWithRetry', () => {
     ).resolves.toEqual(payload)
 
     expect(wreckGetMock).toHaveBeenCalledTimes(1)
-    expect(logger.warn).not.toHaveBeenCalled()
+    expect(retryWarnings()).toEqual([])
   })
 
   test('retries after a timeout and returns the document once the provider answers', async () => {
@@ -95,10 +103,10 @@ describe('getOidcConfigWithRetry', () => {
 
     await expect(tracked).resolves.toEqual(payload)
     expect(wreckGetMock).toHaveBeenCalledTimes(2)
-    expect(logger.warn).toHaveBeenCalledTimes(1)
+    expect(retryWarnings()).toHaveLength(1)
   })
 
-  test('gives up only after the full 1s, 2s and 4s backoff and throws an error naming the discovery URL', async () => {
+  test('gives up only after the full 1s, 2s and 4s backoff, logs the discovery failure, and throws an error, marked as logged', async () => {
     wreckGetMock.mockRejectedValue(timedOut())
 
     const result = getOidcConfigWithRetry(logger, serviceSignInProvider)
@@ -124,22 +132,24 @@ describe('getOidcConfigWithRetry', () => {
     expect(await attemptsAt(7000)).toBe(4)
     const error = await tracked
 
-    expect(error.message).toBe(
-      `OIDC discovery at ${discoveryUrl} failed after 4 attempts`
-    )
+    expect(error.message).toBe('OIDC discovery failed')
     expect(error.cause.code).toBe('ETIMEDOUT')
-    expect(logger.warn).toHaveBeenCalledTimes(3)
+    expect(isErrorLogged(error)).toBe(true)
+    expect(retryWarnings()).toHaveLength(3)
+    expect(failureErrors()).toEqual([
+      discoveryFailureLine({
+        level: 'error',
+        message: 'OIDC discovery failed',
+        url: discoveryUrl,
+        attempt: 4
+      })
+    ])
   })
 
-  test("names the given provider's discovery URL in its retry warnings and final error", async () => {
+  test("logs the given provider's discovery URL in its retry warnings and final error", async () => {
     const idmDiscoveryUrl =
       'https://idm.example/idphub/b2c/.well-known/openid-configuration'
-    configGetMock.mockImplementation((key) => {
-      if (key === 'defraId.oidcDiscoveryUrl') return discoveryUrl
-      if (key === 'idm.oidcDiscoveryUrl') return idmDiscoveryUrl
-      if (key === 'tracing.header') return 'x-cdp-request-id'
-      if (key === 'metrics.namespace') return 'trade-imports-ins-frontend'
-    })
+    config.set('idm.oidcDiscoveryUrl', idmDiscoveryUrl)
     wreckGetMock.mockRejectedValue(timedOut())
 
     const tracked = getOidcConfigWithRetry(
@@ -149,11 +159,24 @@ describe('getOidcConfigWithRetry', () => {
     await vi.advanceTimersByTimeAsync(7000)
     const error = await tracked
 
-    expect(error.message).toBe(
-      `OIDC discovery at ${idmDiscoveryUrl} failed after 4 attempts`
+    expect(error.message).toBe('OIDC discovery failed')
+    expect(retryWarnings()).toEqual(
+      [1, 2, 3].map((attempt) =>
+        discoveryFailureLine({
+          level: 'warn',
+          message: 'OIDC discovery failed, retrying',
+          url: idmDiscoveryUrl,
+          attempt
+        })
+      )
     )
-    expect(
-      logger.warn.mock.calls.map(([fields]) => fields.discoveryUrl)
-    ).toEqual([idmDiscoveryUrl, idmDiscoveryUrl, idmDiscoveryUrl])
+    expect(failureErrors()).toEqual([
+      discoveryFailureLine({
+        level: 'error',
+        message: 'OIDC discovery failed',
+        url: idmDiscoveryUrl,
+        attempt: 4
+      })
+    ])
   })
 })

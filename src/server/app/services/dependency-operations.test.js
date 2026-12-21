@@ -1,5 +1,9 @@
 import { recordEmfDocuments } from '../../common/test-helpers/emf-documents.js'
-import { recordModuleLoggerWarn } from '../../common/test-helpers/module-logger-lines.js'
+import {
+  ecsLine,
+  ecsParseFailure,
+  recordCdpCheckedLines
+} from '../../common/test-helpers/ecs-log-lines.js'
 import {
   configureIdmStub,
   configureNextSignIn
@@ -128,7 +132,7 @@ describe('each dependency call is recorded under its fixed operation name', () =
 
 describe('a refusal whose body is not JSON', () => {
   refuseOutboundHttp()
-  const warnLines = recordModuleLoggerWarn()
+  const ecsLog = recordCdpCheckedLines()
 
   test('is refused with an empty body and logs one warn line naming the call and its status', async () => {
     referenceDataApi()
@@ -141,17 +145,18 @@ describe('a refusal whose body is not JSON', () => {
       body: {}
     })
 
-    const message =
-      'Refusal body from reference-data/get-countries with status 502 was not JSON'
-    expect(warnLines.entriesWith(message)).toEqual([
-      {
+    const lines = ecsLog.linesWithMessage('Refusal body was not JSON')
+    expect(lines).toEqual([
+      ecsLine({
+        level: 'warn',
+        message: 'Refusal body was not JSON',
         fields: {
-          err: expect.any(SyntaxError),
-          event: { action: 'reference-data/get-countries' },
-          http: { response: { status_code: 502 } }
-        },
-        message
-      }
+          tenant: { message: 'action reference-data/get-countries' },
+          http: { response: { status_code: 502 } },
+          error: ecsParseFailure()
+        }
+      })
     ])
+    expect(JSON.stringify(lines)).not.toContain('Bad gateway')
   })
 })

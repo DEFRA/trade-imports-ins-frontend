@@ -1,6 +1,11 @@
 import Joi from 'joi'
 
 import { createLogger } from '../../../common/helpers/logging/logger.js'
+import {
+  tenantFields,
+  userFields
+} from '../../../common/helpers/logging/log-fields.js'
+import { organisationIdOf } from '../../../common/helpers/organisation-id.js'
 import { routeOptions } from '../../shared/kit.js'
 
 const logger = createLogger()
@@ -21,7 +26,15 @@ export const redirectingRecordIdRouteOptions = (fallbackPathOf) => ({
     failAction: (request, toolkit, err) => {
       const fallbackPath = fallbackPathOf(request)
       logger.info(
-        { err, recordId: request.params.id, fallbackPath },
+        {
+          err,
+          ...tenantFields({
+            organisationId: organisationIdOf(request),
+            recordId: request.params.id,
+            fallbackPath
+          }),
+          ...userFields({ userId: request.auth.credentials.crn })
+        },
         'Record id failed validation, redirecting'
       )
       return toolkit.redirect(fallbackPath).takeover()

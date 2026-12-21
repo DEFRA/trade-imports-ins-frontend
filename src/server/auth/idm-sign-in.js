@@ -18,7 +18,12 @@ import {
   unauthorisedPage
 } from '../app/auth/page.js'
 import { base, SURFACES } from '../app/shared/kit.js'
+import { isErrorLogged } from '../common/helpers/logging/logged-error.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
+import {
+  tenantFields,
+  userFields
+} from '../common/helpers/logging/log-fields.js'
 
 const logger = createLogger()
 
@@ -61,31 +66,22 @@ function describeSignIn({
 
 const claimsOf = (token) => Jwt.token.decode(token).decoded.payload
 
-const unverifiedClaimsOf = (token) => {
-  try {
-    return claimsOf(token)
-  } catch {
-    return {}
-  }
-}
-
-const idmIdsOf = ({ contactId, sessionId, correlationId }) => ({
-  contactId,
-  sessionId,
-  correlationId
+const idmIdsOf = ({ contactId, correlationId }) => ({
+  ...userFields({ userId: contactId }),
+  ...tenantFields({ correlationId })
 })
 
 const decodedAccessTokenClaims = (accessToken, idToken) =>
   accessToken === idToken ? undefined : claimsOf(accessToken)
 
-const idmErrorOf = (query) => ({
-  idmError: query.error,
-  idmErrorDescription: query.error_description,
-  state: query.state
-})
+const idmErrorOf = (query) =>
+  tenantFields({
+    idmError: query.error,
+    idmErrorDescription: query.error_description
+  })
 
-const refuseSignIn = (h, fields, message) => {
-  logger.error(fields, message)
+const refuseSignIn = (request, h, fields, message) => {
+  request.logger.error(fields, message)
   return renderUnableToSignIn(h, { signInUrl: idmPaths.signIn })
 }
 
@@ -104,6 +100,7 @@ const completeSignIn = async (request, h) => {
 
   if (!request.auth.isAuthenticated) {
     return refuseSignIn(
+      request,
       h,
       { err: request.auth.error, ...idmErrorOf(request.query) },
       signInFailed
@@ -112,21 +109,24 @@ const completeSignIn = async (request, h) => {
 
   const { token: accessToken, profile } = request.auth.credentials
 
+  let idTokenClaims
+  try {
+    idTokenClaims = claimsOf(profile.idToken)
+  } catch (err) {
+    return refuseSignIn(request, h, { err }, 'IDM ID token refused')
+  }
+
   try {
     await verifyToken(profile.idToken, hiddenIdmSignInProvider)
   } catch (err) {
     return refuseSignIn(
+      request,
       h,
-      {
-        err,
-        state: request.query.state,
-        ...idmIdsOf(unverifiedClaimsOf(profile.idToken))
-      },
+      { err, ...idmIdsOf(idTokenClaims) },
       'IDM ID token refused'
     )
   }
 
-  const idTokenClaims = claimsOf(profile.idToken)
   request.yar.set(signInSessionKey, {
     idTokenClaims,
     accessTokenClaims: decodedAccessTokenClaims(accessToken, profile.idToken),
@@ -134,7 +134,7 @@ const completeSignIn = async (request, h) => {
     scope: profile.scope,
     refreshTokenReturned: profile.refreshTokenReturned
   })
-  logger.info(idmIdsOf(idTokenClaims), 'IDM sign-in completed')
+  request.logger.info(idmIdsOf(idTokenClaims), 'IDM sign-in completed')
 
   return h.redirect(idmPaths.signedIn)
 }
@@ -143,7 +143,7 @@ const showSignedIn = (request, h) => {
   const signIn = request.yar.get(signInSessionKey)
 
   if (!signIn) {
-    logger.info('No IDM sign-in in the session, starting one')
+    request.logger.info('No IDM sign-in in the session, starting one')
     return h.redirect(idmPaths.signIn)
   }
 
@@ -156,7 +156,7 @@ const showSignedIn = (request, h) => {
 
 const showSignedOut = (request, h) => {
   if (request.query.error) {
-    return refuseSignIn(h, idmErrorOf(request.query), signInFailed)
+    return refuseSignIn(request, h, idmErrorOf(request.query), signInFailed)
   }
 
   return h.view('auth/idm-signed-out', base('Signed out'))
@@ -211,7 +211,9 @@ const sendIdmCallsThroughProxy = (idmUrls) => {
 const discoverIdm = (discoveryUrl) =>
   getOidcConfigWithRetry(logger, hiddenIdmSignInProvider).catch((err) => {
     logger.error(
-      { err, discoveryUrl },
+      isErrorLogged(err)
+        ? { url: { full: discoveryUrl } }
+        : { err, url: { full: discoveryUrl } },
       'IDM discovery failed, IDM sign-in not served'
     )
     return null
@@ -233,7 +235,7 @@ export const idmSignInRoutes = {
       const missingSettings = missingIdmClientSettings()
       if (missingSettings.length > 0) {
         logger.warn(
-          { missingSettings },
+          tenantFields({ missingSettings }),
           'IDM client settings missing, IDM sign-in not served'
         )
         return

@@ -7,6 +7,7 @@ import { RefusedCallError } from '../app/services/http/dependency-error.js'
 import { beginSignIn, completeSignIn } from '../app/services/auth/client.js'
 import { base, sharedCopy } from '../app/shared/kit.js'
 import { statusCodes } from '../common/constants/status-codes.js'
+import { eventFields } from '../common/helpers/logging/log-fields.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
 import { renderUnableToSignIn } from './controller.js'
 
@@ -68,8 +69,8 @@ const beginSignInFor = async (request, h) => {
   } = request.query
   const returnPath = honouredReturnPath(askedReturnPath)
   if (askedReturnPath !== undefined && returnPath !== askedReturnPath) {
-    logger.info(
-      { event: { reason: 'return-path-refused' } },
+    request.logger.info(
+      eventFields({ reason: 'return-path-refused' }),
       'Sign-in return path refused, returning to the dashboard'
     )
   }
@@ -86,7 +87,7 @@ const beginSignInFor = async (request, h) => {
         ttl: msUntil(bindingExpiresAt)
       })
   } catch (err) {
-    logger.error({ err }, 'Auth service did not begin a sign-in')
+    request.logger.error({ err }, 'Auth service did not begin a sign-in')
     return renderUnableToSignIn(h, { signInUrl: signInUrl() }).code(
       statusCodes.internalServerError
     )
@@ -96,22 +97,25 @@ const beginSignInFor = async (request, h) => {
 const startSignInAgain = (h) =>
   h.redirect(signInUrl()).unstate(nextSignInCookies.binding)
 
-const restartUnusableCallback = (h, reason) => {
-  logger.info({ event: { reason } }, 'Sign-in not completed, starting it again')
+const restartUnusableCallback = (request, h, reason) => {
+  request.logger.info(
+    eventFields({ reason }),
+    'Sign-in not completed, starting it again'
+  )
   return startSignInAgain(h)
 }
 
-const restartRefusedSignIn = (h, refusalCode) => {
-  logger.warn(
-    { event: { reason: refusalCode } },
+const restartRefusedSignIn = (request, h, refusalCode) => {
+  request.logger.warn(
+    eventFields({ reason: refusalCode }),
     'Auth service refused the sign-in, starting it again'
   )
   return startSignInAgain(h)
 }
 
-const showAccessRefused = (h) => {
-  logger.warn(
-    { event: { reason: 'access-refused' } },
+const showAccessRefused = (request, h) => {
+  request.logger.warn(
+    eventFields({ reason: 'access-refused' }),
     'No approved role at the organisation chosen'
   )
   return h
@@ -128,22 +132,22 @@ const showUnableToSignIn = (h, statusCode) =>
     .code(statusCode)
     .unstate(nextSignInCookies.binding)
 
-const answerCompletionError = (err, h) => {
+const answerCompletionError = (err, request, h) => {
   const refusalCode = refusalCodeOf(err)
   switch (refusalCode) {
     case 'sign-in-unknown':
     case 'sign-in-refused':
-      return restartRefusedSignIn(h, refusalCode)
+      return restartRefusedSignIn(request, h, refusalCode)
     case 'access-refused':
-      return showAccessRefused(h)
+      return showAccessRefused(request, h)
     case 'sign-in-inconsistent':
-      logger.warn(
-        { event: { reason: refusalCode } },
+      request.logger.warn(
+        eventFields({ reason: refusalCode }),
         'Sign-in token inconsistent, not signed in'
       )
       return showUnableToSignIn(h, statusCodes.unauthorized)
     default:
-      logger.error({ err }, 'Auth service did not complete a sign-in')
+      request.logger.error({ err }, 'Auth service did not complete a sign-in')
       return showUnableToSignIn(h, statusCodes.internalServerError)
   }
 }
@@ -156,7 +160,7 @@ const completeSignInFor = async (request, h) => {
     error_description: errorDescription
   } = request.query
   if (!state) {
-    return restartUnusableCallback(h, 'no-state')
+    return restartUnusableCallback(request, h, 'no-state')
   }
 
   try {
@@ -175,7 +179,7 @@ const completeSignInFor = async (request, h) => {
       })
       .unstate(nextSignInCookies.binding)
   } catch (err) {
-    return answerCompletionError(err, h)
+    return answerCompletionError(err, request, h)
   }
 }
 
@@ -240,8 +244,8 @@ const routes = [
             CALLBACK_ERROR_DESCRIPTION_MAX_LENGTH
           )
         }).unknown(true),
-        failAction: (_request, h) =>
-          restartUnusableCallback(h, 'malformed-callback').takeover()
+        failAction: (request, h) =>
+          restartUnusableCallback(request, h, 'malformed-callback').takeover()
       }
     },
     handler: completeSignInFor

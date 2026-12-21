@@ -3,7 +3,10 @@ import nock from 'nock'
 import { config } from '../config/config.js'
 import { refreshTokens, TOKEN_ENDPOINT_TIMEOUT_MS } from './refresh-tokens.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
-import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
+import {
+  expectedExternalCallLine,
+  recordCdpCheckedLines
+} from '../server/common/test-helpers/ecs-log-lines.js'
 import { runAgainstServedOidcDiscovery } from '../server/common/test-helpers/serve-oidc-discovery.js'
 import { setConfigForDescribe } from '../server/common/test-helpers/test-config.js'
 import { statusCodes } from '../server/common/constants/status-codes.js'
@@ -29,7 +32,7 @@ describe('#refreshTokens', () => {
   }
 
   const emf = recordEmfDocuments()
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
 
   runAgainstServedOidcDiscovery({
     token_endpoint: `${tokenOrigin}${tokenPath}`
@@ -89,8 +92,14 @@ describe('#refreshTokens', () => {
     expect(await emf.externalCallsForOperation('token-refresh')).toEqual([
       { dependency: 'defra-id', operation: 'token-refresh', failure: 0 }
     ])
-    expect(ecsLog.externalCallLine('defra-id/token-refresh').message).toMatch(
-      /^External call defra-id\/token-refresh \(SYN-13\) success in \d+ ms$/
+    expect(ecsLog.externalCallLine('defra-id/token-refresh')).toEqual(
+      expectedExternalCallLine({
+        level: 'info',
+        action: 'defra-id/token-refresh',
+        outcome: 'success',
+        interfaceId: 'SYN-13',
+        fields: { trace: { id: traceId } }
+      })
     )
   })
 

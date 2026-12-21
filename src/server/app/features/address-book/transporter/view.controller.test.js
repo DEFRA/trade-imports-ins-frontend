@@ -6,6 +6,7 @@ import {
   ADDRESS_FORM_LABELS,
   BACK_LINK,
   COUNTRIES,
+  expectationsForRecordLines,
   expectRedirectTo,
   expectServerErrorPage,
   getPage,
@@ -23,6 +24,7 @@ import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
 import {
   transporterDeletePath,
@@ -32,6 +34,9 @@ import {
 import { pathWithReturn } from '../return-to.js'
 
 const UK_NAME = 'United Kingdom'
+
+const { expectInfoLine, expectRefusedCallErrorLine } =
+  expectationsForRecordLines({ transporterId: STORED_TRANSPORTER.id })
 const INS_HOME = '/'
 const BUTTON_GROUP = '.govuk-button-group'
 const SUMMARY_LIST_KEY = '.govuk-summary-list__key'
@@ -206,6 +211,7 @@ describe('GET /address-book/transporter/{id}', () => {
 
 describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot serve', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('Should go back to the address book on the Transporter tab when opened without a return', async () => {
     serveStoredTransporter()
@@ -243,6 +249,10 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
         'transporter-view-not-found'
       ),
       TRANSPORTER_TAB_PATH
+    )
+    expectInfoLine(
+      linesWithMessage,
+      'No transporter is live at this id, redirecting away from its view page'
     )
   })
 
@@ -292,6 +302,11 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
         transporterPath(STORED_TRANSPORTER.id),
         'transporter-view-server-error'
       )
+    )
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to load the transporter',
+      'get-transporter'
     )
   })
 })

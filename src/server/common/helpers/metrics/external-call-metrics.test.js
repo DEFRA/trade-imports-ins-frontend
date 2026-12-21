@@ -13,7 +13,7 @@ import {
   EMF_TEST_NAMESPACE,
   recordEmfDocuments
 } from '../../test-helpers/emf-documents.js'
-import { recordEcsLogLines } from '../../test-helpers/ecs-log-lines.js'
+import { recordCdpCheckedLines } from '../../test-helpers/ecs-log-lines.js'
 import { stubMetricsFlush } from '../../test-helpers/stub-metrics-flush.js'
 
 const JWKS_CALL = {
@@ -27,7 +27,7 @@ const LIST_ADDRESSES = {
 }
 
 describe('external call metrics', () => {
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
   const emf = recordEmfDocuments()
 
   test('a successful call returns its result and publishes its duration and a failure of 0, tagged dependency and operation', async () => {
@@ -51,7 +51,7 @@ describe('external call metrics', () => {
     })
   })
 
-  test('a successful call taking 41.6 ms writes one info line with the nested event fields, a duration of 41,600,000 ns and 42 ms in the message, and publishes 41.6 ms', async () => {
+  test('a successful call taking 41.6 ms writes one info line with the nested event fields, a duration of 41,600,000 ns and the interface ID in tenant.message, and publishes 41.6 ms', async () => {
     const now = vi
       .spyOn(performance, 'now')
       .mockReturnValueOnce(1000)
@@ -68,9 +68,8 @@ describe('external call metrics', () => {
       outcome: 'success',
       duration: 41_600_000
     })
-    expect(line.message).toBe(
-      'External call defra-id/jwks (SYN-12) success in 42 ms'
-    )
+    expect(line.message).toBe('External call completed')
+    expect(line.tenant).toEqual({ message: 'interfaceId SYN-12' })
     expect((await emf.onlyDocument())['external.call.duration']).toBeCloseTo(
       41.6
     )
@@ -151,7 +150,7 @@ describe('external call metrics', () => {
 })
 
 describe('the status a dependency answers with', () => {
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
   const emf = recordEmfDocuments()
 
   test.each([

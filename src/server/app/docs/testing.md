@@ -54,12 +54,7 @@ for the pattern, and the helpers in
 `referenceDataApi()`, `insBackendApi()`, `authApi()`,
 `idmStubAdminApi()`,
 `serveCountries(list)`),
-`module-logger-lines.js` (`recordModuleLoggerInfo()`,
-`recordModuleLoggerWarn()` and `recordModuleLoggerError()`, which record the
-info, warn or error lines the module-level logger writes during each test of
-the enclosing `describe`, and return `entriesWith(message)`, the lines logged
-with that message, and `recordRequestLoggerError(getServer)`, which does the
-same for the error lines a request's `request.logger` writes),
+`ecs-log-lines.js` ([described below](#controller-tests)),
 `refusing-proxy.js` (`listenAsRefusingProxy()`, a local HTTP proxy that
 records the first line of each request it receives and answers 502),
 `address-book-requests.js`, the one owner of the address book tests'
@@ -211,17 +206,44 @@ each test, resets the module registry and re-imports the module under test,
 sharing the already loaded module logger, so each test starts with no
 recorded dependency availability and no minute publish running. It returns a
 getter for the module imported for the current test; every test of
-availability published each minute uses it. `ecs-log-lines.js` exports `recordEcsLogLines()`,
-which keeps every line the module logger writes during each test as parsed
-ECS JSON: `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
-`externalCallLine(action)` and `onlyExternalCallLine()`. It also exports
-`ECS_PLATFORM_FIELDS`, the fields the ECS format writes on every line, to
-spread into an expected line. The repo's
-`vitest.config.js` sets `LOG_FORMAT` to `ecs`, so the lines are the deployed
-format. A test of the fields and message code passes to one logger level uses
-`module-logger-lines.js`; a test of the line as written, such as its ECS
-`error`, `event` or `trace` fields or its order among lines of other levels,
-uses `recordEcsLogLines()`. The last file, `stack-defra-id-rewrite.js`, exports
+availability published each minute uses it.
+
+`ecs-log-lines.js` exports `recordCdpCheckedLines()`, which keeps every line the
+module logger writes during each test of the enclosing `describe` as parsed ECS
+JSON. It returns `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
+`externalCallLine(action)` and `onlyExternalCallLine()`. Its `resetModules`
+option, `'beforeAll'` or `'beforeEach'`, resets the module registry once
+before the first test or before each test, and records the logger modules
+imported after the reset.
+
+It also exports:
+
+- `cdpCheckedRecordingLogger()`, a `request.logger` stand-in that keeps each
+  line it writes in `entries`
+- `ECS_PLATFORM_FIELDS`, the fields the ECS format writes on every line, to
+  spread into an expected line
+- `ecsLine({ level, message, fields })`, which builds a whole expected line
+- `requestLine({ level, message, path, method, fields })`, which builds the
+  whole line `request.logger` writes
+- `ecsError(err)`, the `error` field an error is logged as, apart from any
+  `code`: a test that expects `error.code` writes it as a literal
+- `ecsParseFailure()`, the `error` field a parse failure is logged as, without
+  the input in its stack trace
+- `PROXIED_HOSTNAMES_MESSAGE`, the message of the line naming the hostnames
+  Wreck sends through the HTTP proxy
+- `proxiedHostnamesLine(hostnames)`, which builds that whole expected line
+- `expectedExternalCallLine`, the line an external call is logged as
+- `ecsHttpRequest()`, the `http.request` a `request.logger` line carries, for
+  a line that also carries a response
+- `reasonsCdpWouldNotKeepTheLine(text)`, which gives why CDP would not keep a
+  line whole
+
+The repo's `vitest.config.js` sets `LOG_FORMAT` to `ecs`, so the lines are the
+deployed format. Every line `recordCdpCheckedLines()` and `cdpCheckedRecordingLogger()`
+record runs through CDP's log pipeline, and the running test fails for a line
+it does not index, a field it drops other than `event.dataset`, or a repeated
+key.
+The last file, `stack-defra-id-rewrite.js`, exports
 `setStackDefraIdRewrite()`, which sets the workspace stack's Defra ID
 hostname rewrite (enabled, from `host.docker.internal` and
 `trade-imports-defra-id-stub`, to `localhost`), and

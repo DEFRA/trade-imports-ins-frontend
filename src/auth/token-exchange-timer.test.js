@@ -6,18 +6,31 @@ import {
 } from './token-exchange-timer.js'
 import { serviceSignInProvider } from './identity-providers.js'
 import { recordEmfDocuments } from '../server/common/test-helpers/emf-documents.js'
-import { recordEcsLogLines } from '../server/common/test-helpers/ecs-log-lines.js'
+import {
+  expectedExternalCallLine,
+  recordCdpCheckedLines
+} from '../server/common/test-helpers/ecs-log-lines.js'
 
 describe('token exchange timer', () => {
   const emf = recordEmfDocuments()
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
 
   test.each([
-    { isAuthenticated: true, expectedFailure: 0, outcome: 'success' },
-    { isAuthenticated: false, expectedFailure: 1, outcome: 'failure' }
+    {
+      isAuthenticated: true,
+      expectedFailure: 0,
+      outcome: 'success',
+      level: 'info'
+    },
+    {
+      isAuthenticated: false,
+      expectedFailure: 1,
+      outcome: 'failure',
+      level: 'warn'
+    }
   ])(
     'timeTokenExchange returns the token endpoint and recordTokenExchange publishes the 250 ms since it, with failure $expectedFailure and SYN-11 logged as a $outcome, when isAuthenticated is $isAuthenticated',
-    async ({ isAuthenticated, expectedFailure, outcome }) => {
+    async ({ isAuthenticated, expectedFailure, outcome, level }) => {
       const request = { app: {}, auth: { isAuthenticated } }
       const now = vi
         .spyOn(performance, 'now')
@@ -38,8 +51,14 @@ describe('token exchange timer', () => {
         'external.call.duration': 250,
         'external.call.failure': expectedFailure
       })
-      expect(ecsLog.onlyExternalCallLine().message).toBe(
-        `External call defra-id/token-exchange (SYN-11) ${outcome} in 250 ms`
+      expect(ecsLog.onlyExternalCallLine()).toEqual(
+        expectedExternalCallLine({
+          level,
+          action: 'defra-id/token-exchange',
+          outcome,
+          duration: 250_000_000,
+          interfaceId: 'SYN-11'
+        })
       )
     }
   )

@@ -8,6 +8,7 @@ import {
   addressRoutePath
 } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import { redirectingRecordIdRouteOptions } from '../record-id-params.js'
 import { ADDRESS_FIELDS, addressFieldText, isRequiredField } from '../fields.js'
 import { boomFor, findLiveAddressWithCountryLabel } from '../stored-address.js'
@@ -78,7 +79,7 @@ const get = async (request, toolkit) => {
     }
 
     logger.info(
-      { organisationId, id },
+      tenantFields({ organisationId, addressId: id }),
       'No address is live at this id, redirecting away from its view page'
     )
     return toolkit.redirect(
@@ -87,7 +88,7 @@ const get = async (request, toolkit) => {
   } catch (err) {
     throw boomFor(err, () =>
       logger.error(
-        { err, organisationId, id },
+        { err, ...tenantFields({ organisationId, addressId: id }) },
         'Failed to load the address book entry'
       )
     )
