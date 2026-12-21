@@ -35,6 +35,7 @@ describe('#requestLogger', () => {
 const PAGE_PATH = '/notifications/NOT-26-1'
 const PAGE_SHOWN = 'Page shown'
 const PAGE_FAILED = 'Page failed'
+const REQUEST_COMPLETED = 'Request completed'
 
 const pageShownHandler = (request) => {
   request.logger.info(PAGE_SHOWN)
@@ -103,7 +104,7 @@ describe('#requestLogger lines', () => {
     expect(ecsLog.lines().at(-1)).toEqual(
       ecsLine({
         level: 'info',
-        message: 'Request completed',
+        message: REQUEST_COMPLETED,
         fields: {
           url: { path: PAGE_PATH },
           http: {
@@ -116,6 +117,22 @@ describe('#requestLogger lines', () => {
     )
   })
 
+  test('Should write the trace id from the tracing header on the completed request, which is logged after the request has ended', async () => {
+    const traceId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90'
+
+    await server.inject({
+      url: PAGE_PATH,
+      headers: { [config.get('tracing.header')]: traceId }
+    })
+
+    expect(ecsLog.lines().at(-1)).toEqual(
+      expect.objectContaining({
+        message: REQUEST_COMPLETED,
+        trace: { id: traceId }
+      })
+    )
+  })
+
   test('Should write a failed request as an error line under a fixed message with the error, and the completed request with status 500', async () => {
     const requestFailed = 'Request failed'
 
@@ -123,7 +140,7 @@ describe('#requestLogger lines', () => {
 
     expect(ecsLog.levelledMessages()).toEqual([
       { level: 'error', message: requestFailed },
-      { level: 'info', message: 'Request completed' }
+      { level: 'info', message: REQUEST_COMPLETED }
     ])
     expect(ecsLog.linesWithMessage(requestFailed)).toEqual([
       requestLine({

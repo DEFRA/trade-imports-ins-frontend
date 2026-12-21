@@ -2,9 +2,18 @@ import hapiPino from 'hapi-pino'
 
 import { createLogger } from './logger.js'
 import { recordRequestLogFields } from './request-log-fields.js'
+import { config } from '../../../../config/config.js'
 import { isPageRequest } from '../page-request.js'
 
+const tracingHeader = config.get('tracing.header')
+
+const traceFieldsOf = (request) => {
+  const traceId = request.headers[tracingHeader]
+  return traceId ? { trace: { id: traceId } } : {}
+}
+
 const requestFields = (request) => ({
+  ...traceFieldsOf(request),
   url: { path: request.path },
   http: {
     request: {
