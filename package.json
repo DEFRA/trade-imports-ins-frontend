@@ -127,12 +127,8 @@
     "blankie": {
       "@hapi/joi": "npm:joi@17.13.9"
     },
-    "get-uri": {
-      "basic-ftp": "6.2.3"
-    },
     "hapi-pulse": {
       "joi": "$joi"
-    },
-    "tmp": "0.2.7"
+    }
   }
 }
