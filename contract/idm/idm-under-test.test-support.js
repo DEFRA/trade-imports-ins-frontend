@@ -32,7 +32,6 @@ const stubIdm = () => ({
 })
 
 const cpdevUser = (envPrefix, { relationship }) => ({
-  setUp: async () => {},
   credentials: {
     userId: process.env[`${envPrefix}_GOVERNMENT_GATEWAY_USER_ID`],
     password: process.env[`${envPrefix}_GOVERNMENT_GATEWAY_PASSWORD`]
@@ -66,7 +65,7 @@ const idms = { stub: stubIdm, cpdev: cpdevIdm }
 /**
  * The IDM the contract suite signs in against, chosen by `IDM_UNDER_TEST`.
  *
- * @returns {object} the IDM's discovery URL, client, service, policy and login step, and its test users by kind, each with a set-up step and the claims, relationships and roles their tokens carry
+ * @returns {object} the IDM's discovery URL, client, service, policy and login step, and its test users by kind, each with the credentials they sign in with and the claims, relationships and roles their tokens carry
  */
 export const idmUnderTest = () => {
   const name = process.env.IDM_UNDER_TEST ?? 'stub'

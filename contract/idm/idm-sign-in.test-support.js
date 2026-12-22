@@ -156,16 +156,14 @@ export const signInForTokens = async (idm, user, options) => {
 }
 
 /**
- * Sets a test user up, signs them in and reads the claims of the id token
- * they are issued.
+ * Signs a test user in and reads the claims of the id token they are issued.
  *
  * @param {object} idm - from `idmUnderTest()`
- * @param {{ setUp: Function, credentials: object }} user - one of the IDM's test users
+ * @param {{ credentials: object }} user - one of the IDM's test users
  * @param {{ relationshipId?: string }} [options] - `relationshipId` asks IDM for that one relationship
  * @returns {Promise<object>} the id token's claims
  */
 export const signInForIdTokenClaims = async (idm, user, options) => {
-  await user.setUp()
   const { tokens } = await signInForTokens(idm, user, options)
   return claimsOf(tokens.id_token)
 }

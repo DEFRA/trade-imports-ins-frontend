@@ -43,8 +43,9 @@ from the repository root. GitHub Actions runs them too: see
   tests or the stub need to change.
 
 Each IDM's test users, and the claims their tokens should carry, are in
-`idm/idm-under-test.test-support.js`. The stub's users are in
-`idm/stub-accounts.test-support.js`.
+`idm/idm-under-test.test-support.js`. The stub's users are in its seed list,
+`data/accounts.json` in `trade-imports-idm-stub`; the claims their tokens
+should carry are in `idm/stub-accounts.test-support.js`.
 
 [`stub-signed-in-example.md`](stub-signed-in-example.md) shows the tokens
 the stub returns for its employee of two organisations, set out the way
@@ -118,19 +119,17 @@ Add `--branch <branch>` to use the stub's branch image when it has one, or run
 `tim docker dev --with idm` to build it from the workspace's
 `repos/trade-imports-idm-stub`. The stub registers the suite's client
 (`ins-frontend-contract`, with the `http://localhost:3002/auth/callback`
-redirect) and answers the Admin API on
-the key `stack-idm-admin-key`. These are local test values, not secrets.
+redirect). These are local test values, not secrets.
 
 The suite is pinned to the stack's stub: `idm/idm-under-test.test-support.js`
-and `idm/stub-accounts.test-support.js` name its address
-(`http://localhost:3200`) and Admin API key directly. It does not read the
+names its address (`http://localhost:3200`) directly. It does not read the
 service's own `IDM_STUB_ADMIN_URL` and `IDM_STUB_ADMIN_API_KEY` settings,
 which point the running service at a stub, wherever that runs.
 
-The stub also loads its own seed list of users, `data/accounts.json` in
-`trade-imports-idm-stub`, every time it starts. The tests do not use them:
-each test user's set-up writes its own account through the stub's Admin API
-before it signs in, and that account lasts until the stub restarts.
+The suite's users are in the stub's seed list, `data/accounts.json` in
+`trade-imports-idm-stub`, which the stub loads every time it starts. The
+tests write no account: they sign these users in over OpenID Connect and
+compare the tokens with the claims they expect.
 
 ### Run the tests
 
@@ -277,14 +276,14 @@ them, and we do not control IDM.
   on the account.
 - **"IDM returned an error to the callback"**: IDM refused the sign-in
   request. The message gives IDM's error and its description.
-- **"The stub's Admin API answered …"**: the stub would not write a test
-  account. The message gives its status and body. A refused key means the
-  workspace's `docker/stack/stubs.compose.yml` sets a different
-  `ADMIN_API_KEY` from the suite's `stack-idm-admin-key`. Any other status
-  means the stub refused the account or failed: read its body, and the
-  stub's logs with `tim docker logs idm-stub --no-follow`.
-- **`fetch failed`** on a test user's set-up: the stub is not running. Start
-  it with `tim docker up --profile idm`, as in [Start the stub](#start-the-stub).
+- **`fetch failed`** when reading the discovery document: the stub is not
+  running. Start it with `tim docker up --profile idm`, as in
+  [Start the stub](#start-the-stub).
+- **"Sign-in ended at … instead of the callback"** with the stub's page
+  text "Enter a valid email address or CRN": the stub does not hold that
+  test user, so its image predates the seed list that does. Pull its
+  `latest` image, or start it with `--branch <branch>` for a branch that
+  changes the seed list.
 - **A claim, relationship or role does not match**: IDM sent back
   something different from what the test user should have. The failure
   shows the real values from the token, which for cpdev are the test

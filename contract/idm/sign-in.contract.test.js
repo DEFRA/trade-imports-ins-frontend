@@ -13,8 +13,6 @@ const idm = idmUnderTest()
 const user = idm.users.employee
 
 describe(`IDM sign-in against ${idm.name}`, () => {
-  beforeAll(() => user.setUp())
-
   test('signing in redirects to the callback with a code and the state sent', async () => {
     const discoveryDocument = await fetchOidcDiscoveryDocument(idm)
 
