@@ -127,9 +127,10 @@ and `idm/stub-accounts.test-support.js` name its address
 service's own `IDM_STUB_ADMIN_URL` and `IDM_STUB_ADMIN_API_KEY` settings,
 which point the running service at a stub, wherever that runs.
 
-The stub also loads the stack's own test users when it starts. The tests do
-not use them: each test user's set-up writes its own account through the
-stub's Admin API before it signs in.
+The stub also loads its own seed list of users, `data/accounts.json` in
+`trade-imports-idm-stub`, every time it starts. The tests do not use them:
+each test user's set-up writes its own account through the stub's Admin API
+before it signs in, and that account lasts until the stub restarts.
 
 ### Run the tests
 
