@@ -75,8 +75,8 @@ export const stubCitizen = {
 
 /**
  * A stub user who is an employee of an organisation and holds the
- * `Notifier` and `Reader` roles for the service, and `Finance Officer` for
- * another service, with the claims and roles their tokens carry.
+ * `Notifier` and `Reader` roles for the service, with the claims and roles
+ * their tokens carry.
  */
 export const stubEmployeeWithSeveralRoles = {
   credentials: { username: 'ins-contract.employee-several-roles@example.test' },
@@ -101,8 +101,8 @@ export const stubEmployeeWithSeveralRoles = {
 
 /**
  * A stub user who is a citizen, with no organisation, and holds the
- * `Notifier` and `Reader` roles for the service, and `Finance Officer` for
- * another service, with the claims and roles their tokens carry.
+ * `Notifier` and `Reader` roles for the service, with the claims and roles
+ * their tokens carry.
  */
 export const stubCitizenWithSeveralRoles = {
   credentials: { username: 'ins-contract.citizen-several-roles@example.test' },
@@ -127,8 +127,8 @@ export const stubCitizenWithSeveralRoles = {
 
 /**
  * A stub user who is an employee of two organisations with roles for the
- * service, and of a third whose only role is for another service, with the
- * claims, relationships and roles their tokens carry: when they sign in
+ * service, with the claims, relationships and roles their tokens carry:
+ * when they sign in
  * without choosing an organisation, and when they sign in for their second
  * organisation (`chosenOrganisation`).
  */
