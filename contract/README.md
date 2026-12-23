@@ -122,9 +122,10 @@ Add `--branch <branch>` to use the stub's branch image when it has one, or run
 redirect). These are local test values, not secrets.
 
 The suite is pinned to the stack's stub: `idm/idm-under-test.test-support.js`
-names its address (`http://localhost:3200`) directly. It does not read the
-service's own `IDM_STUB_ADMIN_URL` and `IDM_STUB_ADMIN_API_KEY` settings,
-which point the running service at a stub, wherever that runs.
+names its address (`http://localhost:3200`) directly. The stub's Admin API
+only reads accounts. The service's `/auth/next/stub-users` page reads it
+through `IDM_STUB_ADMIN_URL` and `IDM_STUB_ADMIN_API_KEY`; the suite does
+not call it.
 
 The suite's users are in the stub's seed list, `data/accounts.json` in
 `trade-imports-idm-stub`, which the stub loads every time it starts. The
