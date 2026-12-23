@@ -43,7 +43,7 @@ from the repository root. GitHub Actions runs them too: see
   tests or the stub need to change.
 
 Each IDM's test users, and the claims their tokens should carry, are in
-`idm/idm-under-test.test-support.js`. The stub's users are in its seed list,
+`idm/idm-under-test.test-support.js`. The stub's users are in its seed file,
 `data/accounts.json` in `trade-imports-idm-stub`; the claims their tokens
 should carry are in `idm/stub-users.test-support.js`.
 
@@ -127,7 +127,7 @@ only reads accounts. The service's `/auth/next/stub-users` page reads it
 through `IDM_STUB_ADMIN_URL` and `IDM_STUB_ADMIN_API_KEY`; the suite does
 not call it.
 
-The suite's users are in the stub's seed list, `data/accounts.json` in
+The suite's users are in the stub's seed file, `data/accounts.json` in
 `trade-imports-idm-stub`, which the stub loads every time it starts. The
 tests write no account: they sign these users in over OpenID Connect and
 compare the tokens with the claims they expect.
@@ -282,9 +282,9 @@ them, and we do not control IDM.
   [Start the stub](#start-the-stub).
 - **"Sign-in ended at … instead of the callback"** with the stub's page
   text "Enter a valid email address or CRN": the stub does not hold that
-  test user, so its image predates the seed list that does. Pull its
+  test user, so its image predates the seed file that does. Pull its
   `latest` image, or start it with `--branch <branch>` for a branch that
-  changes the seed list.
+  changes the seed file.
 - **A claim, relationship or role does not match**: IDM sent back
   something different from what the test user should have. The failure
   shows the real values from the token, which for cpdev are the test

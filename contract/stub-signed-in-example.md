@@ -3,7 +3,7 @@
 What the IDM stub returned when its contract test user
 `employeeOfTwoOrganisations` signed in, set out the way
 `/auth/idm/signed-in` shows a sign-in. The user's account is in the stub's
-seed list, `data/accounts.json` in `trade-imports-idm-stub`. The tokens the
+seed file, `data/accounts.json` in `trade-imports-idm-stub`. The tokens the
 tests expect are in
 [`idm/stub-users.test-support.js`](idm/stub-users.test-support.js).
 
