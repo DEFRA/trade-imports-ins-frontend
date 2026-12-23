@@ -45,7 +45,7 @@ from the repository root. GitHub Actions runs them too: see
 Each IDM's test users, and the claims their tokens should carry, are in
 `idm/idm-under-test.test-support.js`. The stub's users are in its seed list,
 `data/accounts.json` in `trade-imports-idm-stub`; the claims their tokens
-should carry are in `idm/stub-accounts.test-support.js`.
+should carry are in `idm/stub-users.test-support.js`.
 
 [`stub-signed-in-example.md`](stub-signed-in-example.md) shows the tokens
 the stub returns for its employee of two organisations, set out the way

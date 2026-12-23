@@ -6,7 +6,7 @@ import {
   stubEmployeeOfTwoOrganisations,
   stubEmployeeWithSeveralRoles,
   stubServiceId
-} from './stub-accounts.test-support.js'
+} from './stub-users.test-support.js'
 import { logInToStub } from './stub-login.test-support.js'
 
 const stubIdm = () => ({
