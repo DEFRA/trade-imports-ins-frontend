@@ -5,6 +5,7 @@ import {
   PLACE_ROLES,
   ROLES_BY_ADDRESS_TYPE,
   createAddress,
+  isReceivingAddressType,
   isValidationFailure,
   keepRolesOfferedBy,
   mapApiErrorsToFormErrors
@@ -84,6 +85,14 @@ const openingEntryFor = (request, addMode, handshakeContext) => {
     tickedRoles
   }
 }
+
+const countryOfferFor = (addMode, { handshakeContext, addressType }) =>
+  addFormCountryOffer(copy.form.countryPlaceholder, {
+    unitedKingdomOnly:
+      addMode === ADD_MODES.ADDRESS_BOOK
+        ? isReceivingAddressType(addressType)
+        : isReceivingParty(handshakeContext)
+  })
 
 const addressBookAddressTypeOf = (request, addMode) =>
   addMode === ADD_MODES.ADDRESS_BOOK
@@ -250,9 +259,10 @@ const get = async (request, toolkit) => {
     addMode,
     handshakeContext
   )
-  const { countryItems } = await addFormCountryOffer(
-    copy.form.countryPlaceholder
-  )
+  const { countryItems } = await countryOfferFor(addMode, {
+    handshakeContext,
+    addressType
+  })
 
   return buildView(toolkit, {
     addMode,
@@ -366,9 +376,10 @@ const submitAddress = async (
     landing
   }
 ) => {
-  const { countryItems, countryCodes } = await addFormCountryOffer(
-    copy.form.countryPlaceholder
-  )
+  const { countryItems, countryCodes } = await countryOfferFor(addMode, {
+    handshakeContext,
+    addressType
+  })
   const rerender = (model) =>
     buildView(toolkit, {
       addMode,

@@ -44,6 +44,12 @@ export const expectEveryCountryOffered = (countrySelect) =>
     ...addressFormCountryNames
   ])
 
+export const expectUnitedKingdomAloneOffered = (countrySelect) =>
+  expect(countrySelect.getByRole('option')).toHaveText([
+    copy.form.countryPlaceholder,
+    GB_COUNTRY.name
+  ])
+
 export const expectEveryCountryOfferedWithNoPlaceholder = (countrySelect) =>
   expect(countrySelect.getByRole('option')).toHaveText(addressFormCountryNames)
 

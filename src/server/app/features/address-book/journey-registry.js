@@ -4,10 +4,10 @@ import {
 } from '../../../common/constants/journey-set-bases.js'
 import { buildSetBaseUrl } from '../../../common/helpers/set-base-url.js'
 import {
-  ADDRESS_TYPES,
   ROLES,
   ROLES_BY_ADDRESS_TYPE,
   addressTypeOfRole,
+  isReceivingAddressType,
   keepRolesOfferedBy
 } from '../../services/address-book/index.js'
 
@@ -64,8 +64,7 @@ export const isResolvableHandshake = (context) =>
   roleOfParty(context) !== undefined
 
 export const isReceivingParty = (context) =>
-  addressTypeOfRole(roleOfParty(context)) ===
-  ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER
+  isReceivingAddressType(addressTypeOfRole(roleOfParty(context)))
 
 export const ownAndOtherRolesOfParty = (context) => {
   const ownRole = roleOfParty(context)

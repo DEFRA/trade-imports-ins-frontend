@@ -9,7 +9,7 @@ import {
   tenantFields
 } from '../../../common/helpers/logging/log-fields.js'
 import { addressBookPath, addressPath } from '../../shared/paths.js'
-import { addressTypeOfRole } from '../../services/address-book/address-types.js'
+import { addressTypeOfFirstRole } from '../../services/address-book/index.js'
 import { addressBookPageHref } from './view-model/list.js'
 
 const RETURN_QUERY_KEY = 'return'
@@ -132,7 +132,7 @@ export const destinationAwayFrom = (ownPagePath, honouredReturn, fallback) =>
     : fallback
 
 export const addressTabPathOf = (roles) =>
-  addressBookPageHref(1, { addressType: addressTypeOfRole(roles?.[0]) })
+  addressBookPageHref(1, { addressType: addressTypeOfFirstRole(roles) })
 
 /** Where leaving one of an address's own pages goes: the honoured return
  * unless it points back at that address, else `fallback`. */
