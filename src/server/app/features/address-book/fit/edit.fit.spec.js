@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
+import { GB_COUNTRY } from '../address-countries.js'
 import {
   expectAddressBookList,
   expectAddressBookTabSelected
@@ -118,6 +119,17 @@ test.describe('edit address', () => {
     const select = page.getByLabel(fieldLabels.countryCode)
     await expectEveryCountryOfferedWithNoPlaceholder(select)
     await expect(select).toHaveValue('GB')
+  })
+
+  test('lists United Kingdom alone, selected, with no blank option for a destination, consignee or importer address', async ({
+    page
+  }) => {
+    await openDestinationAddressDetails(page, 'stub-org-edit-destination-uk')
+    await page.getByRole('button', { name: 'Edit' }).click()
+
+    const select = page.getByLabel(fieldLabels.countryCode)
+    await expect(select.getByRole('option')).toHaveText([GB_COUNTRY.name])
+    await expect(select).toHaveValue(GB_COUNTRY.code)
   })
 
   test('has no serious or critical axe violations', async ({ page }) => {

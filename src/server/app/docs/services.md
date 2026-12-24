@@ -16,6 +16,10 @@ each with its roles) and **`address-types.js`**, which exports:
 - `ROLES_BY_ADDRESS_TYPE`, the roles each address type groups, in the order
   the Type select offers them;
 - `addressTypeOfRole`, the address type that groups a role;
+- `addressTypeOfFirstRole`, the address type that groups the first of a
+  saved address's roles, which is the type its tab and edit form go by;
+- `isReceivingAddressType`, whether an address type is on the receiving side:
+  true only for Destination, Consignee or Importer;
 - `keepRolesOfferedBy`, the given roles an address type offers, kept in
   `ROLES_BY_ADDRESS_TYPE`'s order, which is not the order the roles question
   shows them;
@@ -129,8 +133,10 @@ page with a 503. In stub mode the captured list plays the role of a
 loaded cache and nothing is fetched.
 Feature-side, [`address-countries.js`](../features/address-book/address-countries.js)
 lists the countries alphabetically, United Kingdom included in its place, and rejects the same way on an empty list.
-The add form's United Kingdom-only offer, for a receiving party's handshake,
-reads no reference data, so it serves when the list is empty.
+The United Kingdom-only offer, for a receiving party's handshake, the address
+book's Destination, Consignee or Importer type and the edit form of an address
+holding those roles, reads no reference data, so it serves when the list is
+empty.
 
 ### ins-backend
 

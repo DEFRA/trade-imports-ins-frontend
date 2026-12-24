@@ -15,6 +15,7 @@ import {
   cookieAfterChoosingAddressType,
   cookieHeaderOf,
   COUNTRIES,
+  COUNTRIES_IN_FORM_ORDER,
   COUNTRY_OPTIONS,
   expectRedirectTo,
   getPage,
@@ -77,12 +78,7 @@ import {
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
 import { config } from '../../../../../config/config.js'
 
-const SERVED_COUNTRY_NAMES = [
-  'France',
-  'Germany',
-  'Switzerland',
-  GB_COUNTRY.name
-]
+const SERVED_COUNTRY_NAMES = COUNTRIES_IN_FORM_ORDER.map(({ name }) => name)
 const EMAIL_FORMAT_ERROR = 'Enter an email address in the correct format'
 
 const { consignor: CONSIGNOR_HANDSHAKE, consignee: CONSIGNEE_HANDSHAKE } =
@@ -718,60 +714,111 @@ describe(
 )
 
 describe(
-  '#addressBookAddController — any country for every address type',
+  '#addressBookAddController — the countries each address type offers',
   { concurrent: false },
   () => {
     const getServer = startRealModeServerServingCountries(COUNTRIES)
+    const { ORIGIN_OR_CONSIGNOR, DESTINATION_CONSIGNEE_OR_IMPORTER } =
+      ADDRESS_TYPES
+    const FRANCE_CODE = 'FR'
 
-    test.each(ADDRESS_FORM_TYPES)(
-      'GET after %s is chosen lists Select a country then every served country, with United Kingdom selected',
-      async (addressType) => {
+    test.each([
+      [ORIGIN_OR_CONSIGNOR, 'every served country', SERVED_COUNTRY_NAMES],
+      [
+        DESTINATION_CONSIGNEE_OR_IMPORTER,
+        'United Kingdom alone',
+        [GB_COUNTRY.name]
+      ]
+    ])(
+      'GET after %s is chosen lists Select a country then %s, with United Kingdom selected',
+      async (addressType, _offered, countryNames) => {
         const { result } = await getAddWithTypeChosen(
           getServer(),
-          `add-get-any-country-${addressType}`,
+          `add-get-country-offer-${addressType}`,
           { addressType }
         )
 
         expectPlaceholderThenCountriesUnitedKingdomSelected(
           load(result),
-          SERVED_COUNTRY_NAMES
+          countryNames
         )
       }
     )
 
-    test.each(ADDRESS_FORM_TYPES)(
-      'POST after %s is chosen with France posted saves France',
-      async (addressType) => {
-        const { scope, captured } = serveAddressCreationCapturingBody()
+    test(`POST after ${ORIGIN_OR_CONSIGNOR} is chosen with France posted saves France`, async () => {
+      const { scope, captured } = serveAddressCreationCapturingBody()
 
-        await postAddWithTypeChosen(
-          getServer(),
-          `add-post-any-country-${addressType}`,
-          {
-            ...VALID_ADDRESS_PAYLOAD,
-            countryCode: 'FR',
-            roles: ROLES_BY_ADDRESS_TYPE[addressType][0]
-          },
-          { addressType }
-        )
+      await postAddWithTypeChosen(
+        getServer(),
+        `add-post-france-${ORIGIN_OR_CONSIGNOR}`,
+        {
+          ...VALID_ADDRESS_PAYLOAD,
+          countryCode: FRANCE_CODE,
+          roles: ROLES_BY_ADDRESS_TYPE[ORIGIN_OR_CONSIGNOR][0]
+        },
+        { addressType: ORIGIN_OR_CONSIGNOR }
+      )
 
-        expect(scope.isDone()).toBe(true)
-        expect(captured.body.countryCode).toBe('FR')
-      }
-    )
+      expect(scope.isDone()).toBe(true)
+      expect(captured.body.countryCode).toBe(FRANCE_CODE)
+    })
 
-    test.each(ADDRESS_FORM_TYPES)(
-      'POST after %s is chosen with the name, postcode and phone blank and France posted lists those three errors only and keeps France selected',
-      async (addressType) => {
+    test(`POST after ${DESTINATION_CONSIGNEE_OR_IMPORTER} is chosen with France posted shows Select a country, lists Select a country then United Kingdom alone, none selected, and saves nothing`, async () => {
+      const creation = interceptAddressBookRequest('POST', addressesApiPath())
+
+      const { result, statusCode } = await postAddWithTypeChosen(
+        getServer(),
+        `add-post-france-${DESTINATION_CONSIGNEE_OR_IMPORTER}`,
+        {
+          ...VALID_ADDRESS_PAYLOAD,
+          countryCode: FRANCE_CODE,
+          roles: ROLES_BY_ADDRESS_TYPE[DESTINATION_CONSIGNEE_OR_IMPORTER][0]
+        },
+        { addressType: DESTINATION_CONSIGNEE_OR_IMPORTER }
+      )
+
+      const $ = load(result)
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expectSummaryAndFieldErrors($, [
+        ['countryCode', REQUIRED_MESSAGES.countryCode]
+      ])
+      expectPlaceholderThenCountriesNoneSelected($, [GB_COUNTRY.name])
+      creation.expectNotSent()
+    })
+
+    test.each([
+      [
+        ORIGIN_OR_CONSIGNOR,
+        'France',
+        'every served country',
+        FRANCE_CODE,
+        SERVED_COUNTRY_NAMES
+      ],
+      [
+        DESTINATION_CONSIGNEE_OR_IMPORTER,
+        GB_COUNTRY.name,
+        'United Kingdom alone',
+        GB_COUNTRY.code,
+        [GB_COUNTRY.name]
+      ]
+    ])(
+      'POST after %s is chosen with the name, postcode and phone blank and %s posted lists those three errors only, keeps that country selected and lists Select a country then %s',
+      async (
+        addressType,
+        _countryName,
+        _offered,
+        countryCode,
+        countryNames
+      ) => {
         const { result, statusCode } = await postAddWithTypeChosen(
           getServer(),
-          `add-post-any-country-blanks-${addressType}`,
+          `add-post-country-offer-blanks-${addressType}`,
           {
             ...VALID_ADDRESS_PAYLOAD,
             name: '',
             postcode: '',
             phone: '',
-            countryCode: 'FR',
+            countryCode,
             roles: ROLES_BY_ADDRESS_TYPE[addressType][0]
           },
           { addressType }
@@ -780,7 +827,11 @@ describe(
         const $ = load(result)
         expect(statusCode).toBe(statusCodes.badRequest)
         expectNamePostcodeAndPhoneErrorsOnly($)
-        expect($(SELECTED_COUNTRY_OPTION).attr('value')).toBe('FR')
+        expect($(SELECTED_COUNTRY_OPTION).attr('value')).toBe(countryCode)
+        expect(textsOf($, COUNTRY_OPTIONS)).toEqual([
+          copy.form.countryPlaceholder,
+          ...countryNames
+        ])
       }
     )
   }
@@ -1792,7 +1843,7 @@ describe(
         .get()
         .filter(Boolean)
 
-      expect(codes).toEqual(['FR', 'DE', 'CH', GB_COUNTRY.code])
+      expect(codes).toEqual(COUNTRIES_IN_FORM_ORDER.map(({ code }) => code))
     })
   }
 )

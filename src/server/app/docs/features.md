@@ -47,18 +47,19 @@ root:
   the roles question's rules: `postedRolesOf` (the posted `roles` as a list) and
   `rolesErrorsOf` (the required-role error when none is kept; the add
   controller keeps the posted roles the chosen address type offers through the
-  address book's `keepRolesOfferedBy`), and `storedRolesOf`, the roles an edited
-  address carries back to the API unchanged. `FIELD_RULES` holds the fields in
+  address book's `keepRolesOfferedBy`). `FIELD_RULES` holds the fields in
   the order the form asks them, which is the order validation errors are
   listed in.
 - [`address-countries.js`](../features/address-book/address-countries.js) —
   lists the countries alphabetically, United Kingdom included in its place, rejects with a 503 Boom when reference data is empty,
   `buildCountrySelectItems` (a select that opens on a blank option),
-  `addFormCountryOffer(placeholder, { unitedKingdomOnly })` (the add form's
-  select items, the placeholder option then every served country, and the
-  country codes it accepts; with `unitedKingdomOnly`, the placeholder then
-  United Kingdom alone, accepting only `GB` and reading no reference data, so
-  that offer serves while reference data is unavailable),
+  `offeredCountries({ unitedKingdomOnly })` (the countries an address form
+  offers: every served country, or with `unitedKingdomOnly` United Kingdom
+  alone, reading no reference data, so that offer serves while reference data
+  is unavailable; the add form and the edit form both take their countries
+  from it), `addFormCountryOffer(placeholder, { unitedKingdomOnly })` (the add
+  form's select items, the placeholder option then `offeredCountries`, and the
+  country codes it accepts),
   `buildEditCountrySelectItems` (the edit form's select, with a
   blank option only when the country it shows is not one the list offers) and
   `countryCodesMatching` (every country code whose name contains the search term).
@@ -69,9 +70,10 @@ root:
   `isResolvableHandshake` (whether a handshake's journey type and fulfilment id
   resolve to a party's role: the one check the query, payload and session
   handshakes all pass), `isReceivingParty` (whether the add form opens on, and
-  offers only, United Kingdom: true when the party's role is consignee,
-  importer or place of destination, false for a handshake that does not
-  resolve to a role),
+  offers only, United Kingdom: the address book's `isReceivingAddressType`
+  read with the address type of the party's role, so true when that role is
+  consignee, importer or place of destination, false for a handshake that does
+  not resolve to a role),
   `ownAndOtherRolesOfParty` (the party's own role and the
   other roles on its side, in `ROLES_BY_ADDRESS_TYPE` order, which feeds the add
   page's checkboxes; no own role and no other roles for a fulfilment id the map
@@ -295,14 +297,17 @@ adds to that shape for a journey:
   the journey type, the fulfilment id and the discarded roles in
   `tenant.message`).
 - The GET and the POST take the add form's country offer through one helper,
-  `countryOfferFor(handshakeContext)`, which asks `addFormCountryOffer` for
-  United Kingdom alone when `isReceivingParty` is true. So for a consignee,
-  importer or place of destination the select lists 'Select a country' then
-  United Kingdom, and the POST's `addressRules` accept only `GB`: any other
-  posted country is refused with 'Select a country' and nothing is saved,
-  whichever other roles are ticked. A place of origin, a consignor and the
-  address book add are offered every served country. Which country the form
-  opens on stays a separate rule, `openingEntryFor`.
+  `countryOfferFor(addMode, { handshakeContext, addressType })`, which asks
+  `addFormCountryOffer` for United Kingdom alone when `isReceivingParty` is
+  true for a role's journey, and when `isReceivingAddressType` is true for the
+  address type chosen in the address book. So for a consignee, importer or
+  place of destination, and for the Destination, Consignee or Importer type,
+  the select lists 'Select a country' then United Kingdom, and the POST's
+  `addressRules` accept only `GB`: any other posted country is refused with
+  'Select a country' and nothing is saved, whichever other roles are ticked. A
+  place of origin, a consignor and the Origin or Consignor type are offered
+  every served country. Which country the form opens on stays a separate rule,
+  `openingEntryFor`.
 - `cancelUrlFor(addMode, handshakeContext)` is the one owner of where Cancel
   goes: the address book or a role's journey with the `cancel` landing.
 - `add.njk` renders Cancel by `addMode` and picks each label: from the address
@@ -329,6 +334,16 @@ with the stored address's roles, because the address book
 replaces the whole record; the edit page shows neither. It rethrows a Boom untouched, so reference data with no
 countries still serves the 503 page, and re-renders every other failure,
 including a failed live read, as the POST shape above describes.
+
+The edit form's countries come from the address it reads, through
+`offeredCountries`: United Kingdom alone when `isReceivingAddressType` is true
+for the type of its first role (`addressTypeOfFirstRole`), else every served
+country. The GET's select, the POST's `addressRules` and the re-render after
+a failed update all use that one list, so a consignee, importer or place of
+destination address can only be saved with `GB`. A stored country outside the
+list opens the select on its blank option, so such an address must be changed
+to United Kingdom before any edit saves. A failed live read has no address to
+read, so its re-render offers every served country.
 
 ## Copy and templates
 
