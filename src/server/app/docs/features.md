@@ -54,9 +54,11 @@ root:
 - [`address-countries.js`](../features/address-book/address-countries.js) —
   lists the countries alphabetically, United Kingdom included in its place, rejects with a 503 Boom when reference data is empty,
   `buildCountrySelectItems` (a select that opens on a blank option),
-  `addFormCountryOffer(placeholder)` (the add form's select items, the
-  placeholder option then every served country, and the country codes it
-  accepts, for every address type and party),
+  `addFormCountryOffer(placeholder, { unitedKingdomOnly })` (the add form's
+  select items, the placeholder option then every served country, and the
+  country codes it accepts; with `unitedKingdomOnly`, the placeholder then
+  United Kingdom alone, accepting only `GB` and reading no reference data, so
+  that offer serves while reference data is unavailable),
   `buildEditCountrySelectItems` (the edit form's select, with a
   blank option only when the country it shows is not one the list offers) and
   `countryCodesMatching` (every country code whose name contains the search term).
@@ -66,9 +68,10 @@ root:
   return and cancel, the page the journey opens on return),
   `isResolvableHandshake` (whether a handshake's journey type and fulfilment id
   resolve to a party's role: the one check the query, payload and session
-  handshakes all pass), `isReceivingParty` (whether the add form opens on
-  United Kingdom: true when the party's role is consignee, importer or place
-  of destination, false for a handshake that does not resolve to a role),
+  handshakes all pass), `isReceivingParty` (whether the add form opens on, and
+  offers only, United Kingdom: true when the party's role is consignee,
+  importer or place of destination, false for a handshake that does not
+  resolve to a role),
   `ownAndOtherRolesOfParty` (the party's own role and the
   other roles on its side, in `ROLES_BY_ADDRESS_TYPE` order, which feeds the add
   page's checkboxes; no own role and no other roles for a fulfilment id the map
@@ -291,6 +294,15 @@ adds to that shape for a journey:
   the organisation in `tenant.id`, the notification in `event.reference`, and
   the journey type, the fulfilment id and the discarded roles in
   `tenant.message`).
+- The GET and the POST take the add form's country offer through one helper,
+  `countryOfferFor(handshakeContext)`, which asks `addFormCountryOffer` for
+  United Kingdom alone when `isReceivingParty` is true. So for a consignee,
+  importer or place of destination the select lists 'Select a country' then
+  United Kingdom, and the POST's `addressRules` accept only `GB`: any other
+  posted country is refused with 'Select a country' and nothing is saved,
+  whichever other roles are ticked. A place of origin, a consignor and the
+  address book add are offered every served country. Which country the form
+  opens on stays a separate rule, `openingEntryFor`.
 - `cancelUrlFor(addMode, handshakeContext)` is the one owner of where Cancel
   goes: the address book or a role's journey with the `cancel` landing.
 - `add.njk` renders Cancel by `addMode` and picks each label: from the address

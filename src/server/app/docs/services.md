@@ -129,6 +129,8 @@ page with a 503. In stub mode the captured list plays the role of a
 loaded cache and nothing is fetched.
 Feature-side, [`address-countries.js`](../features/address-book/address-countries.js)
 lists the countries alphabetically, United Kingdom included in its place, and rejects the same way on an empty list.
+The add form's United Kingdom-only offer, for a receiving party's handshake,
+reads no reference data, so it serves when the list is empty.
 
 ### ins-backend
 

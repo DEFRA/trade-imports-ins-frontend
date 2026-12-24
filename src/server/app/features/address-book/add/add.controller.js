@@ -85,6 +85,11 @@ const openingEntryFor = (request, addMode, handshakeContext) => {
   }
 }
 
+const countryOfferFor = (handshakeContext) =>
+  addFormCountryOffer(copy.form.countryPlaceholder, {
+    unitedKingdomOnly: isReceivingParty(handshakeContext)
+  })
+
 const addressBookAddressTypeOf = (request, addMode) =>
   addMode === ADD_MODES.ADDRESS_BOOK
     ? storedChosenAddressType(request)
@@ -250,9 +255,7 @@ const get = async (request, toolkit) => {
     addMode,
     handshakeContext
   )
-  const { countryItems } = await addFormCountryOffer(
-    copy.form.countryPlaceholder
-  )
+  const { countryItems } = await countryOfferFor(handshakeContext)
 
   return buildView(toolkit, {
     addMode,
@@ -366,9 +369,7 @@ const submitAddress = async (
     landing
   }
 ) => {
-  const { countryItems, countryCodes } = await addFormCountryOffer(
-    copy.form.countryPlaceholder
-  )
+  const { countryItems, countryCodes } = await countryOfferFor(handshakeContext)
   const rerender = (model) =>
     buildView(toolkit, {
       addMode,

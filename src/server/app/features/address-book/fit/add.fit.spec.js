@@ -369,22 +369,31 @@ test.describe('add address reached from a notification journey', () => {
     await expectNoSeriousOrCriticalViolations(page, 'Add address from journey')
   })
 
-  test('from the consignee handshake opens the Country select on United Kingdom, offers every captured country alphabetically, and shows every field', async ({
-    page
-  }) => {
-    await openAddFormFromJourney(
-      page,
-      'stub-org-add-journey-consignee',
-      JOURNEY_HANDSHAKES_BY_PARTY.consignee
-    )
+  for (const [handshake, partyName] of [
+    [JOURNEY_HANDSHAKES_BY_PARTY.consignee, 'consignee'],
+    [JOURNEY_HANDSHAKES_BY_PARTY.importer, 'importer'],
+    [JOURNEY_HANDSHAKES_BY_PARTY.placeOfDestination, 'place of destination']
+  ]) {
+    test(`from the ${partyName} handshake opens the Country select on United Kingdom, offers Select a country then United Kingdom alone, and shows every field`, async ({
+      page
+    }) => {
+      await openAddFormFromJourney(
+        page,
+        `stub-org-add-journey-uk-only-${partyName.replaceAll(' ', '-')}`,
+        handshake
+      )
 
-    const country = page.getByLabel('Country')
-    await expectEveryCountryOffered(country)
-    await expect(country).toHaveValue(GB_COUNTRY.code)
-    for (const label of Object.values(fieldLabels)) {
-      await expect(page.getByLabel(label, { exact: true })).toBeVisible()
-    }
-  })
+      const country = page.getByLabel('Country')
+      await expect(country.getByRole('option')).toHaveText([
+        copy.form.countryPlaceholder,
+        GB_COUNTRY.name
+      ])
+      await expect(country).toHaveValue(GB_COUNTRY.code)
+      for (const label of Object.values(fieldLabels)) {
+        await expect(page.getByLabel(label, { exact: true })).toBeVisible()
+      }
+    })
+  }
 
   for (const [handshake, partyName] of [
     [JOURNEY_HANDSHAKES_BY_PARTY.placeOfOrigin, 'place of origin'],

@@ -975,18 +975,22 @@ describe(
       }
     )
 
-    test('POST from the consignee handshake with Importer ticked saves the consignee and importer roles and hands back with the select landing', async () => {
+    test('POST from the consignee handshake with United Kingdom chosen and Importer and Place of destination ticked saves United Kingdom with the consignee, importer and place of destination roles and hands back with the select landing', async () => {
       const { scope, captured } = serveAddressCreationCapturingBody()
 
       const response = await postAdd(getServer(), 'add-post-handshake-ticked', {
         ...CONSIGNEE_HANDSHAKE,
         ...VALID_ADDRESS_FIELDS,
-        roles: 'IMPORTER',
+        countryCode: GB_COUNTRY.code,
+        roles: ['IMPORTER', 'PLACE_OF_DESTINATION'],
         action: ADDRESS_LANDING.SELECT
       })
 
       expect(scope.isDone()).toBe(true)
-      expect(captured.body).toMatchObject({ roles: ['CONSIGNEE', 'IMPORTER'] })
+      expect(captured.body).toMatchObject({
+        countryCode: GB_COUNTRY.code,
+        roles: ['CONSIGNEE', 'IMPORTER', 'PLACE_OF_DESTINATION']
+      })
       expectRedirectTo(
         response,
         returnUrlFor(CONSIGNEE_HANDSHAKE, {
@@ -1308,7 +1312,7 @@ describe(
       expect(scope.isDone()).toBe(true)
     })
 
-    test('POST from the consignee handshake keeps the journey, the Draft status, the notification id and United Kingdom selected on the form when the API rejects the address', async () => {
+    test('POST from the consignee handshake keeps the journey, the Draft status, the notification id and United Kingdom alone, selected, on the form when the API rejects the address', async () => {
       addressBookApi()
         .post(addressesApiPath())
         .reply(statusCodes.badRequest, {
@@ -1334,10 +1338,7 @@ describe(
       ])
       expect(textsOf($, FORM_LINK)).toEqual(['Cancel and return to hub'])
       expectDraftJourneyStrip($, CONSIGNEE_HANDSHAKE['notification-id'])
-      expectPlaceholderThenCountriesUnitedKingdomSelected(
-        $,
-        SERVED_COUNTRY_NAMES
-      )
+      expectPlaceholderThenCountriesUnitedKingdomSelected($, [GB_COUNTRY.name])
       expect(loggedWith('Address book refused the new address')).toEqual([
         ecsLine({
           level: 'warn',
@@ -1550,25 +1551,35 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServerServingCountries(COUNTRIES)
-    const openAddFrom = async (party) => {
+    const openAddFrom = async (
+      party,
+      { handshakesByParty = JOURNEY_HANDSHAKES_BY_PARTY } = {}
+    ) => {
+      const handshake = handshakesByParty[party]
       const { result, statusCode } = await getAdd(
         getServer(),
-        `add-get-handshake-${party}`,
-        JOURNEY_HANDSHAKES_BY_PARTY[party]
+        `add-get-handshake-${handshake['journey-type']}-${party}`,
+        handshake
       )
       expect(statusCode).toBe(statusCodes.ok)
       return load(result)
     }
 
-    test.each(RECEIVING_PARTIES)(
-      'GET from the %s handshake lists Select a country then every served country, with United Kingdom selected, and shows every field',
-      async (party) => {
-        const $ = await openAddFrom(party)
+    test.each(
+      [
+        ['live animals', JOURNEY_HANDSHAKES_BY_PARTY],
+        ['germinal products', GERMINAL_PRODUCTS_JOURNEY_HANDSHAKES_BY_PARTY]
+      ].flatMap(([journey, handshakesByParty]) =>
+        RECEIVING_PARTIES.map((party) => [party, journey, handshakesByParty])
+      )
+    )(
+      'GET from the %s handshake of the %s journey lists Select a country then United Kingdom alone, with United Kingdom selected, and shows every field',
+      async (party, _journey, handshakesByParty) => {
+        const $ = await openAddFrom(party, { handshakesByParty })
 
-        expectPlaceholderThenCountriesUnitedKingdomSelected(
-          $,
-          SERVED_COUNTRY_NAMES
-        )
+        expectPlaceholderThenCountriesUnitedKingdomSelected($, [
+          GB_COUNTRY.name
+        ])
         expect(textsOf($, FORM_LABEL_SELECTOR)).toEqual([
           ...ADDRESS_FORM_LABELS,
           ...otherRolesQuestionOf(party).labels
@@ -1589,7 +1600,7 @@ describe(
       }
     )
 
-    test('POST from the consignee handshake shows the recoverable-error banner and keeps United Kingdom selected when the address book fails', async () => {
+    test('POST from the consignee handshake shows the recoverable-error banner and keeps United Kingdom alone, selected, when the address book fails', async () => {
       addressBookApi()
         .post(addressesApiPath())
         .reply(statusCodes.serviceUnavailable, { title: 'Service Unavailable' })
@@ -1605,31 +1616,36 @@ describe(
       expect(textsOf($, '.govuk-notification-banner__content')).toEqual([
         'Sorry, there is a problem with the service. Try again in a few minutes.'
       ])
-      expectPlaceholderThenCountriesUnitedKingdomSelected(
-        $,
-        SERVED_COUNTRY_NAMES
-      )
+      expectPlaceholderThenCountriesUnitedKingdomSelected($, [GB_COUNTRY.name])
     })
 
-    test('POST from the consignee handshake saves the country posted', async () => {
-      const { scope, captured } = serveAddressCreationCapturingBody()
+    test.each(SENDING_PARTIES)(
+      'POST from the %s handshake saves France, the country posted, and hands back with the select landing',
+      async (party) => {
+        const { scope, captured } = serveAddressCreationCapturingBody()
+        const handshake = JOURNEY_HANDSHAKES_BY_PARTY[party]
 
-      const response = await postAdd(getServer(), 'add-post-consignee-france', {
-        ...CONSIGNEE_HANDSHAKE,
-        ...VALID_ADDRESS_PAYLOAD,
-        countryCode: 'FR'
-      })
+        const response = await postAdd(
+          getServer(),
+          `add-post-${party}-france`,
+          {
+            ...handshake,
+            ...VALID_ADDRESS_PAYLOAD,
+            countryCode: 'FR'
+          }
+        )
 
-      expectRedirectTo(
-        response,
-        returnUrlFor(CONSIGNEE_HANDSHAKE, {
-          addressId: ADDRESS_ID,
-          landing: ADDRESS_LANDING.SELECT
-        })
-      )
-      expect(scope.isDone()).toBe(true)
-      expect(captured.body.countryCode).toBe('FR')
-    })
+        expectRedirectTo(
+          response,
+          returnUrlFor(handshake, {
+            addressId: ADDRESS_ID,
+            landing: ADDRESS_LANDING.SELECT
+          })
+        )
+        expect(scope.isDone()).toBe(true)
+        expect(captured.body.countryCode).toBe('FR')
+      }
+    )
 
     test('POST from the consignee handshake with the name, postcode and phone blank lists those three errors only and saves nothing', async () => {
       const creation = interceptAddressBookRequest('POST', addressesApiPath())
@@ -1651,23 +1667,46 @@ describe(
       creation.expectNotSent()
     })
 
-    test.each(
-      [
+    test.each([
+      ...[
         ['consignee', CONSIGNEE_HANDSHAKE],
         ['consignor', CONSIGNOR_HANDSHAKE]
       ].flatMap(([entry, handshake]) => [
-        [entry, 'no country', handshake, ''],
-        [entry, 'a country the list does not offer', handshake, 'ZZ']
-      ])
-    )(
+        [entry, 'no country', handshake, { countryCode: '' }],
+        [
+          entry,
+          'a country the list does not offer',
+          handshake,
+          { countryCode: 'ZZ' }
+        ]
+      ]),
+      ...RECEIVING_PARTIES.map((party) => [
+        party,
+        'France, a country other than United Kingdom',
+        JOURNEY_HANDSHAKES_BY_PARTY[party],
+        { countryCode: 'FR' }
+      ]),
+      [
+        'consignee',
+        'France and Importer and Place of destination ticked',
+        CONSIGNEE_HANDSHAKE,
+        { countryCode: 'FR', roles: ['IMPORTER', 'PLACE_OF_DESTINATION'] }
+      ],
+      [
+        'germinal products consignee',
+        'France, a country other than United Kingdom',
+        GERMINAL_PRODUCTS_JOURNEY_HANDSHAKES_BY_PARTY.consignee,
+        { countryCode: 'FR' }
+      ]
+    ])(
       'POST from the %s handshake with %s shows Select a country and saves nothing',
-      async (entry, _countryChoice, handshake, countryCode) => {
+      async (entry, countryChoice, handshake, postedFields) => {
         const creation = interceptAddressBookRequest('POST', addressesApiPath())
 
         const { result, statusCode } = await postAdd(
           getServer(),
-          `add-post-${entry.replaceAll(' ', '-')}-country-${countryCode || 'blank'}`,
-          { ...handshake, ...VALID_ADDRESS_PAYLOAD, countryCode }
+          `add-post-${entry} with ${countryChoice}`.replaceAll(/\W+/g, '-'),
+          { ...handshake, ...VALID_ADDRESS_PAYLOAD, ...postedFields }
         )
 
         expect(statusCode).toBe(statusCodes.badRequest)
