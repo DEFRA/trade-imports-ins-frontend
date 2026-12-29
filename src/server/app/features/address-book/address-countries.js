@@ -36,8 +36,11 @@ export const buildCountrySelectItems = (countries, placeholder) => [
 export const offeredCountries = async ({ unitedKingdomOnly = false } = {}) =>
   unitedKingdomOnly ? [GB_COUNTRY] : getAddressFormCountries()
 
-export const addFormCountryOffer = async (placeholder, countryChoice) => {
-  const countries = await offeredCountries(countryChoice)
+export const addFormCountryOffer = async (
+  placeholder,
+  { unitedKingdomOnly = false } = {}
+) => {
+  const countries = await offeredCountries({ unitedKingdomOnly })
   return {
     countryItems: buildCountrySelectItems(countries, placeholder),
     countryCodes: countries.map((country) => country.code)
