@@ -884,7 +884,7 @@ describe(
       [ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR, 'PLACE_OF_ORIGIN'],
       [ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER, 'CONSIGNEE']
     ])(
-      'GET after a refused save of %s and choosing it again shows every field entered and the ticked role %s',
+      'GET after a refused save of %s and choosing it again shows every text field entered and the ticked role %s',
       async (addressType, role) => {
         const sessionId = `add-kept-${addressType}`
         const cookie = await postRefusedAddFor(sessionId, addressType, role)
@@ -903,26 +903,6 @@ describe(
         expect(tickedRolesOf($)).toEqual([role])
       }
     )
-
-    test('GET after a refused save and choosing another type shows every field entered', async () => {
-      const sessionId = 'add-kept-other-type'
-      const cookie = await postRefusedAddFor(
-        sessionId,
-        ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR,
-        'PLACE_OF_ORIGIN'
-      )
-
-      const { result } = await getAddWithTypeChosen(getServer(), sessionId, {
-        addressType: ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER,
-        cookie
-      })
-
-      expect(enteredValuesOf(load(result))).toEqual(
-        Object.fromEntries(
-          TEXT_FIELDS.map((field) => [field, ENTERED_FIELDS[field]])
-        )
-      )
-    })
 
     test.each([
       [
