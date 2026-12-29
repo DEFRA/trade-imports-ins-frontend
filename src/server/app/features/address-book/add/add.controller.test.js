@@ -80,6 +80,7 @@ import { config } from '../../../../../config/config.js'
 
 const SERVED_COUNTRY_NAMES = COUNTRIES_IN_FORM_ORDER.map(({ name }) => name)
 const EMAIL_FORMAT_ERROR = 'Enter an email address in the correct format'
+const FRANCE_CODE = 'FR'
 
 const { consignor: CONSIGNOR_HANDSHAKE, consignee: CONSIGNEE_HANDSHAKE } =
   JOURNEY_HANDSHAKES_BY_PARTY
@@ -720,7 +721,6 @@ describe(
     const getServer = startRealModeServerServingCountries(COUNTRIES)
     const { ORIGIN_OR_CONSIGNOR, DESTINATION_CONSIGNEE_OR_IMPORTER } =
       ADDRESS_TYPES
-    const FRANCE_CODE = 'FR'
 
     test.each([
       [ORIGIN_OR_CONSIGNOR, 'every served country', SERVED_COUNTRY_NAMES],
@@ -864,11 +864,16 @@ describe(
         TEXT_FIELDS.map((field) => [field, $(`#${field}`).val()])
       )
 
-    const postRefusedAddFor = async (sessionId, addressType, role) => {
+    const postRefusedAddFor = async (
+      sessionId,
+      addressType,
+      role,
+      enteredFields = {}
+    ) => {
       const refused = await postAddWithTypeChosen(
         getServer(),
         sessionId,
-        { ...ENTERED_FIELDS, roles: role },
+        { ...ENTERED_FIELDS, ...enteredFields, roles: role },
         { addressType }
       )
       expect(refused.statusCode).toBe(statusCodes.badRequest)
@@ -918,6 +923,65 @@ describe(
         )
       )
     })
+
+    test.each([
+      [
+        ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR,
+        'France',
+        ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER,
+        GB_COUNTRY.name,
+        {
+          role: 'PLACE_OF_ORIGIN',
+          enteredCountryCode: FRANCE_CODE,
+          selectedCountryCode: GB_COUNTRY.code
+        }
+      ],
+      [
+        ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER,
+        'no country',
+        ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER,
+        GB_COUNTRY.name,
+        {
+          role: 'CONSIGNEE',
+          enteredCountryCode: '',
+          selectedCountryCode: GB_COUNTRY.code
+        }
+      ],
+      [
+        ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR,
+        'France',
+        ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR,
+        'France',
+        {
+          role: 'PLACE_OF_ORIGIN',
+          enteredCountryCode: FRANCE_CODE,
+          selectedCountryCode: FRANCE_CODE
+        }
+      ]
+    ])(
+      'GET after a refused save of %s with %s entered, then choosing %s, opens with %s selected',
+      async (
+        enteredType,
+        _enteredCountry,
+        chosenType,
+        _selectedCountry,
+        { role, enteredCountryCode, selectedCountryCode }
+      ) => {
+        const sessionId = `add-kept-country-${enteredType}-${chosenType}`
+        const cookie = await postRefusedAddFor(sessionId, enteredType, role, {
+          countryCode: enteredCountryCode
+        })
+
+        const { result } = await getAddWithTypeChosen(getServer(), sessionId, {
+          addressType: chosenType,
+          cookie
+        })
+
+        expect(load(result)(SELECTED_COUNTRY_OPTION).attr('value')).toBe(
+          selectedCountryCode
+        )
+      }
+    )
 
     test('GET after starting a new address opens empty text fields with United Kingdom selected', async () => {
       const sessionId = 'add-kept-cleared-by-start'
@@ -1682,7 +1746,7 @@ describe(
           {
             ...handshake,
             ...VALID_ADDRESS_PAYLOAD,
-            countryCode: 'FR'
+            countryCode: FRANCE_CODE
           }
         )
 
@@ -1694,7 +1758,7 @@ describe(
           })
         )
         expect(scope.isDone()).toBe(true)
-        expect(captured.body.countryCode).toBe('FR')
+        expect(captured.body.countryCode).toBe(FRANCE_CODE)
       }
     )
 
@@ -1735,19 +1799,22 @@ describe(
         party,
         'France, a country other than United Kingdom',
         JOURNEY_HANDSHAKES_BY_PARTY[party],
-        { countryCode: 'FR' }
+        { countryCode: FRANCE_CODE }
       ]),
       [
         'consignee',
         'France and Importer and Place of destination ticked',
         CONSIGNEE_HANDSHAKE,
-        { countryCode: 'FR', roles: ['IMPORTER', 'PLACE_OF_DESTINATION'] }
+        {
+          countryCode: FRANCE_CODE,
+          roles: ['IMPORTER', 'PLACE_OF_DESTINATION']
+        }
       ],
       [
         'germinal products consignee',
         'France, a country other than United Kingdom',
         GERMINAL_PRODUCTS_JOURNEY_HANDSHAKES_BY_PARTY.consignee,
-        { countryCode: 'FR' }
+        { countryCode: FRANCE_CODE }
       ]
     ])(
       'POST from the %s handshake with %s shows Select a country and saves nothing',

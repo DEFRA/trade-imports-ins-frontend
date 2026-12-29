@@ -268,10 +268,11 @@ adds to that shape for a journey:
   `redirectIfNoAddressTypeChosen`, logs and redirects to the type page; a
   handshake opens the form directly. Back goes to the type page. The form
   opens with the entry kept from an earlier POST (its field values and ticked
-  roles) or, with none, United Kingdom selected; the POST keeps what was posted
-  before any check, so a refused save and a Back to the type page leave the
-  entry for the form to reopen with. A successful save clears the add in
-  progress.
+  roles) or, with none, United Kingdom selected. For the Destination, Consignee
+  or Importer type it always opens with United Kingdom selected, whatever
+  country the kept entry holds. The POST keeps what was posted before any
+  check, so a refused save and a Back to the type page leave the entry for the
+  form to reopen with. A successful save clears the add in progress.
 - In `ADDRESS_BOOK` mode after the contact fields the form shows the roles question: a visible
   section break, then checkboxes named `roles` (the first option's id is `roles`,
   so the error summary link focuses it) under the legend `copy.roles` holds for
@@ -298,16 +299,16 @@ adds to that shape for a journey:
   `tenant.message`).
 - The GET and the POST take the add form's country offer through one helper,
   `countryOfferFor(addMode, { handshakeContext, addressType })`, which asks
-  `addFormCountryOffer` for United Kingdom alone when `isReceivingParty` is
-  true for a role's journey, and when `isReceivingAddressType` is true for the
-  address type chosen in the address book. So for a consignee, importer or
+  `addFormCountryOffer` for United Kingdom alone when `offersUnitedKingdomOnly`
+  is true: `isReceivingParty` for a role's journey, `isReceivingAddressType` for
+  the address type chosen in the address book. So for a consignee, importer or
   place of destination, and for the Destination, Consignee or Importer type,
   the select lists 'Select a country' then United Kingdom, and the POST's
   `addressRules` accept only `GB`: any other posted country is refused with
   'Select a country' and nothing is saved, whichever other roles are ticked. A
   place of origin, a consignor and the Origin or Consignor type are offered
-  every served country. Which country the form opens on stays a separate rule,
-  `openingEntryFor`.
+  every served country. `openingEntryFor` reads the same rule, so a form that
+  offers United Kingdom alone opens with it selected.
 - `cancelUrlFor(addMode, handshakeContext)` is the one owner of where Cancel
   goes: the address book or a role's journey with the `cancel` landing.
 - `add.njk` renders Cancel by `addMode` and picks each label: from the address
