@@ -319,6 +319,27 @@ An `in stub mode` describe under
 `refuseOutboundHttp()` pins the seeds the fit specs depend on.
 `ins-backend/stub.test.js` covers the dashboard stub.
 
+## Redis cluster with TLS
+
+`npm run test:redis-cluster` takes the session path only CDP takes: a Redis
+Cluster client with TLS. It starts a three-node Redis cluster that accepts
+only TLS in Testcontainers, trusted only through a self-signed certificate
+passed in a `TRUSTSTORE_` variable to `@defra/hapi-secure-context`, then
+writes a session too large for the cookie and reads it back through the
+server `createServer` builds. A small value stays in yar's cookie and never
+reaches Redis, which is why the value is 2048 characters. It needs Docker and
+`openssl`, and host ports 6379 to 6381 free, because `buildRedisClient` seeds
+on port 6379 and each node announces its own port to the client: the
+workspace stack publishes its Redis on 6379, so stop the stack first. CI runs
+it in Run Pull Request Checks; the default `npm test` skips it, as it skips
+every test gated on `PERSISTENCE_IT_MODE=testcontainer`.
+
+The cluster's image is the `FROM` line of
+[`containers/redis.Dockerfile`](../../common/test-helpers/containers/redis.Dockerfile),
+read by `containerImage('redis')`, so Dependabot moves it and
+`tim deps check --only stack-images` fails when it differs from the tag the
+workspace stack runs. No test writes an image tag as a string.
+
 ## Browser tests
 
 Two Playwright projects in
