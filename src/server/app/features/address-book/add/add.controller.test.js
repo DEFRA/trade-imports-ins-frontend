@@ -959,7 +959,7 @@ describe(
         }
       ]
     ])(
-      'GET after a refused save of %s with %s entered, then choosing %s, opens with %s selected',
+      'GET after a refused save of %s with %s entered, then choosing %s, shows every text field entered with %s selected',
       async (
         enteredType,
         _enteredCountry,
@@ -977,7 +977,13 @@ describe(
           cookie
         })
 
-        expect(load(result)(SELECTED_COUNTRY_OPTION).attr('value')).toBe(
+        const $ = load(result)
+        expect(enteredValuesOf($)).toEqual(
+          Object.fromEntries(
+            TEXT_FIELDS.map((field) => [field, ENTERED_FIELDS[field]])
+          )
+        )
+        expect($(SELECTED_COUNTRY_OPTION).attr('value')).toBe(
           selectedCountryCode
         )
       }
