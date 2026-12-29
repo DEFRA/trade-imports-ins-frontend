@@ -8,10 +8,10 @@ Dependency Cruiser in
 
 The chassis is everything outside `src/server/app/`:
 [`src/server/server.js`](../../server.js) builds the Hapi server and
-registers logging, tracing, metrics, secure context, pulse, the session
-cache, Nunjucks, Scooter, the content security policy, CSRF, Cookie and
-Bell. Then — only when `auth.enabled` — it registers the auth plugin and,
-beside it, one routes plugin: the Defra ID `/auth/*` routes in
+registers logging, tracing, metrics, secure context, the stop on shutdown
+signals, the session cache, Nunjucks, the content security policy, CSRF,
+Cookie and Bell. Then — only when `auth.enabled` — it registers the auth
+plugin and, beside it, one routes plugin: the Defra ID `/auth/*` routes in
 [`src/server/auth/index.js`](../../auth/index.js), or the stub routes in
 [`stub-sign-in.js`](../../auth/stub-sign-in.js) when `isStubMode()` — the
 same `/auth/sign-in` and `/auth/sign-out` paths, with no identity provider
