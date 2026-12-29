@@ -57,6 +57,13 @@ for the pattern, and the helpers in
 `ecs-log-lines.js` ([described below](#controller-tests)),
 `refusing-proxy.js` (`listenAsRefusingProxy()`, a local HTTP proxy that
 records the first line of each request it receives and answers 502),
+`recording-proxy.js` (`listenAsRecordingProxy()`, a local HTTP proxy that
+records each request line, tunnels a `CONNECT` to its target and forwards
+any other request), `local-servers.js` (`listenOnFreePort(server)`,
+`answerWithUrl` and `closeServer(server)`, which every real-connection test
+uses in place of its own), `self-signed-certificate.js`
+(`makeSelfSignedCertificate()`, a certificate for `localhost` and
+`127.0.0.1` with its key and the base64 form a `TRUSTSTORE_` variable holds),
 `address-book-requests.js`, the one owner of the address book tests'
 set-up: page paths (`addressBookPath()`, `addressAddPath()`,
 `addressTypePath()`, `addressTypeStartPath()`, `addressPath(id)`,

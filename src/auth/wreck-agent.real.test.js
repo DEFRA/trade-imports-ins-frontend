@@ -3,6 +3,11 @@ import { createServer as createNetServer } from 'node:net'
 import Wreck from '@hapi/wreck'
 
 import { config } from '../config/config.js'
+import {
+  answerWithUrl,
+  closeServer,
+  listenOnFreePort
+} from '../server/common/test-helpers/local-servers.js'
 import { listenAsRefusingProxy } from '../server/common/test-helpers/refusing-proxy.js'
 import { restoreConfigAfterEach } from '../server/common/test-helpers/test-config.js'
 import {
@@ -32,23 +37,10 @@ const retryWarningLine = (port) =>
     }
   })
 
-const listen = async (server, port = 0) => {
-  await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve))
-  return server.address().port
-}
-
-const close = (server) => new Promise((resolve) => server.close(resolve))
-
-const answeringWithUrl = () =>
-  createServer((request, response) => {
-    response.writeHead(200, { 'content-type': 'application/json' })
-    response.end(JSON.stringify({ url: request.url }))
-  })
-
 const portNobodyListensOn = async () => {
   const server = createServer()
-  const port = await listen(server)
-  await close(server)
+  const port = await listenOnFreePort(server)
+  await closeServer(server)
   return port
 }
 
@@ -58,7 +50,7 @@ const listenAsRecordingTarget = async () => {
     connectionAddresses.push(socket.remoteAddress)
     socket.destroy()
   })
-  const port = await listen(target)
+  const port = await listenOnFreePort(target)
   return {
     target,
     targetUrl: `https://127.0.0.1:${port}`,
@@ -69,7 +61,7 @@ const listenAsRecordingTarget = async () => {
 describe('createRetryingKeepAliveAgent over a real connection', () => {
   test('connects on the second attempt after the first is refused, and logs the retry with the port', async () => {
     const port = await portNobodyListensOn()
-    const server = answeringWithUrl()
+    const server = createServer(answerWithUrl)
     const logger = cdpCheckedRecordingLogger({
       onLine: () => server.listen(port, '127.0.0.1')
     })
@@ -87,7 +79,7 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
       })
     } finally {
       agent.destroy()
-      await close(server)
+      await closeServer(server)
     }
   })
 
@@ -111,12 +103,12 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
   })
 
   test('sends calls made one after another over one connection', async () => {
-    const server = answeringWithUrl()
+    const server = createServer(answerWithUrl)
     let connections = 0
     server.on('connection', () => {
       connections += 1
     })
-    const port = await listen(server)
+    const port = await listenOnFreePort(server)
     const agent = createRetryingKeepAliveAgent(cdpCheckedRecordingLogger())
 
     try {
@@ -129,7 +121,7 @@ describe('createRetryingKeepAliveAgent over a real connection', () => {
       expect(connections).toBe(1)
     } finally {
       agent.destroy()
-      await close(server)
+      await closeServer(server)
     }
   })
 })
@@ -143,12 +135,12 @@ describe('useRetryingKeepAliveAgentForWreck', () => {
   })
 
   test('sends a Wreck call made without an agent over a kept-alive connection', async () => {
-    const server = answeringWithUrl()
+    const server = createServer(answerWithUrl)
     let connections = 0
     server.on('connection', () => {
       connections += 1
     })
-    const port = await listen(server)
+    const port = await listenOnFreePort(server)
     useRetryingKeepAliveAgentForWreck(cdpCheckedRecordingLogger())
 
     try {
@@ -157,7 +149,7 @@ describe('useRetryingKeepAliveAgentForWreck', () => {
 
       expect(connections).toBe(1)
     } finally {
-      await close(server)
+      await closeServer(server)
     }
   })
 })
@@ -185,7 +177,7 @@ describe('proxyWreckHttpsCallsTo', () => {
   })
 
   afterAll(async () => {
-    await close(proxy)
+    await closeServer(proxy)
   })
 
   test('sends an HTTPS Wreck call to a listed hostname to the proxy as a tunnel to that host', async () => {
@@ -221,7 +213,7 @@ describe('proxyWreckHttpsCallsTo', () => {
         requestLines: []
       })
     } finally {
-      await close(target)
+      await closeServer(target)
     }
   })
 
@@ -242,7 +234,7 @@ describe('proxyWreckHttpsCallsTo', () => {
         requestLines: ['CONNECT second.example.test:443 HTTP/1.1']
       })
     } finally {
-      await close(target)
+      await closeServer(target)
     }
   })
 
