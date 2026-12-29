@@ -1,6 +1,8 @@
 import { createServer, request as forwardRequest } from 'node:http'
 import { connect } from 'node:net'
 
+import { listenOnFreePort } from './local-servers.js'
+
 const tunnelTo = (proxied, clientSocket, head) => {
   const [host, port] = proxied.url.split(':')
   const targetSocket = connect(Number(port), host, () => {
@@ -48,10 +50,10 @@ export const listenAsRecordingProxy = async () => {
     record(proxied)
     tunnelTo(proxied, clientSocket, head)
   })
-  await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve))
+  const port = await listenOnFreePort(proxy)
   return {
     proxy,
-    proxyUrl: `http://127.0.0.1:${proxy.address().port}`,
+    proxyUrl: `http://127.0.0.1:${port}`,
     requestLines
   }
 }

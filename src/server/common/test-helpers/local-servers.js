@@ -1,15 +1,13 @@
-import { createServer } from 'node:http'
-
 import { statusCodes } from '../constants/status-codes.js'
 
 /**
  * Starts a server on a free port of 127.0.0.1.
  *
- * @param {import('node:http').Server | import('node:net').Server} [server] -
- *   the server to start, a new HTTP server when none is given
+ * @param {import('node:http').Server | import('node:net').Server} server -
+ *   the server to start: HTTP, HTTPS or plain TCP
  * @returns {Promise<number>} the port it listens on
  */
-export const listenOnFreePort = async (server = createServer()) => {
+export const listenOnFreePort = async (server) => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   return server.address().port
 }

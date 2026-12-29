@@ -12,6 +12,7 @@ import {
   ecsLine,
   recordCdpCheckedLines
 } from '../test-helpers/ecs-log-lines.js'
+import { closeServer, listenOnFreePort } from '../test-helpers/local-servers.js'
 import { refuseOutboundHttp } from '../test-helpers/real-mode.js'
 import {
   restoreConfigAfterEach,
@@ -24,13 +25,6 @@ const SERVER_STARTED_MESSAGE = 'Server started successfully'
 const SERVER_STOPPED_MESSAGE = 'Server stopped'
 const WRECK_AGENT_MESSAGE =
   'Wreck plain-HTTP calls use the retrying keep-alive agent'
-
-const listenOnFreePort = (host) =>
-  new Promise((resolve, reject) => {
-    const occupier = createNetServer()
-    occupier.once('error', reject)
-    occupier.listen(0, host, () => resolve(occupier))
-  })
 
 const startedThenStopped = async () => {
   config.set('port', 0)
@@ -173,17 +167,18 @@ describe('#startServer', () => {
   })
 
   describe('When server start fails', () => {
-    restoreConfigAfterEach(['port'])
+    restoreConfigAfterEach(['host', 'port'])
 
     test('rejects when the port is already in use', async () => {
-      const occupier = await listenOnFreePort(config.get('host'))
-      config.set('port', occupier.address().port)
+      const occupier = createNetServer()
+      config.set('host', '127.0.0.1')
+      config.set('port', await listenOnFreePort(occupier))
       serveOidcDiscovery()
 
       try {
         await expect(startServer()).rejects.toThrow(/EADDRINUSE/)
       } finally {
-        await new Promise((resolve) => occupier.close(resolve))
+        await closeServer(occupier)
       }
     })
   })
