@@ -947,33 +947,67 @@ describe(
       }
     )
 
-    test.each(Object.entries(ROLES_BY_PARTY))(
-      'POST from the %s handshake with nothing ticked hands the address back saved with only its own role',
-      async (party, { ownRole }) => {
-        const { scope, captured } = serveAddressCreationCapturingBody()
-        const handshake = JOURNEY_HANDSHAKES_BY_PARTY[party]
+    describe.each([
+      ['live animals', JOURNEY_HANDSHAKES_BY_PARTY],
+      ['germinal products', GERMINAL_PRODUCTS_JOURNEY_HANDSHAKES_BY_PARTY]
+    ])('%s handshakes', (journey, handshakesByParty) => {
+      test.each(Object.entries(ROLES_BY_PARTY))(
+        'POST from the %s handshake with nothing ticked hands the address back saved with only its own role',
+        async (party, { ownRole }) => {
+          const { scope, captured } = serveAddressCreationCapturingBody()
+          const handshake = handshakesByParty[party]
 
-        const response = await postAdd(
-          getServer(),
-          `add-post-handshake-none-ticked-${party}`,
-          {
-            ...handshake,
-            ...VALID_ADDRESS_FIELDS,
-            action: ADDRESS_LANDING.SELECT
-          }
-        )
+          const response = await postAdd(
+            getServer(),
+            `add-post-handshake-none-ticked-${journey}-${party}`,
+            {
+              ...handshake,
+              ...VALID_ADDRESS_FIELDS,
+              action: ADDRESS_LANDING.SELECT
+            }
+          )
 
-        expectRedirectTo(
-          response,
-          returnUrlFor(handshake, {
-            addressId: ADDRESS_ID,
-            landing: ADDRESS_LANDING.SELECT
+          expectRedirectTo(
+            response,
+            returnUrlFor(handshake, {
+              addressId: ADDRESS_ID,
+              landing: ADDRESS_LANDING.SELECT
+            })
+          )
+          expect(scope.isDone()).toBe(true)
+          expect(captured.body).toMatchObject({
+            name: VALID_ADDRESS_FIELDS.name,
+            addressLine1: VALID_ADDRESS_FIELDS.addressLine1,
+            townOrCity: VALID_ADDRESS_FIELDS.townOrCity,
+            postcode: VALID_ADDRESS_FIELDS.postcode,
+            countryCode: VALID_ADDRESS_FIELDS.countryCode,
+            phone: VALID_ADDRESS_FIELDS.phone,
+            email: VALID_ADDRESS_FIELDS.email
           })
-        )
-        expect(scope.isDone()).toBe(true)
-        expect(captured.body.roles).toEqual([ownRole])
-      }
-    )
+          expect(captured.body.roles).toEqual([ownRole])
+        }
+      )
+
+      test.each(Object.keys(ROLES_BY_PARTY))(
+        'GET from the %s handshake asks what else the address should be used for after a section break, naming the role and offering only the other roles on its side, unticked',
+        async (party) => {
+          const { hint, labels } = otherRolesQuestionOf(party)
+          const { result } = await getAdd(
+            getServer(),
+            `add-get-handshake-roles-${journey}-${party}`,
+            handshakesByParty[party]
+          )
+
+          const $ = load(result)
+          expect(textsOf($, ROLES_LEGEND_SELECTOR)).toEqual([
+            JOURNEY_ROLES_LEGEND
+          ])
+          expect(textsOf($, ROLES_HINT_SELECTOR)).toEqual([hint])
+          expect(textsOf($, ROLE_LABEL_SELECTOR)).toEqual(labels)
+          expect(tickedRolesOf($)).toEqual([])
+        }
+      )
+    })
 
     test('POST from the consignee handshake with Importer ticked saves the consignee and importer roles and hands back with the select landing', async () => {
       const { scope, captured } = serveAddressCreationCapturingBody()
@@ -1065,26 +1099,6 @@ describe(
         expect($('#name').val()).toBe('Highland Livestock Ltd')
         expect(tickedRolesOf($)).toEqual(['IMPORTER'])
         expect(createRequested.isDone()).toBe(false)
-      }
-    )
-
-    test.each(Object.keys(ROLES_BY_PARTY))(
-      'GET from the %s handshake asks what else the address should be used for after a section break, naming the role and offering only the other roles on its side, unticked',
-      async (party) => {
-        const { hint, labels } = otherRolesQuestionOf(party)
-        const { result } = await getAdd(
-          getServer(),
-          `add-get-handshake-roles-${party}`,
-          JOURNEY_HANDSHAKES_BY_PARTY[party]
-        )
-
-        const $ = load(result)
-        expect(textsOf($, ROLES_LEGEND_SELECTOR)).toEqual([
-          JOURNEY_ROLES_LEGEND
-        ])
-        expect(textsOf($, ROLES_HINT_SELECTOR)).toEqual([hint])
-        expect(textsOf($, ROLE_LABEL_SELECTOR)).toEqual(labels)
-        expect(tickedRolesOf($)).toEqual([])
       }
     )
   }
@@ -1542,52 +1556,6 @@ describe(
       )
       creation.expectNotSent()
     })
-
-    test.each(Object.keys(ROLES_BY_PARTY))(
-      'GET from the germinal products %s handshake offers only the other roles on its side, unticked',
-      async (party) => {
-        const { result } = await getAdd(
-          getServer(),
-          `add-get-germinal-handshake-roles-${party}`,
-          GERMINAL_PRODUCTS_JOURNEY_HANDSHAKES_BY_PARTY[party]
-        )
-
-        const $ = load(result)
-        expect(textsOf($, ROLE_LABEL_SELECTOR)).toEqual(
-          otherRolesQuestionOf(party).labels
-        )
-        expect(tickedRolesOf($)).toEqual([])
-      }
-    )
-
-    test.each(Object.entries(ROLES_BY_PARTY))(
-      'POST from the germinal products %s handshake with nothing ticked saves the address entered with only its own role',
-      async (party, { ownRole }) => {
-        const { scope, captured } = serveAddressCreationCapturingBody()
-
-        await postAdd(
-          getServer(),
-          `add-post-germinal-handshake-none-ticked-${party}`,
-          {
-            ...GERMINAL_PRODUCTS_JOURNEY_HANDSHAKES_BY_PARTY[party],
-            ...VALID_ADDRESS_FIELDS,
-            action: ADDRESS_LANDING.SELECT
-          }
-        )
-
-        expect(scope.isDone()).toBe(true)
-        expect(captured.body).toMatchObject({
-          name: VALID_ADDRESS_FIELDS.name,
-          addressLine1: VALID_ADDRESS_FIELDS.addressLine1,
-          townOrCity: VALID_ADDRESS_FIELDS.townOrCity,
-          postcode: VALID_ADDRESS_FIELDS.postcode,
-          countryCode: VALID_ADDRESS_FIELDS.countryCode,
-          phone: VALID_ADDRESS_FIELDS.phone,
-          email: VALID_ADDRESS_FIELDS.email
-        })
-        expect(captured.body.roles).toEqual([ownRole])
-      }
-    )
   }
 )
 

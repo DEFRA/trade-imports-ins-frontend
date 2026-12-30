@@ -1,16 +1,13 @@
-const LIVE_ANIMALS_SET = '/live-animals'
-const GERMINAL_PRODUCTS_SET = '/germinal-products'
-
 export const LIVE_ANIMALS = {
   value: 'live-animals',
   label: 'Live animals',
-  setBase: LIVE_ANIMALS_SET
+  setBase: '/live-animals'
 }
 
 export const GERMINAL_PRODUCTS = {
   value: 'germinal-products',
   label: 'Germinal products (semen, ova, embryos)',
-  setBase: GERMINAL_PRODUCTS_SET
+  setBase: '/germinal-products'
 }
 
 export const handOversFor = ({ animalsBaseUrl, plantsBaseUrl }) => [

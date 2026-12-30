@@ -261,8 +261,9 @@ The notification type question keeps its test set-up beside the controller:
 [`hand-overs.test-support.js`](../features/notification-type/hand-overs.test-support.js)
 (`handOversFor({ animalsBaseUrl, plantsBaseUrl })`,
 `expectedReturnUrl({ animalsBaseUrl, setBase, reference })`,
-`SAMPLE_REFERENCE`, `LABELS_IN_ORDER` and `TAKE_BACK_TYPES`, the types that
-take a notification back, each with its value, label and set base).
+`SAMPLE_REFERENCE`, `LABELS_IN_ORDER`, `LIVE_ANIMALS` and `GERMINAL_PRODUCTS`
+(each notification type's value, label and set base) and `TAKE_BACK_TYPES`, the types that
+take a notification back).
 
 [`list/list.test-support.js`](../features/address-book/list/list.test-support.js)
 holds the list's fixtures, nock stubs and Cheerio readers:
