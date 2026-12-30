@@ -7,11 +7,11 @@ import { reportRedisConnectionEvents } from './redis-connection-events.js'
  * `useSingleInstanceCache` is set, otherwise a Cluster client. The client
  * reports its connection events (see `reportRedisConnectionEvents`).
  *
- * @param {{ host: string, keyPrefix: string, username: string, password: string, useSingleInstanceCache: boolean, useTLS: boolean }} redisConfig - where and how to connect
+ * @param {{ host: string, port: number, keyPrefix: string, username: string, password: string, useSingleInstanceCache: boolean, useTLS: boolean }} redisConfig - where and how to connect
  * @returns {import('ioredis').Redis | import('ioredis').Cluster} the client
  */
 export function buildRedisClient(redisConfig) {
-  const port = 6379
+  const port = redisConfig.port
   const db = 0
   const protocol = 2
   const keyPrefix = redisConfig.keyPrefix

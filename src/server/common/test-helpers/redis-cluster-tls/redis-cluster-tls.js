@@ -4,7 +4,7 @@ import { GenericContainer, Wait } from 'testcontainers'
 import { containerImage } from '../containers/container-image.js'
 import { makeSelfSignedCertificate } from '../self-signed-certificate.js'
 
-const firstNodePort = 6379
+const firstNodePort = 7379
 const nodeCount = 3
 const clusterPorts = Array.from(
   { length: nodeCount },
@@ -13,7 +13,7 @@ const clusterPorts = Array.from(
 
 /**
  * Starts a three-node Redis cluster that accepts only TLS, on host ports
- * 6379, 6380 and 6381 of 127.0.0.1, with a self-signed certificate for
+ * 7379, 7380 and 7381 of 127.0.0.1, with a self-signed certificate for
  * 127.0.0.1 that no default trust store holds.
  *
  * @returns {Promise<{ certificateBase64: string, stop: () => Promise<void> }>}

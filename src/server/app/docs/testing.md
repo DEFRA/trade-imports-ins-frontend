@@ -328,9 +328,9 @@ passed in a `TRUSTSTORE_` variable to `@defra/hapi-secure-context`, then
 writes a session too large for the cookie and reads it back through the
 server `createServer` builds. A small value stays in yar's cookie and never
 reaches Redis, which is why the value is 2048 characters. It needs Docker and
-`openssl`, and host ports 6379 to 6381 free, because `buildRedisClient` seeds
-on port 6379 and each node announces its own port to the client: the
-workspace stack publishes its Redis on 6379, so stop the stack first. CI runs
+`openssl`, and host ports 7379 to 7381 free, because the test points
+`redis.port` at 7379 and each node announces its own port to the client.
+Those ports keep it clear of the workspace stack's Redis on 6379. CI runs
 it in Run Pull Request Checks; the default `npm test` skips it, as it skips
 every test gated on `PERSISTENCE_IT_MODE=testcontainer`.
 

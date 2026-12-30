@@ -40,6 +40,7 @@ describe.skipIf(process.env.PERSISTENCE_IT_MODE !== 'testcontainer')(
     setConfigForDescribe({
       'session.cache.engine': 'redis',
       'redis.host': '127.0.0.1',
+      'redis.port': 7379,
       'redis.username': '',
       'redis.useSingleInstanceCache': false,
       'redis.useTLS': true
