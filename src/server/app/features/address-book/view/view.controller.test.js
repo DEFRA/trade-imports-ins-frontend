@@ -11,8 +11,11 @@ import {
   addressPath,
   BACK_LINK,
   COUNTRIES,
+  DESTINATION_TAB_PATH,
+  ORIGIN_OR_CONSIGNOR_TAB_PATH,
   addressDeletePath,
   addressEditPath,
+  expectationsForRecordLines,
   expectRedirectTo,
   expectServerErrorPage,
   getPage,
@@ -26,19 +29,24 @@ import {
   serveAddressNotFoundForOtherOrganisation,
   serveStoredAddress,
   serveTransporterNotFound,
-  STORED_ADDRESS
+  STORED_ADDRESS,
+  STORED_DESTINATION_ADDRESS
 } from '../../../../common/test-helpers/address-book-requests.js'
 import { addressBookApi } from '../../../../common/test-helpers/real-mode.js'
 import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
 import { pathWithReturn } from '../return-to.js'
 import { buildRows } from './view.controller.js'
 
 const UK_NAME = 'United Kingdom'
+
+const { expectInfoLine, expectRefusedCallErrorLine } =
+  expectationsForRecordLines({ addressId: ADDRESS_ID })
 const INS_HOME = '/'
 const BUTTON_GROUP = '.govuk-button-group'
 const SUMMARY_LIST_KEY = '.govuk-summary-list__key'
@@ -91,6 +99,7 @@ describe('#buildRows', () => {
 
 describe('GET /address-book/{addressId}', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test("Should show the signed-in organisation's address field by field with the country by name", async () => {
     const scope = addressBookApi()
@@ -143,6 +152,37 @@ describe('GET /address-book/{addressId}', () => {
     )
   })
 
+  test.each([
+    [
+      'an origin and consignor address',
+      STORED_ADDRESS,
+      ORIGIN_OR_CONSIGNOR_TAB_PATH
+    ],
+    [
+      'a destination and consignee address',
+      STORED_DESTINATION_ADDRESS,
+      DESTINATION_TAB_PATH
+    ],
+    [
+      'an importer address',
+      { ...STORED_ADDRESS, roles: ['IMPORTER'] },
+      DESTINATION_TAB_PATH
+    ]
+  ])(
+    'Should link Back to the tab of its roles for %s',
+    async (_name, address, tabPath) => {
+      serveStoredAddress(address)
+
+      const { result } = await getPage(
+        getServer(),
+        addressPath(ADDRESS_ID),
+        'view-get-back-tab'
+      )
+
+      expect(load(result)(BACK_LINK).attr('href')).toBe(tabPath)
+    }
+  )
+
   test('Should redirect to the address book when neither an address nor a transporter is live at that id', async () => {
     serveAddressNotFound(ADDRESS_ID)
     serveTransporterNotFound(ADDRESS_ID)
@@ -150,6 +190,10 @@ describe('GET /address-book/{addressId}', () => {
     expectRedirectTo(
       await getPage(getServer(), addressPath(ADDRESS_ID), 'view-not-found'),
       addressBookPath()
+    )
+    expectInfoLine(
+      linesWithMessage,
+      'No address is live at this id, redirecting away from its view page'
     )
   })
 
@@ -199,6 +243,11 @@ describe('GET /address-book/{addressId}', () => {
     expectServerErrorPage(
       await getPage(getServer(), addressPath(ADDRESS_ID), 'view-get-500')
     )
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to load the address book entry',
+      'get-address'
+    )
   })
 })
 
@@ -230,8 +279,8 @@ describe('GET /address-book/{addressId} with a return', () => {
     ).toHaveLength(1)
   })
 
-  test("Should point Back at the address book for a return to the address's own page", async () => {
-    serveStoredAddress()
+  test("Should point Back at the address's tab for a return to the address's own page", async () => {
+    serveStoredAddress(STORED_DESTINATION_ADDRESS)
 
     const { result, statusCode } = await getPage(
       getServer(),
@@ -240,7 +289,7 @@ describe('GET /address-book/{addressId} with a return', () => {
     )
 
     expect(statusCode).toBe(statusCodes.ok)
-    expect(load(result)(BACK_LINK).attr('href')).toBe(addressBookPath())
+    expect(load(result)(BACK_LINK).attr('href')).toBe(DESTINATION_TAB_PATH)
   })
 
   test('Should link Back to a return on the animals frontend origin', async () => {
@@ -257,7 +306,7 @@ describe('GET /address-book/{addressId} with a return', () => {
     expect(load(result)(BACK_LINK).attr('href')).toBe(animalsUrl)
   })
 
-  test('Should point Back at the address book and carry no return for a return on another origin', async () => {
+  test("Should point Back at the address's tab and carry no return for a return on another origin", async () => {
     serveStoredAddress()
 
     const { result, statusCode } = await getPage(
@@ -268,7 +317,7 @@ describe('GET /address-book/{addressId} with a return', () => {
 
     expect(statusCode).toBe(statusCodes.ok)
     const $ = load(result)
-    expect($(BACK_LINK).attr('href')).toBe(addressBookPath())
+    expect($(BACK_LINK).attr('href')).toBe(ORIGIN_OR_CONSIGNOR_TAB_PATH)
     expect(result).not.toContain('?return')
   })
 

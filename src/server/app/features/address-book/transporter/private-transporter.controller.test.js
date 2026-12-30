@@ -3,10 +3,10 @@ import { describe, expect, test } from 'vitest'
 
 import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
-  addressBookPath,
   COUNTRIES,
   cookieAfterChoosingTransporterType,
   cookieHeaderOf,
+  expectationsForRecordLines,
   expectRedirectTo,
   getPage,
   interceptAddressBookRequest,
@@ -15,25 +15,32 @@ import {
   serveTransporterCreationCapturingBody,
   serveTransporterCreationUnavailable,
   serveTransporterRefused,
-  transporterTypePath
+  transportersApiPath,
+  transporterTypePath,
+  TRANSPORTER_ID,
+  TRANSPORTER_TAB_PATH
 } from '../../../../common/test-helpers/address-book-requests.js'
-import { recordModuleLoggerInfo } from '../../../../common/test-helpers/module-logger-lines.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
+import { organisationInfoLine } from '../organisation-info-line.test-support.js'
 
 const NO_TYPE_CHOSEN_MESSAGE =
   'No transporter type chosen that this form serves, sending the user to choose one'
+
+const { expectInfoLine } = expectationsForRecordLines({
+  transporterId: TRANSPORTER_ID
+})
+const { expectRefusedCallErrorLine } = expectationsForRecordLines({})
 
 const CAPTION = '.govuk-caption-l'
 const FORM_LABEL_SELECTOR = 'form label'
 const ERROR_SUMMARY_LINKS = '.govuk-error-summary a'
 const CANCEL_BUTTON = 'form button[name="cancel"]'
-
-const TRANSPORTER_LIST_PATH = `${addressBookPath()}?addressType=TRANSPORTER`
 
 const VALID_PAYLOAD = {
   name: 'Highland Haulage Ltd',
@@ -63,7 +70,7 @@ const postWithPrivateTypeChosen = async (server, sessionId, payload) => {
 
 describe('#privateTransporterController', { concurrent: false }, () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { entriesWith: infoLogs } = recordModuleLoggerInfo()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('GET without a transporter type chosen returns to the transporter type question, logging once', async () => {
     const response = await getPage(
@@ -73,14 +80,12 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     )
 
     expectRedirectTo(response, transporterTypePath())
-    expect(infoLogs(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
-      {
-        fields: {
-          organisationId: ORGANISATION_ID,
-          path: privateTransporterPath()
-        },
-        message: NO_TYPE_CHOSEN_MESSAGE
-      }
+    expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
+      organisationInfoLine({
+        path: privateTransporterPath(),
+        message: NO_TYPE_CHOSEN_MESSAGE,
+        organisationId: ORGANISATION_ID
+      })
     ])
   })
 
@@ -93,14 +98,13 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     )
 
     expectRedirectTo(response, transporterTypePath())
-    expect(infoLogs(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
-      {
-        fields: {
-          organisationId: ORGANISATION_ID,
-          path: privateTransporterPath()
-        },
-        message: NO_TYPE_CHOSEN_MESSAGE
-      }
+    expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
+      organisationInfoLine({
+        method: 'POST',
+        path: privateTransporterPath(),
+        message: NO_TYPE_CHOSEN_MESSAGE,
+        organisationId: ORGANISATION_ID
+      })
     ])
   })
 
@@ -148,13 +152,13 @@ describe('#privateTransporterController', { concurrent: false }, () => {
       cookie
     )
 
-    expectRedirectTo(response, TRANSPORTER_LIST_PATH)
+    expectRedirectTo(response, TRANSPORTER_TAB_PATH)
   })
 
   test('POST with invalid fields shows the errors and makes no create call', async () => {
     const { expectNotSent } = interceptAddressBookRequest(
       'POST',
-      '/organisation/5a8d2b19-6f4e-4d21-9c1b-7e3f0a2d5c88/transporters'
+      transportersApiPath()
     )
 
     const { result, statusCode } = await postWithPrivateTypeChosen(
@@ -203,14 +207,18 @@ describe('#privateTransporterController', { concurrent: false }, () => {
       VALID_PAYLOAD
     )
 
-    expectRedirectTo(response, TRANSPORTER_LIST_PATH)
+    expectRedirectTo(response, TRANSPORTER_TAB_PATH)
     expect(scope.isDone()).toBe(true)
     expect(captured.body).toMatchObject({ ...VALID_PAYLOAD, type: 'PRIVATE' })
+    expectInfoLine(
+      linesWithMessage,
+      'A transporter is created from the address book'
+    )
 
     const listCookie = cookieHeaderOf(response.headers)
     const { result } = await getPage(
       getServer(),
-      TRANSPORTER_LIST_PATH,
+      TRANSPORTER_TAB_PATH,
       'private-save',
       listCookie
     )
@@ -230,6 +238,16 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     expect(textsOf(load(result), ERROR_SUMMARY_LINKS)).toContain(
       'Postcode is not recognised'
     )
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Address book refused the new transporter',
+      'create-transporter',
+      {
+        level: 'warn',
+        status: statusCodes.badRequest,
+        statusText: 'Bad Request'
+      }
+    )
   })
 
   test('An upstream failure shows the recoverable banner with a server error', async () => {
@@ -242,5 +260,10 @@ describe('#privateTransporterController', { concurrent: false }, () => {
     )
 
     expect(statusCode).toBe(statusCodes.internalServerError)
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to create transporter',
+      'create-transporter'
+    )
   })
 })

@@ -7,24 +7,31 @@ import {
   COUNTRIES,
   cookieAfterChoosingTransporterType,
   cookieHeaderOf,
+  expectationsForRecordLines,
   expectRedirectTo,
   getPage,
   interceptAddressBookRequest,
   postPage,
   commercialTransporterPath,
   serveTransporterCreationCapturingBody,
+  transportersApiPath,
+  TRANSPORTER_ID,
   transporterTypePath
 } from '../../../../common/test-helpers/address-book-requests.js'
-import { recordModuleLoggerInfo } from '../../../../common/test-helpers/module-logger-lines.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
+import { organisationInfoLine } from '../organisation-info-line.test-support.js'
+import { copy } from '../copy/copy.en.js'
 
 const NO_TYPE_CHOSEN_MESSAGE =
   'No transporter type chosen that this form serves, sending the user to choose one'
+const { expectInfoLine: expectTransporterCreatedLine } =
+  expectationsForRecordLines({ transporterId: TRANSPORTER_ID })
 const COUNTRY_FIXED_MESSAGE =
   'A commercial transporter must be in Northern Ireland'
 
@@ -68,7 +75,7 @@ const postWithCommercialTypeChosen = async (server, sessionId, payload) => {
 
 describe('#commercialTransporterController', { concurrent: false }, () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
-  const { entriesWith: infoLogs } = recordModuleLoggerInfo()
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('GET without a transporter type chosen returns to the transporter type question, logging once', async () => {
     const response = await getPage(
@@ -78,14 +85,12 @@ describe('#commercialTransporterController', { concurrent: false }, () => {
     )
 
     expectRedirectTo(response, transporterTypePath())
-    expect(infoLogs(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
-      {
-        fields: {
-          organisationId: ORGANISATION_ID,
-          path: commercialTransporterPath()
-        },
-        message: NO_TYPE_CHOSEN_MESSAGE
-      }
+    expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
+      organisationInfoLine({
+        path: commercialTransporterPath(),
+        message: NO_TYPE_CHOSEN_MESSAGE,
+        organisationId: ORGANISATION_ID
+      })
     ])
   })
 
@@ -98,14 +103,13 @@ describe('#commercialTransporterController', { concurrent: false }, () => {
     )
 
     expectRedirectTo(response, transporterTypePath())
-    expect(infoLogs(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
-      {
-        fields: {
-          organisationId: ORGANISATION_ID,
-          path: commercialTransporterPath()
-        },
-        message: NO_TYPE_CHOSEN_MESSAGE
-      }
+    expect(linesWithMessage(NO_TYPE_CHOSEN_MESSAGE)).toEqual([
+      organisationInfoLine({
+        method: 'POST',
+        path: commercialTransporterPath(),
+        message: NO_TYPE_CHOSEN_MESSAGE,
+        organisationId: ORGANISATION_ID
+      })
     ])
   })
 
@@ -144,6 +148,10 @@ describe('#commercialTransporterController', { concurrent: false }, () => {
       ...VALID_PAYLOAD,
       type: 'COMMERCIAL'
     })
+    expectTransporterCreatedLine(
+      linesWithMessage,
+      'A transporter is created from the address book'
+    )
 
     const listCookie = cookieHeaderOf(response.headers)
     const { result } = await getPage(
@@ -163,7 +171,7 @@ describe('#commercialTransporterController', { concurrent: false }, () => {
     async (_label, tamperedCountryCode) => {
       const { expectNotSent } = interceptAddressBookRequest(
         'POST',
-        '/organisation/5a8d2b19-6f4e-4d21-9c1b-7e3f0a2d5c88/transporters'
+        transportersApiPath()
       )
 
       const { result, statusCode } = await postWithCommercialTypeChosen(
@@ -198,6 +206,54 @@ describe('#commercialTransporterController', { concurrent: false }, () => {
     expect(textsOf(load(result), ERROR_SUMMARY_LINKS)).toContain(
       'Enter the approval number'
     )
+  })
+
+  test('A phone number holding letters is refused against the phone field, and creates nothing', async () => {
+    const { expectNotSent } = interceptAddressBookRequest(
+      'POST',
+      transportersApiPath()
+    )
+
+    const { result, statusCode } = await postWithCommercialTypeChosen(
+      getServer(),
+      'commercial-phone-letters',
+      { ...VALID_PAYLOAD, phone: 'call the office' }
+    )
+
+    expect(statusCode).toBe(statusCodes.badRequest)
+    const $ = load(result)
+    const summaryLinks = $(ERROR_SUMMARY_LINKS)
+    expect(textsOf($, ERROR_SUMMARY_LINKS)).toEqual([copy.errors.phone.format])
+    expect(summaryLinks.attr('href')).toBe('#phone')
+    expectNotSent()
+  })
+
+  test('An approval number of 255 characters is sent to the address book whole', async () => {
+    const { scope, captured } = serveTransporterCreationCapturingBody()
+    const approvalNumber = 'UK/BELF/T2/'.padEnd(255, '0')
+
+    const response = await postWithCommercialTypeChosen(
+      getServer(),
+      'commercial-long-approval',
+      { ...VALID_PAYLOAD, approvalNumber }
+    )
+
+    expectRedirectTo(response, `${addressBookPath()}?addressType=TRANSPORTER`)
+    expect(scope.isDone()).toBe(true)
+    expect(captured.body.approvalNumber).toBe(approvalNumber)
+  })
+
+  test('An approval number of 256 characters is refused, naming the 255 limit', async () => {
+    const { result, statusCode } = await postWithCommercialTypeChosen(
+      getServer(),
+      'commercial-over-long-approval',
+      { ...VALID_PAYLOAD, approvalNumber: 'UK/BELF/T2/'.padEnd(256, '0') }
+    )
+
+    expect(statusCode).toBe(statusCodes.badRequest)
+    expect(textsOf(load(result), ERROR_SUMMARY_LINKS)).toEqual([
+      copy.errors.approvalNumber.maxLength(255)
+    ])
   })
 
   test('A refused form reopens with the previously entered values still in the inputs', async () => {

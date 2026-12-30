@@ -15,6 +15,7 @@ import { addressEditPage } from './page.js'
 import { copyFor } from '../../../shared/copy.js'
 import { addressBookPath, addressEditRoutePath } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import {
   buildEditCountrySelectItems,
   getAddressFormCountries
@@ -23,6 +24,7 @@ import { redirectingRecordIdRouteOptions } from '../record-id-params.js'
 import { addressRules, formValuesOf } from '../fields.js'
 import { boomFor, findLiveAddress, isNotFound } from '../stored-address.js'
 import {
+  addressTabPathOf,
   deadLinkDestination,
   editLeaveDestinationOf,
   honouredReturnOf,
@@ -67,7 +69,9 @@ const viewWithLoadedCountries = async (toolkit, model) =>
   buildView(toolkit, { ...model, countries: await getAddressFormCountries() })
 
 const redirectAwayFromDeadLink = (toolkit, addressId, honouredReturn) =>
-  toolkit.redirect(returnDestinationOf(addressId, honouredReturn))
+  toolkit.redirect(
+    returnDestinationOf(addressId, honouredReturn, addressBookPath())
+  )
 
 const get = async (request, toolkit) => {
   const organisationId = kit.requireOrganisationId(request)
@@ -78,7 +82,7 @@ const get = async (request, toolkit) => {
     const address = await findLiveAddress(organisationId, addressId)
     if (!address) {
       logger.info(
-        { organisationId, addressId },
+        tenantFields({ organisationId, addressId }),
         'Address not live, redirecting away from its edit page'
       )
       return redirectAwayFromDeadLink(toolkit, addressId, honouredReturn)
@@ -92,7 +96,7 @@ const get = async (request, toolkit) => {
   } catch (err) {
     throw boomFor(err, () =>
       logger.error(
-        { err, organisationId, addressId },
+        { err, ...tenantFields({ organisationId, addressId }) },
         'Failed to load address for edit'
       )
     )
@@ -107,7 +111,7 @@ const rerenderAfterFailedSave = async (
   const model = { addressId, honouredReturn, formValues }
   if (isValidationFailure(err)) {
     logger.warn(
-      { err, organisationId, addressId },
+      { err, ...tenantFields({ organisationId, addressId }) },
       'Address book refused the address update'
     )
     return (
@@ -118,7 +122,7 @@ const rerenderAfterFailedSave = async (
     ).code(HTTP_STATUS_BAD_REQUEST)
   }
   logger.error(
-    { err, organisationId, addressId },
+    { err, ...tenantFields({ organisationId, addressId }) },
     'Failed to read or update address'
   )
   return (
@@ -135,7 +139,7 @@ const submitEdit = async (
     const address = await findLiveAddress(organisationId, addressId)
     if (!address) {
       logger.info(
-        { organisationId, addressId },
+        tenantFields({ organisationId, addressId }),
         'Address not live, nothing updated'
       )
       return redirectAwayFromDeadLink(toolkit, addressId, honouredReturn)
@@ -159,11 +163,11 @@ const submitEdit = async (
       roles: address.roles
     })
     setSuccessMessage(request, copy.successBanner.updated(updatedAddress.name))
-    return toolkit.redirect(addressBookPath())
+    return toolkit.redirect(addressTabPathOf(address.roles))
   } catch (err) {
     if (isNotFound(err)) {
       logger.info(
-        { organisationId, addressId },
+        tenantFields({ organisationId, addressId }),
         'Address already gone when updated'
       )
       return redirectAwayFromDeadLink(toolkit, addressId, honouredReturn)

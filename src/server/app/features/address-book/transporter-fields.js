@@ -8,19 +8,11 @@ import { copyFor } from '../../shared/copy.js'
 import { copy as en } from './copy/copy.en.js'
 import { copy as cy } from './copy/copy.cy.js'
 import { fieldRuleFor } from './field-rule.js'
+import { FIELD_RULES } from './fields.js'
 
 const { errors } = copyFor({ en, cy })
 
-const TRANSPORTER_FIELD_RULES = {
-  name: { maxLength: 255, required: true },
-  addressLine1: { maxLength: 255, required: true },
-  addressLine2: { maxLength: 255, required: false },
-  townOrCity: { maxLength: 100, required: true },
-  county: { maxLength: 100, required: false },
-  postcode: { maxLength: 12, required: true },
-  email: { maxLength: 254, required: true, email: true },
-  phone: { maxLength: 20, required: true }
-}
+const { countryCode: _countryCode, ...TRANSPORTER_FIELD_RULES } = FIELD_RULES
 
 const TRANSPORTER_FIELDS = Object.keys(TRANSPORTER_FIELD_RULES)
 
@@ -50,16 +42,15 @@ export const privateTransporterRules = (countryCodes) =>
     requiredOneOf('countryCode', countryCodes, errors.countryCode.required)
   )
 
-const APPROVAL_NUMBER_MAX_LENGTH = 50
-
 /** The fields a commercial transporter must hold: the ones every transporter
  * holds, an approval number, and Northern Ireland as its only country. */
-export const commercialTransporterRules = () =>
-  compose(
+export const commercialTransporterRules = () => {
+  const approvalNumberMaxLength = 255
+  return compose(
     ...TRANSPORTER_FIELDS.map(transporterFieldRuleFor),
-    requiredMaxText('approvalNumber', APPROVAL_NUMBER_MAX_LENGTH, {
+    requiredMaxText('approvalNumber', approvalNumberMaxLength, {
       required: errors.approvalNumber.required,
-      maxLength: errors.approvalNumber.maxLength(APPROVAL_NUMBER_MAX_LENGTH)
+      maxLength: errors.approvalNumber.maxLength(approvalNumberMaxLength)
     }),
     requiredOneOf(
       'countryCode',
@@ -67,3 +58,4 @@ export const commercialTransporterRules = () =>
       errors.countryFixed
     )
   )
+}

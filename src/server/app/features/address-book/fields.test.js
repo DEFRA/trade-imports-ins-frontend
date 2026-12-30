@@ -78,10 +78,20 @@ describe('#addressRules', () => {
     ).toEqual({ email: copy.errors.email.format })
   })
 
-  test('Should accept a free-string phone number', () => {
+  test('Should refuse a phone number holding letters with its format message', () => {
     expect(
       validate(rules, addressWith({ phone: 'call the office' })).errors
-    ).toBeNull()
+    ).toEqual({ phone: copy.errors.phone.format })
+  })
+
+  test('Should accept a phone number of digits, spaces and + ( ) -', () => {
+    const { errors, value } = validate(
+      rules,
+      addressWith({ phone: '+44 (0)1632-960 001' })
+    )
+
+    expect(errors).toBeNull()
+    expect(value.phone).toBe('+44 (0)1632-960 001')
   })
 
   test('Should list every failing field in the order the form asks', () => {

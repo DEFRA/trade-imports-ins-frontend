@@ -51,13 +51,10 @@ See [`add/add.controller.test.js`](../features/address-book/add/add.controller.t
 for the pattern, and the helpers in
 [`common/test-helpers/`](../../common/test-helpers/): `real-mode.js`
 (`runInRealMode()`, `refuseOutboundHttp()`, `addressBookApi()`,
-`referenceDataApi()`, `insBackendApi()`, `serveCountries(list)`),
-`module-logger-lines.js` (`recordModuleLoggerInfo()`,
-`recordModuleLoggerWarn()` and `recordModuleLoggerError()`, which record the
-info, warn or error lines the module-level logger writes during each test of
-the enclosing `describe`, and return `entriesWith(message)`, the lines logged
-with that message, and `recordRequestLoggerError(getServer)`, which does the
-same for the error lines a request's `request.logger` writes),
+`referenceDataApi()`, `insBackendApi()`, `authApi()`,
+`idmStubAdminApi()`,
+`serveCountries(list)`),
+`ecs-log-lines.js` ([described below](#controller-tests)),
 `refusing-proxy.js` (`listenAsRefusingProxy()`, a local HTTP proxy that
 records the first line of each request it receives and answers 502),
 `address-book-requests.js`, the one owner of the address book tests'
@@ -148,9 +145,15 @@ names the stub lists at that page size),
 `startServerPastDiscoveryRetries()`, which starts the server on fake timers
 so start-up runs through every OIDC discovery retry, `startRealModeServer()`,
 `startRealModeServerServingCountries(countries)`, which returns a getter
-for the started server), `restore-config-after-each.js`
+for the started server), `test-config.js`
 (`restoreConfigAfterEach(keys)`, which restores the named config keys after
-each test, and is how every test restores config it changes) and `serve-oidc-discovery.js`. That file exports
+each test, for a test that sets config itself; and
+`setConfigForDescribe(settings)`, which sets config values by key for the enclosing
+`describe`, before its later `beforeAll` hooks such as a server start and
+before each test, and restores them after each, and which `runInRealMode()`,
+`runInStubMode()`, `configureIdm()`, `configureNextSignIn()`,
+`configureIdmStub()`, `runAgainstMockOidcDiscoveryUrl()` and
+`recordEmfDocuments()` are built on) and `serve-oidc-discovery.js`. That file exports
 `serveOidcDiscovery(document, { provider })`, which serves an OIDC discovery
 document at the network boundary, and `startRealModeServer()` calls it.
 `provider` is one of the two in `src/auth/identity-providers.js`, as
@@ -161,21 +164,30 @@ own URL. It also exports `discoveryUrlRequest({ persist, provider,
 discovery URL, for a test that matches a header, delays the reply or fails
 it, and `keysRequest(document, { persist, ...scopeOptions })`, the nock
 interceptor at a discovery document's `jwks_uri`. `idm-sign-in-settings.js` holds the IDM test settings once:
-`applyIdmSettings()` sets them, `idmSettingKeys` names them for restoring,
 `configureIdm()` sets them for every test of the enclosing `describe` and
 restores them after each, and `idmDiscoveryDocument` is IDM's discovery
-document.
+document. `next-sign-in-settings.js` holds the settings for the sign-in
+under `/auth/next`, `nextSignInSettings`. `configureNextSignIn()` sets them
+before the enclosing `describe`'s server starts, because that sign-in decides
+whether to serve its routes when the server starts, and
+`configureNextSignInWithout(key)` sets all but one. `configureIdmStub()` does
+the same for the IDM stub's Admin API settings, `idmStubSettings`. The IDM
+stub's users page needs both: a `describe` that calls `configureIdmStub()`
+alone gets a 404 from it. `set-cookies.js` exports `setCookiesOf(headers)`,
+every `Set-Cookie` value a response carries, which every test reading a
+response's cookies uses.
 `serve-oidc-discovery.js` also exports
-`runAgainstMockOidcDiscoveryUrl({ restoringConfigKeys })`, which refuses
-outbound HTTP, restores the discovery URL and the named config keys after each
-test, and sets the discovery URL to a mock host before each test, and
-`runAgainstServedOidcDiscovery(document, { restoringConfigKeys })`, which does
-the same and also serves the given discovery document before each test.
+`runAgainstMockOidcDiscoveryUrl()`, which refuses outbound HTTP and sets the
+discovery URL to a mock host for the enclosing `describe`, and
+`runAgainstServedOidcDiscovery(document)`, which does the same and also serves
+the given discovery document before each test. A test that sets other config
+keys sets them with `setConfigForDescribe()` or `configureIdm()`, or restores
+them with `restoreConfigAfterEach()`.
 `emf-documents.js` exports `recordEmfDocuments()`, called inside a
 `describe`, which captures the EMF documents published during each test
 under the namespace `EMF_TEST_NAMESPACE` and reads them back:
-`documentsWith(name)`, `valuesOf(name)`, `pointsOf(name)`
-(each metric point's `value`, `unit` and `dimensions`),
+`documents()`, `documentsWith(name)`, `valuesOf(name)`, `publishesOf(name)`
+(each publish's `value`, `unit` and `dimensions`),
 `availabilityOf(dependency)`, `onlyDocument()`, `externalCalls()` (each
 call's `dependency`, `operation` and `failure`), `onlyExternalCall()` and
 `publishMarkerAndAwaitEarlierPublishes()`, which waits for every earlier
@@ -183,7 +195,7 @@ publish to be written. `externalCallsForOperation(operation)` and
 `externalCallsToDependency(dependency)` wait the same way, then return the
 external calls recorded for that operation or that dependency. The file also
 exports `DEPENDENCY_AVAILABLE`, the availability metric's name, and
-`expectedAvailabilityPoint(dependency, value)`, the point expected for it.
+`availabilityPublish(dependency, value)`, the publish expected for it.
 `stub-metrics-flush.js` exports
 `stubMetricsFlush(flush)`, which replaces the cdp-metrics logger for the rest
 of the test with one whose flush runs `flush`, so a test can hold a publish
@@ -194,17 +206,44 @@ each test, resets the module registry and re-imports the module under test,
 sharing the already loaded module logger, so each test starts with no
 recorded dependency availability and no minute publish running. It returns a
 getter for the module imported for the current test; every test of
-availability published each minute uses it. `ecs-log-lines.js` exports `recordEcsLogLines()`,
-which keeps every line the module logger writes during each test as parsed
-ECS JSON: `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
-`externalCallLine(action)` and `onlyExternalCallLine()`. It also exports
-`ECS_PLATFORM_FIELDS`, the fields the ECS format writes on every line, to
-spread into an expected line. The repo's
-`vitest.config.js` sets `LOG_FORMAT` to `ecs`, so the lines are the deployed
-format. A test of the fields and message code passes to one logger level uses
-`module-logger-lines.js`; a test of the line as written, such as its ECS
-`error`, `event` or `trace` fields or its order among lines of other levels,
-uses `recordEcsLogLines()`. The last file, `stack-defra-id-rewrite.js`, exports
+availability published each minute uses it.
+
+`ecs-log-lines.js` exports `recordCdpCheckedLines()`, which keeps every line the
+module logger writes during each test of the enclosing `describe` as parsed ECS
+JSON. It returns `lines()`, `linesWithMessage(message)`, `levelledMessages()`,
+`externalCallLine(action)` and `onlyExternalCallLine()`. Its `resetModules`
+option, `'beforeAll'` or `'beforeEach'`, resets the module registry once
+before the first test or before each test, and records the logger modules
+imported after the reset.
+
+It also exports:
+
+- `cdpCheckedRecordingLogger()`, a `request.logger` stand-in that keeps each
+  line it writes in `entries`
+- `ECS_PLATFORM_FIELDS`, the fields the ECS format writes on every line, to
+  spread into an expected line
+- `ecsLine({ level, message, fields })`, which builds a whole expected line
+- `requestLine({ level, message, path, method, fields })`, which builds the
+  whole line `request.logger` writes
+- `ecsError(err)`, the `error` field an error is logged as, apart from any
+  `code`: a test that expects `error.code` writes it as a literal
+- `ecsParseFailure()`, the `error` field a parse failure is logged as, without
+  the input in its stack trace
+- `PROXIED_HOSTNAMES_MESSAGE`, the message of the line naming the hostnames
+  Wreck sends through the HTTP proxy
+- `proxiedHostnamesLine(hostnames)`, which builds that whole expected line
+- `expectedExternalCallLine`, the line an external call is logged as
+- `ecsHttpRequest()`, the `http.request` a `request.logger` line carries, for
+  a line that also carries a response
+- `reasonsCdpWouldNotKeepTheLine(text)`, which gives why CDP would not keep a
+  line whole
+
+The repo's `vitest.config.js` sets `LOG_FORMAT` to `ecs`, so the lines are the
+deployed format. Every line `recordCdpCheckedLines()` and `cdpCheckedRecordingLogger()`
+record runs through CDP's log pipeline, and the running test fails for a line
+it does not index, a field it drops other than `event.dataset`, or a repeated
+key.
+The last file, `stack-defra-id-rewrite.js`, exports
 `setStackDefraIdRewrite()`, which sets the workspace stack's Defra ID
 hostname rewrite (enabled, from `host.docker.internal` and
 `trade-imports-defra-id-stub`, to `localhost`), and

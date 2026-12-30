@@ -1,7 +1,12 @@
 import { test, expect } from '@playwright/test'
 
-import { expectAddressBookList } from './address-book-list.js'
+import { ADDRESS_TYPES } from '../../../services/address-book/index.js'
 import {
+  expectAddressBookList,
+  expectAddressBookTabSelected
+} from './address-book-list.js'
+import {
+  openDestinationAddressDetails,
   expectEveryCountryOfferedWithNoPlaceholder,
   fieldLabels,
   fieldLabelsInFormOrder,
@@ -20,7 +25,6 @@ import {
   UNKNOWN_ADDRESS_ID
 } from './seed-address.js'
 import {
-  addressBookPath,
   addressEditPath,
   addressPath,
   dashboardPath
@@ -183,11 +187,28 @@ test.describe('edit address', () => {
     await setFieldValue(page, 'townOrCity', 'Aboyne')
     await save(page)
 
-    await expect(page).toHaveURL(addressBookPath())
+    await expectAddressBookTabSelected(page, ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR)
     await expect(page.getByText(`${newName} address updated`)).toBeVisible()
     await expect(
       page.getByRole('link', { name: `View ${newName}` })
     ).toHaveAttribute('href', addressPath(seedAddressId))
+  })
+
+  test('saving changes to a destination address lands on the Destination, Consignee and Importer tab with the updated banner', async ({
+    page
+  }) => {
+    const newName = 'Glen Tanar Estate'
+    await openDestinationAddressDetails(page, 'stub-org-edit-destination')
+    await page.getByRole('button', { name: 'Edit' }).click()
+
+    await setFieldValue(page, 'name', newName)
+    await save(page)
+
+    await expectAddressBookTabSelected(
+      page,
+      ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER
+    )
+    await expect(page.getByText(`${newName} address updated`)).toBeVisible()
   })
 
   test('Cancel opens the address details with the stored name unchanged', async ({

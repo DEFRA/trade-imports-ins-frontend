@@ -11,7 +11,7 @@ import {
   addressBookApi,
   runInRealMode
 } from '../../../common/test-helpers/real-mode.js'
-import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../../../common/test-helpers/test-config.js'
 import { ORGANISATION_ID } from '../../../common/test-helpers/session-auth.js'
 import * as transporters from './index.js'
 import {
@@ -102,9 +102,13 @@ describe('the stub transporters service', () => {
     })
 
     test.each([
-      ['a name', 'aberdeen', privateTransporter],
+      ['a name', 'livestock', privateTransporter],
       ['an address line', 'drovers', privateTransporter],
-      ['a town or city', 'ABERDEEN', privateTransporter],
+      [
+        'a town or city',
+        'ABERDEEN',
+        () => privateTransporter({ name: 'Granite City Haulage' })
+      ],
       ['a postcode', 'ab10', privateTransporter],
       ['an approval number', '00104115', commercialTransporter]
     ])(

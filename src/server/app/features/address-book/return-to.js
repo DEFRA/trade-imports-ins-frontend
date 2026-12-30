@@ -4,10 +4,13 @@ import {
 } from '../../../common/constants/journey-set-bases.js'
 import { isStubMode } from '../../../common/services/mode.js'
 import { buildSetBaseUrl } from '../../../common/helpers/set-base-url.js'
-import { createLogger } from '../../../common/helpers/logging/logger.js'
+import {
+  eventFields,
+  tenantFields
+} from '../../../common/helpers/logging/log-fields.js'
 import { addressBookPath, addressPath } from '../../shared/paths.js'
-
-const logger = createLogger()
+import { addressTypeOfRole } from '../../services/address-book/address-types.js'
+import { addressBookPageHref } from './view-model/list.js'
 
 const RETURN_QUERY_KEY = 'return'
 
@@ -57,8 +60,11 @@ const animalsFrontendHrefOf = (pathOrUrl) => {
 }
 
 const refuseReturn = (request, requestedReturn, reason) => {
-  logger.info(
-    { path: request.path, requestedReturn, reason },
+  request.logger.info(
+    {
+      ...tenantFields({ requestedReturn }),
+      ...eventFields({ reason })
+    },
     'Return query refused, ignoring it'
   )
   return null
@@ -125,14 +131,23 @@ export const destinationAwayFrom = (ownPagePath, honouredReturn, fallback) =>
     ? honouredReturn
     : fallback
 
-export const returnDestinationOf = (addressId, honouredReturn) =>
-  destinationAwayFrom(addressPath(addressId), honouredReturn, addressBookPath())
+export const addressTabPathOf = (roles) =>
+  addressBookPageHref(1, { addressType: addressTypeOfRole(roles?.[0]) })
+
+/** Where leaving one of an address's own pages goes: the honoured return
+ * unless it points back at that address, else `fallback`. */
+export const returnDestinationOf = (addressId, honouredReturn, fallback) =>
+  destinationAwayFrom(addressPath(addressId), honouredReturn, fallback)
 
 export const editLeaveDestinationOf = (addressId, honouredReturn) =>
   honouredReturn ?? addressPath(addressId)
 
 export const deadLinkDestination = (request) =>
-  returnDestinationOf(request.params?.id ?? '', honouredReturnOf(request))
+  returnDestinationOf(
+    request.params?.id ?? '',
+    honouredReturnOf(request),
+    addressBookPath()
+  )
 
 export const landsOnAddressBook = (destination) =>
   pathnameOf(destination) === addressBookPath()

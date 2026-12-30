@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest'
 
 import { statusCodes } from '../../../common/constants/status-codes.js'
+import {
+  ecsLine,
+  ecsParseFailure,
+  recordCdpCheckedLines
+} from '../../../common/test-helpers/ecs-log-lines.js'
 import { sessionAuth } from '../../../common/test-helpers/session-auth.js'
 import { insBackendApi } from '../../../common/test-helpers/real-mode.js'
 import { startRealModeServer } from '../../../common/test-helpers/test-server.js'
@@ -241,6 +246,7 @@ describe(
   { concurrent: false },
   () => {
     const getServer = startRealModeServer()
+    const { linesWithMessage } = recordCdpCheckedLines()
 
     test('choosing a result maps it onto the address book fields without searching again', async () => {
       const scope = insBackendApi()
@@ -293,6 +299,29 @@ describe(
         expect(result).not.toContain(MAPPED_HEADING)
       }
     )
+
+    test('a chosen address that is not valid JSON logs one error with the parse failure and none of the posted address', async () => {
+      const postedAddressText = '{"addressLine": "10 DOWNING STREET, SW1A 2AA"'
+
+      await getServer().inject(
+        chosen(
+          { term: 'SW1A 2AA', chosen: postedAddressText },
+          'address-lookup-spike-unparseable-chosen'
+        )
+      )
+
+      const logged = linesWithMessage(
+        'Address lookup spike could not read the chosen address'
+      )
+      expect(logged).toEqual([
+        ecsLine({
+          level: 'error',
+          message: 'Address lookup spike could not read the chosen address',
+          fields: { error: ecsParseFailure() }
+        })
+      ])
+      expect(JSON.stringify(logged)).not.toContain('DOWNING')
+    })
 
     test('POST renders a warning when the backend itself is unreachable', async () => {
       lookupByPostcode('SW1A 1AA').replyWithError('fetch failed')

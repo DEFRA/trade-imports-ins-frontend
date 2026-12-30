@@ -7,7 +7,7 @@ import * as moduleLogger from '../helpers/logging/logger.js'
  * before each test resets the module registry and imports the module under
  * test afresh, so each test starts with no recorded dependency availability
  * and no minute publish running. The re-imported modules share the module
- * logger already loaded, so `recordEcsLogLines()` still reads their lines.
+ * logger already loaded, so `recordCdpCheckedLines()` still reads their lines.
  *
  * @template T
  * @param {() => Promise<T>} importModuleUnderTest - imports the module the tests exercise

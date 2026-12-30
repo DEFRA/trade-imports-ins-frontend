@@ -1,21 +1,20 @@
 import { afterEach, beforeEach, expect, vi } from 'vitest'
 
-import { config } from '../../../config/config.js'
 import { countEventInBackground } from '../helpers/metrics/publish-metrics.js'
-import { restoreConfigAfterEach } from './restore-config-after-each.js'
+import { setConfigForDescribe } from './test-config.js'
 
 export const EMF_TEST_NAMESPACE = 'test-namespace'
 export const DEPENDENCY_AVAILABLE = 'external.dependency.available'
 
 /**
- * Builds the `external.dependency.available` metric point expected for a
- * dependency's availability.
+ * Builds the `external.dependency.available` publish a dependency's
+ * availability makes.
  *
  * @param {string} dependency - the dependency it is tagged with
  * @param {number} value - 1 when available, 0 when not
- * @returns {{ value: number, unit: string, dimensions: { dependency: string } }} the expected metric point
+ * @returns {{ value: number, unit: string, dimensions: { dependency: string } }} the publish
  */
-export const expectedAvailabilityPoint = (dependency, value) => ({
+export const availabilityPublish = (dependency, value) => ({
   value,
   unit: 'None',
   dimensions: { dependency }
@@ -32,7 +31,7 @@ const readEmfDocuments = (logSpy) =>
     .map((line) => JSON.parse(line))
     .filter(isEmfDocument)
 
-const pointOf = (document, metricName) => {
+const publishOf = (document, metricName) => {
   const [directive] = document._aws.CloudWatchMetrics
   const { Unit } = directive.Metrics.find(({ Name }) => Name === metricName)
   const dimensionNames = directive.Dimensions.flat()
@@ -52,9 +51,10 @@ const pointOf = (document, metricName) => {
  * afterwards.
  *
  * @returns {{
+ *   documents: () => object[],
  *   documentsWith: (metricName: string) => object[],
  *   valuesOf: (metricName: string) => number[],
- *   pointsOf: (metricName: string) => Array<{ value: number, unit: string, dimensions: Record<string, string> }>,
+ *   publishesOf: (metricName: string) => Array<{ value: number, unit: string, dimensions: Record<string, string> }>,
  *   availabilityOf: (dependency: string) => Array<{ value: number, unit: string, dimensions: Record<string, string> }>,
  *   onlyDocument: () => Promise<object>,
  *   externalCalls: () => Array<{ dependency: string, operation: string, failure: number }>,
@@ -65,15 +65,13 @@ const pointOf = (document, metricName) => {
  * }} readers of the documents captured so far, each in the order published
  */
 export const recordEmfDocuments = () => {
-  const NAMESPACE_KEY = 'metrics.namespace'
   const EXTERNAL_CALL_FAILURE = 'external.call.failure'
   const FLUSH_MARKER = 'test.flush.marker'
 
-  restoreConfigAfterEach([NAMESPACE_KEY])
+  setConfigForDescribe({ 'metrics.namespace': EMF_TEST_NAMESPACE })
   let logSpy
 
   beforeEach(() => {
-    config.set(NAMESPACE_KEY, EMF_TEST_NAMESPACE)
     logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
   })
 
@@ -95,11 +93,11 @@ export const recordEmfDocuments = () => {
   const valuesOf = (metricName) =>
     documentsWith(metricName).map((document) => document[metricName])
 
-  const pointsOf = (metricName) =>
-    documentsWith(metricName).map((document) => pointOf(document, metricName))
+  const publishesOf = (metricName) =>
+    documentsWith(metricName).map((document) => publishOf(document, metricName))
 
   const availabilityOf = (dependency) =>
-    pointsOf(DEPENDENCY_AVAILABLE).filter(
+    publishesOf(DEPENDENCY_AVAILABLE).filter(
       ({ dimensions }) => dimensions.dependency === dependency
     )
 
@@ -142,9 +140,10 @@ export const recordEmfDocuments = () => {
     )
 
   return {
+    documents,
     documentsWith,
     valuesOf,
-    pointsOf,
+    publishesOf,
     availabilityOf,
     onlyDocument,
     externalCalls,

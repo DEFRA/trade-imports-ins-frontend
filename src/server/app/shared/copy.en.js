@@ -31,6 +31,11 @@ export const copy = {
     bodyPrefix: 'Please',
     signInLinkText: 'try again'
   },
+  accessRefused: {
+    title: 'You cannot use this service for this organisation',
+    body: 'You do not have an approved role at the organisation you chose. Ask its administrator to approve your access.',
+    chooseAnotherOrganisation: 'Choose another organisation'
+  },
   errorSummary: {
     title: 'There is a problem'
   },
@@ -51,7 +56,6 @@ export const validatorDefaults = {
   oneOf: 'Select a valid option',
   postcode: 'Enter a valid postcode',
   vehicleReg: 'Enter a valid registration number',
-  ukPhone: 'Enter a valid UK telephone number',
   date: 'Enter a valid date',
   time: 'Enter a real time, like 14:30',
   wholeNumber: 'Enter a whole number',

@@ -28,13 +28,16 @@ import {
 } from '../common/test-helpers/idm-sign-in-settings.js'
 import { mockOidcConfig } from '../common/test-helpers/mock-oidc-config.js'
 import {
-  recordModuleLoggerError,
-  recordModuleLoggerWarn
-} from '../common/test-helpers/module-logger-lines.js'
-import { restoreConfigAfterEach } from '../common/test-helpers/restore-config-after-each.js'
+  ecsError,
+  ecsLine,
+  recordCdpCheckedLines,
+  requestLine
+} from '../common/test-helpers/ecs-log-lines.js'
+import { restoreConfigAfterEach } from '../common/test-helpers/test-config.js'
 import { textOf, textsOf } from '../common/test-helpers/rendered-text.js'
 import { runInRealMode } from '../common/test-helpers/real-mode.js'
 import { sessionCookieFor } from '../common/test-helpers/session-auth.js'
+import { setCookiesOf } from '../common/test-helpers/set-cookies.js'
 import {
   discoveryUrlRequest,
   keysRequest,
@@ -53,6 +56,7 @@ import {
 import { idmPaths } from './idm-sign-in.js'
 
 const SIGN_IN_FAILED = 'IDM sign-in failed'
+const TOKEN_REFUSED = 'IDM ID token refused'
 const IDM_STATE = 'idm-state'
 const IDM_REQUESTED_SCOPE = `openid offline_access ${idmSettings.clientId}`
 const IDM_ERROR_DESCRIPTION = 'AADB2C90091'
@@ -61,21 +65,31 @@ const IDM_ERROR_QUERY = `error=access_denied&error_description=${IDM_ERROR_DESCR
 const authCookieName = () => config.get('auth.cookieName')
 
 const setCookieNames = (headers) =>
-  [headers['set-cookie']]
-    .flat()
-    .filter(Boolean)
-    .map((cookie) => cookie.split('=')[0])
+  setCookiesOf(headers).map((cookie) => cookie.split('=')[0])
+
+const expectSentToDefraIdAuthorize = ({ statusCode, headers }) => {
+  expect(statusCode).toBe(statusCodes.redirectFound)
+  expect(headers.location).toMatch(
+    new RegExp(`^${mockOidcConfig.authorization_endpoint}\\?`)
+  )
+}
+
+const statusCodesOfIdmPaths = async (server) => {
+  const answered = {}
+  for (const path of Object.values(idmPaths)) {
+    const { statusCode } = await server.inject({ method: 'GET', url: path })
+    answered[path] = statusCode
+  }
+  return answered
+}
+
+const everyIdmPathAnswering = (statusCode) =>
+  Object.fromEntries(Object.values(idmPaths).map((path) => [path, statusCode]))
 
 const sendsServiceSignInToDefraId = (getServer) =>
   test('Should send /auth/sign-in to the Defra ID authorize endpoint', async () => {
-    const { statusCode, headers } = await getServer().inject({
-      method: 'GET',
-      url: '/auth/sign-in'
-    })
-
-    expect(statusCode).toBe(statusCodes.redirectFound)
-    expect(headers.location).toMatch(
-      new RegExp(`^${mockOidcConfig.authorization_endpoint}\\?`)
+    expectSentToDefraIdAuthorize(
+      await getServer().inject({ method: 'GET', url: '/auth/sign-in' })
     )
   })
 
@@ -116,7 +130,7 @@ describe('IDM sign-in, without an IDM discovery URL', () => {
 describe('IDM sign-in, when IDM discovery fails', () => {
   runInRealMode()
   configureIdm()
-  const { entriesWith: errorLogs } = recordModuleLoggerError()
+  const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
 
   let server
 
@@ -134,24 +148,18 @@ describe('IDM sign-in, when IDM discovery fails', () => {
 
     server = await startServerPastDiscoveryRetries()
 
-    const signIn = await server.inject({ method: 'GET', url: '/auth/sign-in' })
-    expect(signIn.statusCode).toBe(statusCodes.redirectFound)
-    expect(signIn.headers.location).toMatch(
-      new RegExp(`^${mockOidcConfig.authorization_endpoint}\\?`)
+    expectSentToDefraIdAuthorize(
+      await server.inject({ method: 'GET', url: '/auth/sign-in' })
     )
-    const idmSignIn = await server.inject({
-      method: 'GET',
-      url: idmPaths.signIn
-    })
-    expect(idmSignIn.statusCode).toBe(statusCodes.notFound)
-    expect(errorLogs(discoveryFailed)).toEqual([
-      {
-        fields: {
-          err: expect.any(Error),
-          discoveryUrl: idmSettings.oidcDiscoveryUrl
-        },
-        message: discoveryFailed
-      }
+    expect(await statusCodesOfIdmPaths(server)).toEqual(
+      everyIdmPathAnswering(statusCodes.notFound)
+    )
+    expect(loggedWith(discoveryFailed)).toEqual([
+      ecsLine({
+        level: 'error',
+        message: discoveryFailed,
+        fields: { url: { full: idmSettings.oidcDiscoveryUrl } }
+      })
     ])
   })
 })
@@ -159,7 +167,7 @@ describe('IDM sign-in, when IDM discovery fails', () => {
 describe('IDM sign-in, with an IDM discovery URL but no client secret', () => {
   runInRealMode()
   configureIdm()
-  const { entriesWith: warnLogs } = recordModuleLoggerWarn()
+  const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
   const clientSecretKey = providerSettingKey(
     hiddenIdmSignInProvider,
     'clientSecret'
@@ -180,16 +188,15 @@ describe('IDM sign-in, with an IDM discovery URL but no client secret', () => {
 
     server = await startTestServer()
 
-    const { statusCode } = await server.inject({
-      method: 'GET',
-      url: idmPaths.signIn
-    })
-    expect(statusCode).toBe(statusCodes.notFound)
-    expect(warnLogs(settingsMissing)).toEqual([
-      {
-        fields: { missingSettings: [clientSecretKey] },
-        message: settingsMissing
-      }
+    expect(await statusCodesOfIdmPaths(server)).toEqual(
+      everyIdmPathAnswering(statusCodes.notFound)
+    )
+    expect(loggedWith(settingsMissing)).toEqual([
+      ecsLine({
+        level: 'warn',
+        message: settingsMissing,
+        fields: { tenant: { message: `missingSettings ${clientSecretKey}` } }
+      })
     ])
   })
 })
@@ -370,14 +377,28 @@ describe('IDM sign-in, with an IDM discovery URL', () => {
 describe('IDM sign-in, once IDM returns a sign-in', () => {
   const { getServer, completeSignIn, signInAndOpenSignedInPage } =
     startIdmSignInServer()
+  const { linesWithMessage: loggedWith } = recordCdpCheckedLines()
 
-  test('Should redirect a verified sign-in to the signed-in page', async () => {
+  test('Should redirect a verified sign-in to the signed-in page and log it with the IDM user and correlation ids and the request', async () => {
+    const signInCompleted = 'IDM sign-in completed'
+
     const { statusCode, headers } = await completeSignIn({
       idToken: idTokenSignedWith(signingKey)
     })
 
     expect(statusCode).toBe(statusCodes.redirectFound)
     expect(headers.location).toBe(idmPaths.signedIn)
+    expect(loggedWith(signInCompleted)).toEqual([
+      requestLine({
+        level: 'info',
+        message: signInCompleted,
+        path: idmPaths.callback,
+        fields: {
+          user: { id: 'contact-1' },
+          tenant: { message: 'correlationId correlation-1' }
+        }
+      })
+    ])
   })
 
   test('Should list every ID token claim with its value and the token response, and say the access token is the ID token', async () => {
@@ -429,9 +450,23 @@ describe('IDM sign-in, once IDM returns a sign-in', () => {
   })
 })
 
+const idmErrorLine = ({ path, extraFields = {} }) =>
+  requestLine({
+    level: 'error',
+    message: SIGN_IN_FAILED,
+    path,
+    fields: {
+      tenant: {
+        message: `idmError access_denied, idmErrorDescription ${IDM_ERROR_DESCRIPTION}`
+      },
+      ...extraFields
+    }
+  })
+
 describe('IDM sign-in, when the sign-in fails or ends', () => {
   const { getServer, completeSignIn, openSignedInPage } = startIdmSignInServer()
-  const { entriesWith: errorLogs } = recordModuleLoggerError()
+  const { linesWithMessage: loggedWith, levelledMessages } =
+    recordCdpCheckedLines()
 
   test('Should show the unable to sign in page, linking back to the start page, and log the error in full, when IDM returns an error', async () => {
     const { statusCode, payload } = await getServer().inject({
@@ -442,16 +477,13 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
     expect(statusCode).toBe(statusCodes.ok)
     expectUnableToSignInPage(payload)
     expect(payload).not.toContain(IDM_ERROR_DESCRIPTION)
-    expect(errorLogs(SIGN_IN_FAILED)).toEqual([
-      {
-        fields: {
-          err: expect.any(Error),
-          idmError: 'access_denied',
-          idmErrorDescription: IDM_ERROR_DESCRIPTION,
-          state: IDM_STATE
-        },
-        message: SIGN_IN_FAILED
-      }
+    expect(loggedWith(SIGN_IN_FAILED)).toEqual([
+      idmErrorLine({
+        path: idmPaths.callback,
+        extraFields: {
+          error: ecsError(new Error(`App rejected: ${IDM_ERROR_DESCRIPTION}`))
+        }
+      })
     ])
   })
 
@@ -464,46 +496,61 @@ describe('IDM sign-in, when the sign-in fails or ends', () => {
     expect(statusCode).toBe(statusCodes.ok)
     expectUnableToSignInPage(payload)
     expect(payload).not.toContain(IDM_ERROR_DESCRIPTION)
-    expect(errorLogs(SIGN_IN_FAILED)).toEqual([
-      {
-        fields: {
-          idmError: 'access_denied',
-          idmErrorDescription: IDM_ERROR_DESCRIPTION,
-          state: IDM_STATE
-        },
-        message: SIGN_IN_FAILED
-      }
+    expect(loggedWith(SIGN_IN_FAILED)).toEqual([
+      idmErrorLine({ path: idmPaths.signedOut })
     ])
   })
 
-  test('Should show the unable to sign in page, and log the refusal with the state and the IDM ids, when the ID token is signed by a key IDM does not serve', async () => {
-    const tokenRefused = 'IDM ID token refused'
-
+  test('Should show the unable to sign in page, and log the refusal with the IDM user and correlation ids, when the ID token is signed by a key IDM does not serve', async () => {
     const { payload } = await completeSignIn(
       { idToken: idTokenSignedWith(otherKey) },
       { state: IDM_STATE }
     )
 
     expectUnableToSignInPage(payload)
-    expect(errorLogs(tokenRefused)).toEqual([
-      {
+    expect(loggedWith(TOKEN_REFUSED)).toEqual([
+      requestLine({
+        level: 'error',
+        message: TOKEN_REFUSED,
+        path: idmPaths.callback,
         fields: {
-          err: expect.any(Error),
-          state: IDM_STATE,
-          contactId: 'contact-1',
-          sessionId: 'idm-session-1',
-          correlationId: 'correlation-1'
-        },
-        message: tokenRefused
-      }
+          user: { id: 'contact-1' },
+          tenant: { message: 'correlationId correlation-1' },
+          error: ecsError(new Error('No signing key other-key served'))
+        }
+      })
     ])
   })
 
-  test('Should send a visitor with no IDM sign-in from the signed-in page to the start page', async () => {
+  test('Should show the unable to sign in page and log one refusal with the decode error when the ID token cannot be decoded', async () => {
+    const { payload } = await completeSignIn({ idToken: 'not-a-jwt' })
+
+    expectUnableToSignInPage(payload)
+    expect(loggedWith(TOKEN_REFUSED)).toEqual([
+      requestLine({
+        level: 'error',
+        message: TOKEN_REFUSED,
+        path: idmPaths.callback,
+        fields: { error: ecsError(new Error('Invalid token structure')) }
+      })
+    ])
+    expect(
+      levelledMessages().filter(
+        ({ level }) => level === 'warn' || level === 'error'
+      )
+    ).toEqual([{ level: 'error', message: TOKEN_REFUSED }])
+  })
+
+  test('Should send a visitor with no IDM sign-in from the signed-in page to the start page and log it with the request', async () => {
+    const noSignIn = 'No IDM sign-in in the session, starting one'
+
     const { statusCode, headers } = await openSignedInPage('')
 
     expect(statusCode).toBe(statusCodes.redirectFound)
     expect(headers.location).toBe(idmPaths.signIn)
+    expect(loggedWith(noSignIn)).toEqual([
+      requestLine({ level: 'info', message: noSignIn, path: idmPaths.signedIn })
+    ])
   })
 
   test('Should show the signed-out page without a session', async () => {

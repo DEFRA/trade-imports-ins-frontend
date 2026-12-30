@@ -17,9 +17,9 @@ import {
   requiredIntegerInRange,
   requiredMaxText,
   requiredOneOf,
+  requiredPhone,
   requiredText,
   requiredTime,
-  ukPhone,
   validate,
   vehicleReg
 } from './index.js'
@@ -49,6 +49,12 @@ const EMAIL_MAX_LENGTH = 20
 const EMAIL_ADDRESS = 'alex@example.com'
 const BLOCKS_BLANK_WHITESPACE_AND_MISSING =
   'Should block blank, whitespace-only and missing values with the required message'
+
+const expectBlocksBlankWhitespaceAndMissing = (schema, field, message) => {
+  for (const payload of [{ [field]: '' }, { [field]: '   ' }, {}]) {
+    expect(run(schema, payload).errors).toEqual({ [field]: message })
+  }
+}
 
 describe('#requiredText — the sole save-blocking primitive', () => {
   const schema = requiredText('fullName', FULL_NAME_REQUIRED_MESSAGE)
@@ -110,7 +116,6 @@ describe('optional validators save blank (the mandate split)', () => {
   it.each([
     ['postcode', postcode('postcode')],
     ['registration', vehicleReg('registration')],
-    ['phone', ukPhone('phone')],
     ['year', integerInRange('year', { min: 1900, max: 2100 })],
     ['country', oneOf('country', ['england', 'wales'])],
     ['description', maxText('description', 200)],
@@ -144,21 +149,6 @@ describe('postcode / vehicleReg — format', () => {
     expect(
       run(vehicleReg('registration'), { registration: '1' }).errors
     ).toEqual({ registration: 'Enter a valid registration number' })
-  })
-})
-
-describe('#ukPhone — allow-list + digit count', () => {
-  it('Should accept a real UK number', () => {
-    expect(run(ukPhone('phone'), { phone: '07700 900123' }).errors).toBeNull()
-  })
-
-  it('Should reject letters and too-few-digit numbers', () => {
-    expect(run(ukPhone('phone'), { phone: 'call me' }).errors).toHaveProperty(
-      'phone'
-    )
-    expect(run(ukPhone('phone'), { phone: '12345' }).errors).toHaveProperty(
-      'phone'
-    )
   })
 })
 
@@ -245,15 +235,11 @@ describe('#requiredIntegerInRange — save-blocking whole number in a range', ()
   })
 
   it(BLOCKS_BLANK_WHITESPACE_AND_MISSING, () => {
-    expect(run(schema, { itemCount: '' }).errors).toEqual({
-      itemCount: COUNT_REQUIRED_MESSAGE
-    })
-    expect(run(schema, { itemCount: '   ' }).errors).toEqual({
-      itemCount: COUNT_REQUIRED_MESSAGE
-    })
-    expect(run(schema, {}).errors).toEqual({
-      itemCount: COUNT_REQUIRED_MESSAGE
-    })
+    expectBlocksBlankWhitespaceAndMissing(
+      schema,
+      'itemCount',
+      COUNT_REQUIRED_MESSAGE
+    )
   })
 
   it('Should reject non-numeric and out-of-range values with the invalid message', () => {
@@ -305,15 +291,11 @@ describe('#requiredMaxText — save-blocking text with a length cap', () => {
   })
 
   it('Should block blank, whitespace-only and missing values', () => {
-    expect(run(schema, { statusFlipField: '' }).errors).toEqual({
-      statusFlipField: FLIP_FIELD_REQUIRED_MESSAGE
-    })
-    expect(run(schema, { statusFlipField: '   ' }).errors).toEqual({
-      statusFlipField: FLIP_FIELD_REQUIRED_MESSAGE
-    })
-    expect(run(schema, {}).errors).toEqual({
-      statusFlipField: FLIP_FIELD_REQUIRED_MESSAGE
-    })
+    expectBlocksBlankWhitespaceAndMissing(
+      schema,
+      'statusFlipField',
+      FLIP_FIELD_REQUIRED_MESSAGE
+    )
   })
 
   it('Should reject text over the cap with the length message', () => {
@@ -349,13 +331,11 @@ describe('#requiredEmail — save-blocking email address with a length cap', () 
   })
 
   it(BLOCKS_BLANK_WHITESPACE_AND_MISSING, () => {
-    expect(run(schema, { email: '' }).errors).toEqual({
-      email: EMAIL_REQUIRED_MESSAGE
-    })
-    expect(run(schema, { email: '   ' }).errors).toEqual({
-      email: EMAIL_REQUIRED_MESSAGE
-    })
-    expect(run(schema, {}).errors).toEqual({ email: EMAIL_REQUIRED_MESSAGE })
+    expectBlocksBlankWhitespaceAndMissing(
+      schema,
+      'email',
+      EMAIL_REQUIRED_MESSAGE
+    )
   })
 
   it.each(['not-an-email', 'alex@', '@example.com', 'alex example.com'])(
@@ -408,6 +388,58 @@ describe('#maxEmail — optional email address with a length cap', () => {
     expect(
       run(schema, { email: 'A'.repeat(EMAIL_MAX_LENGTH + 1) }).errors
     ).toEqual({ email: EMAIL_MAX_LENGTH_MESSAGE })
+  })
+})
+
+describe('#requiredPhone — save-blocking phone number with a length cap', () => {
+  const PHONE_REQUIRED_MESSAGE = 'Enter a phone number'
+  const PHONE_MAX_LENGTH_MESSAGE = 'Phone number must be 20 characters or fewer'
+  const PHONE_FORMAT_MESSAGE =
+    'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192'
+  const PHONE_MAX_LENGTH = 20
+  const schema = requiredPhone('phone', PHONE_MAX_LENGTH, {
+    required: PHONE_REQUIRED_MESSAGE,
+    maxLength: PHONE_MAX_LENGTH_MESSAGE,
+    format: PHONE_FORMAT_MESSAGE
+  })
+
+  it('Should accept a number at the cap using digits, spaces and + ( ) - and hand it back trimmed', () => {
+    const atCap = '+44 (0)1632-960 0011'
+
+    const { errors, value } = run(schema, { phone: `  ${atCap}  ` })
+
+    expect(atCap).toHaveLength(PHONE_MAX_LENGTH)
+    expect(errors).toBeNull()
+    expect(value.phone).toBe(atCap)
+  })
+
+  it.each(['abcdef', '01632 960 00x', '01632.960.001', '#01632960001'])(
+    'Should reject the phone number %s with the format message',
+    (phone) => {
+      expect(run(schema, { phone }).errors).toEqual({
+        phone: PHONE_FORMAT_MESSAGE
+      })
+    }
+  )
+
+  it('Should reject allowed characters over the cap with the length message', () => {
+    expect(
+      run(schema, { phone: '1'.repeat(PHONE_MAX_LENGTH + 1) }).errors
+    ).toEqual({ phone: PHONE_MAX_LENGTH_MESSAGE })
+  })
+
+  it('Should tell an over-long value holding letters about its length, not its characters', () => {
+    expect(
+      run(schema, { phone: 'A'.repeat(PHONE_MAX_LENGTH + 1) }).errors
+    ).toEqual({ phone: PHONE_MAX_LENGTH_MESSAGE })
+  })
+
+  it(BLOCKS_BLANK_WHITESPACE_AND_MISSING, () => {
+    expectBlocksBlankWhitespaceAndMissing(
+      schema,
+      'phone',
+      PHONE_REQUIRED_MESSAGE
+    )
   })
 })
 
@@ -590,15 +622,11 @@ describe('#requiredDateTextInRange — save-blocking date text in bounds', () =>
   })
 
   it(BLOCKS_BLANK_WHITESPACE_AND_MISSING, () => {
-    expect(run(schema, { arrivalDate: '' }).errors).toEqual({
-      arrivalDate: ARRIVAL_DATE_REQUIRED_MESSAGE
-    })
-    expect(run(schema, { arrivalDate: '   ' }).errors).toEqual({
-      arrivalDate: ARRIVAL_DATE_REQUIRED_MESSAGE
-    })
-    expect(run(schema, {}).errors).toEqual({
-      arrivalDate: ARRIVAL_DATE_REQUIRED_MESSAGE
-    })
+    expectBlocksBlankWhitespaceAndMissing(
+      schema,
+      'arrivalDate',
+      ARRIVAL_DATE_REQUIRED_MESSAGE
+    )
   })
 
   it('Should pass a date inside the bounds and leave the text untouched', () => {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 
 import { config } from '../../../../config/config.js'
 import {
@@ -7,10 +7,18 @@ import {
   addressPath,
   addressDeletePath,
   addressEditPath,
-  MALFORMED_ADDRESS_ID
+  DESTINATION_TAB_PATH,
+  MALFORMED_ADDRESS_ID,
+  ORIGIN_OR_CONSIGNOR_TAB_PATH
 } from '../../../common/test-helpers/address-book-requests.js'
-import { restoreConfigAfterEach } from '../../../common/test-helpers/restore-config-after-each.js'
 import {
+  cdpCheckedRecordingLogger,
+  requestLine
+} from '../../../common/test-helpers/ecs-log-lines.js'
+import { recordRequestLogFields } from '../../../common/helpers/logging/request-log-fields.js'
+import { setConfigForDescribe } from '../../../common/test-helpers/test-config.js'
+import {
+  addressTabPathOf,
   deadLinkDestination,
   editLeaveDestinationOf,
   landsOnAddressBook,
@@ -18,14 +26,6 @@ import {
   returnDestinationOf,
   pathWithReturn
 } from './return-to.js'
-
-const mockLoggerInfo = vi.fn()
-
-vi.mock('../../../common/helpers/logging/logger.js', () => ({
-  createLogger: () => ({
-    info: (...args) => mockLoggerInfo(...args)
-  })
-}))
 
 const OTHER_ADDRESS_ID = '111111111111111111111111'
 const ANIMALS_FRONTEND_ORIGIN = new URL(
@@ -41,14 +41,18 @@ const LIVE_ANIMALS_PICKER_PATH =
 const OTHER_ORIGIN_URL = 'https://evil.example/live-animals'
 const BACKSLASH_PATH = '/\\evil.example'
 
-const requestWithReturn = (returnQuery) => ({ query: { return: returnQuery } })
+const REQUEST_PATH = '/address-book/x'
 
-restoreConfigAfterEach(['stubMode'])
+const requestWithReturn = (returnQuery) => {
+  const logger = cdpCheckedRecordingLogger()
+  recordRequestLogFields(logger, {
+    url: { path: REQUEST_PATH },
+    http: { request: { method: 'GET', id: '1:request' } }
+  })
+  return { path: REQUEST_PATH, query: { return: returnQuery }, logger }
+}
 
-beforeEach(() => {
-  config.set('stubMode', false)
-  mockLoggerInfo.mockClear()
-})
+setConfigForDescribe({ stubMode: false })
 
 describe('#honouredReturnOf', () => {
   test.each(['/', '/address-book?page=2'])(
@@ -138,30 +142,39 @@ describe('#honouredReturnOf', () => {
 })
 
 describe('#honouredReturnOf refusal log', () => {
-  const REQUEST_PATH = '/address-book/x'
-
-  const refuse = (requestedReturn) =>
-    honouredReturnOf({
+  const refusalLine = ({ requestedReturn, reason }) =>
+    requestLine({
+      level: 'info',
+      message: 'Return query refused, ignoring it',
       path: REQUEST_PATH,
-      query: { return: requestedReturn }
+      fields: {
+        event: { reason },
+        tenant: { message: `requestedReturn ${requestedReturn}` }
+      }
     })
 
+  const refuse = (requestedReturn) => {
+    const request = requestWithReturn(requestedReturn)
+    honouredReturnOf(request)
+    return request.logger.entries
+  }
+
   test.each([
-    ['not a single value', ['/', '/x']],
-    ['unsafe characters', BACKSLASH_PATH],
+    ['not a single value', ['/', '/x'], '/,/x'],
+    ['unsafe characters', BACKSLASH_PATH, BACKSLASH_PATH],
     [
       'not an INS path, a live-animals path or an animals frontend URL',
+      OTHER_ORIGIN_URL,
       OTHER_ORIGIN_URL
     ]
   ])(
     'Should log the reason %s with the refused return',
-    (reason, requestedReturn) => {
-      refuse(requestedReturn)
+    (reason, requestedReturn, loggedReturn) => {
+      const written = refuse(requestedReturn)
 
-      expect(mockLoggerInfo).toHaveBeenCalledExactlyOnceWith(
-        { path: REQUEST_PATH, requestedReturn, reason },
-        'Return query refused, ignoring it'
-      )
+      expect(written).toEqual([
+        refusalLine({ requestedReturn: loggedReturn, reason })
+      ])
     }
   )
 
@@ -173,24 +186,22 @@ describe('#honouredReturnOf refusal log', () => {
     (_name, requestedReturn) => {
       config.set('stubMode', true)
 
-      refuse(requestedReturn)
+      const written = refuse(requestedReturn)
 
-      expect(mockLoggerInfo).toHaveBeenCalledExactlyOnceWith(
-        {
-          path: REQUEST_PATH,
+      expect(written).toEqual([
+        refusalLine({
           requestedReturn: new URL(requestedReturn, ANIMALS_FRONTEND_ORIGIN)
             .href,
           reason: 'animals frontend return refused in stub mode'
-        },
-        'Return query refused, ignoring it'
-      )
+        })
+      ])
     }
   )
 
   test('Should not log an honoured return', () => {
-    refuse('/')
+    const written = refuse('/')
 
-    expect(mockLoggerInfo).not.toHaveBeenCalled()
+    expect(written).toEqual([])
   })
 })
 
@@ -216,11 +227,13 @@ describe('#pathWithReturn', () => {
 })
 
 describe('#returnDestinationOf', () => {
+  const FALLBACK = '/fallback'
+
   test('Should give a return that is not one of the address’s own pages', () => {
-    expect(returnDestinationOf(ADDRESS_ID, '/')).toBe('/')
-    expect(returnDestinationOf(ADDRESS_ID, addressPath(OTHER_ADDRESS_ID))).toBe(
-      addressPath(OTHER_ADDRESS_ID)
-    )
+    expect(returnDestinationOf(ADDRESS_ID, '/', FALLBACK)).toBe('/')
+    expect(
+      returnDestinationOf(ADDRESS_ID, addressPath(OTHER_ADDRESS_ID), FALLBACK)
+    ).toBe(addressPath(OTHER_ADDRESS_ID))
   })
 
   test.each([
@@ -228,16 +241,45 @@ describe('#returnDestinationOf', () => {
     ['its view page', addressPath(ADDRESS_ID)],
     ['its edit page', addressEditPath(ADDRESS_ID)],
     ['its delete page with a query', `${addressDeletePath(ADDRESS_ID)}?x=1`]
-  ])('Should give the address book for %s', (_name, honouredReturn) => {
-    expect(returnDestinationOf(ADDRESS_ID, honouredReturn)).toBe(
-      addressBookPath()
+  ])('Should give the fallback for %s', (_name, honouredReturn) => {
+    expect(returnDestinationOf(ADDRESS_ID, honouredReturn, FALLBACK)).toBe(
+      FALLBACK
     )
   })
 
   test('Should give an animals frontend URL unchanged', () => {
-    expect(returnDestinationOf(ADDRESS_ID, LIVE_ANIMALS_URL)).toBe(
+    expect(returnDestinationOf(ADDRESS_ID, LIVE_ANIMALS_URL, FALLBACK)).toBe(
       LIVE_ANIMALS_URL
     )
+  })
+})
+
+describe('#addressTabPathOf', () => {
+  test.each([
+    [['PLACE_OF_ORIGIN', 'CONSIGNOR'], ORIGIN_OR_CONSIGNOR_TAB_PATH],
+    [['CONSIGNOR'], ORIGIN_OR_CONSIGNOR_TAB_PATH],
+    [['CONSIGNEE', 'PLACE_OF_DESTINATION'], DESTINATION_TAB_PATH],
+    [['IMPORTER'], DESTINATION_TAB_PATH]
+  ])('Should give the tab listing the roles %j', (roles, tabPath) => {
+    expect(addressTabPathOf(roles)).toBe(tabPath)
+  })
+
+  test.each([
+    [['CONSIGNOR', 'CONSIGNEE'], ORIGIN_OR_CONSIGNOR_TAB_PATH],
+    [['CONSIGNEE', 'CONSIGNOR'], DESTINATION_TAB_PATH]
+  ])(
+    'Should give the tab of the first role when the roles %j span tabs',
+    (roles, tabPath) => {
+      expect(addressTabPathOf(roles)).toBe(tabPath)
+    }
+  )
+
+  test.each([
+    ['an empty list', []],
+    ['undefined', undefined],
+    ['null', null]
+  ])('Should give the address book when the roles are %s', (_name, roles) => {
+    expect(addressTabPathOf(roles)).toBe(addressBookPath())
   })
 })
 

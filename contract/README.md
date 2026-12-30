@@ -7,10 +7,10 @@ trust our sign-in and know what a stub of IDM must copy.
 
 The suite runs against one of two IDMs:
 
-| `IDM_UNDER_TEST`     | IDM                                                                                                               | Needs                                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `stub` (the default) | the [IDM stub](https://github.com/DEFRA/customer-identity-performance-stub/tree/develop), running on your machine | Docker                                                      |
-| `cpdev`              | IDM in cpdev, signing in through Government Gateway                                                               | IDM client secrets and two Government Gateway test accounts |
+| `IDM_UNDER_TEST`     | IDM                                                                                     | Needs                                                       |
+| -------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `stub` (the default) | the [IDM stub](https://github.com/DEFRA/trade-imports-idm-stub), in the workspace stack | Docker and the workspace's `tim`                            |
+| `cpdev`              | IDM in cpdev, signing in through Government Gateway                                     | IDM client secrets and two Government Gateway test accounts |
 
 `npm test` does not run these tests. Run them with `npm run test:contract`
 from the repository root. GitHub Actions runs them too: see
@@ -43,8 +43,13 @@ from the repository root. GitHub Actions runs them too: see
   tests or the stub need to change.
 
 Each IDM's test users, and the claims their tokens should carry, are in
-`idm/idm-under-test.test-support.js`. The stub's users are in
-`idm/stub-accounts.test-support.js`.
+`idm/idm-under-test.test-support.js`. The stub's users are in its seed file,
+`data/accounts.json` in `trade-imports-idm-stub`; the claims their tokens
+should carry are in `idm/stub-users.test-support.js`. In the seed file, the
+users with several roles also hold `Finance Officer` for another service,
+and the employee of two organisations also belongs to a third whose only
+role is for another service, so the tests prove the stub returns only this
+service's roles and organisations.
 
 [`stub-signed-in-example.md`](stub-signed-in-example.md) shows the tokens
 the stub returns for its employee of two organisations, set out the way
@@ -103,59 +108,33 @@ test is an ordinary test.
 
 ### Start the stub
 
-You need Docker. The stub listens on port 3200. The workspace stack uses
-3200 too when it runs its own IDM stub under `--profile idm`, so stop that
-first with `tim docker down`.
+The suite runs against the workspace stack's IDM stub,
+`trade-imports-idm-stub`, on port 3200: our copy of the IDM team's stub. You
+need Docker and the workspace's `tim`.
 
-1. Clone the stub into a folder of your choice, and check out the commit
-   the suite is pinned to. The pin is `IDM_STUB_COMMIT` in
-   `.github/workflows/idm-contract-tests.yml`:
+From the workspace's root, whether or not the stack is running:
 
-   ```bash
-   git clone https://github.com/DEFRA/customer-identity-performance-stub.git
-   cd customer-identity-performance-stub
-   git checkout <IDM_STUB_COMMIT>
-   ```
+```bash
+tim docker up --profile idm
+```
 
-2. Create `.env` in that folder:
+This pulls the stub's `latest` image, and starts the stack's Redis with it.
+Add `--branch <branch>` to use the stub's branch image when it has one, or run
+`tim docker dev --with idm` to build it from the workspace's
+`repos/trade-imports-idm-stub`. The stub registers the suite's client
+(`ins-frontend-contract`, with the `http://localhost:3002/auth/callback`
+redirect). These are local test values, not secrets.
 
-   ```env
-   PORT=3200
-   PUBLIC_URL=http://localhost:3200
-   ADMIN_API_KEY=contract-test-admin-key
-   MONGO_URL=mongodb://mongoadmin:secret@db:27017/?authSource=admin
-   OIDC_CLIENTS=[{"client_id":"ins-frontend-contract","client_secret":"ins-frontend-contract-secret","redirect_uris":["http://localhost:3002/auth/callback"]}]
-   ```
+The suite is pinned to the stack's stub: `idm/idm-under-test.test-support.js`
+names its address (`http://localhost:3200`) directly. The stub's Admin API
+only reads accounts. The service's `/auth/next/stub-users` page reads it
+through `IDM_STUB_ADMIN_URL` and `IDM_STUB_ADMIN_API_KEY`; the suite does
+not call it.
 
-   These are local test values, not secrets. The tests expect exactly
-   these: the client ID and secret, the callback URL and the Admin API key.
-
-3. Create `docker-compose.ins-contract.yaml` in the same folder:
-
-   ```yaml
-   name: cidm-stub
-   services:
-     db:
-       # mongo:8, the stub's default, does not start on some Docker Desktop kernels
-       image: mongo:7.0
-       container_name: cidm-stub-contract-db
-       # the workspace stack already publishes 27017
-       ports: !reset []
-     cidm-stub:
-       container_name: cidm-stub-contract
-   ```
-
-4. Start it:
-
-   ```bash
-   docker compose -f docker-compose.yaml -f docker-compose.ins-contract.yaml up -d --wait
-   ```
-
-   It is ready when both containers report healthy.
-
-The stub loads its own example accounts when it starts. The tests do not
-use them: each test user's set-up writes its own account through the
-stub's Admin API before it signs in.
+The suite's users are in the stub's seed file, `data/accounts.json` in
+`trade-imports-idm-stub`, which the stub loads every time it starts. The
+tests write no account: they sign these users in over OpenID Connect and
+compare the tokens with the claims they expect.
 
 ### Run the tests
 
@@ -165,21 +144,10 @@ From this repository's root:
 npm run test:contract
 ```
 
-### Stop or reset the stub
+### Stop the stub
 
-From the stub's folder:
-
-- Stop it, keeping its data:
-
-  ```bash
-  docker compose -f docker-compose.yaml -f docker-compose.ins-contract.yaml down
-  ```
-
-- Stop it and delete its data, so it starts again from its example accounts:
-
-  ```bash
-  docker compose -f docker-compose.yaml -f docker-compose.ins-contract.yaml down -v
-  ```
+`tim docker down`, from the workspace's root, stops the whole stack, the
+stub included, and deletes its data.
 
 ## Run against IDM in cpdev
 
@@ -235,18 +203,21 @@ A run signs in to Government Gateway five times.
 ## In GitHub Actions
 
 `.github/workflows/idm-contract-tests.yml` runs the suite against the
-pinned stub and against IDM in cpdev, in two jobs.
+workspace stack's IDM stub and against IDM in cpdev, in two jobs.
 
-| When                                                                                                           | Against the stub | Against IDM in cpdev | A failure                                           |
-| -------------------------------------------------------------------------------------------------------------- | ---------------- | -------------------- | --------------------------------------------------- |
-| A pull request that changes `contract/`, `vitest.contract.config.js` or the workflow, which holds the stub pin | yes              | no                   | fails the pull request's `IDM contract tests` check |
-| Any other pull request                                                                                         | no               | no                   | `IDM contract tests` passes                         |
-| Daily at 06:00 UTC                                                                                             | yes              | yes                  | fails the run, and blocks nothing                   |
-| On demand, from the Actions tab or `gh workflow run`                                                           | yes              | yes                  | fails the run, and blocks nothing                   |
+| When                                                                                                                 | Against the stub | Against IDM in cpdev | A failure                                           |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------- | -------------------- | --------------------------------------------------- |
+| A pull request that changes `contract/`, `vitest.contract.config.js` or the workflow                                 | yes              | no                   | fails the pull request's `IDM contract tests` check |
+| Any other pull request                                                                                               | no               | no                   | `IDM contract tests` passes                         |
+| A workspace pull request that changes the stub or how tim starts it (its own workflow, in `trade-imports-workspace`) | yes              | no                   | fails that pull request's `IDM contract tests`      |
+| A `trade-imports-idm-stub` pull request, once its branch image publishes (its own workflow, in that repo)            | yes              | no                   | fails that pull request's `IDM contract tests`      |
+| Daily at 06:00 UTC                                                                                                   | yes              | yes                  | fails the run, and blocks nothing                   |
+| On demand, from the Actions tab or `gh workflow run`                                                                 | yes              | yes                  | fails the run, and blocks nothing                   |
 
 `IDM contract tests` reports on every pull request, so it can be a
-required check. On a pull request it reflects the pinned stub only, so a
-failure most likely comes from the change itself.
+required check. On a pull request it runs against the stub's `latest` image,
+or its image for the same branch name, so a failure most likely comes from
+the change itself.
 
 Real IDM never blocks a merge. Our end-to-end tests will rely on it in CDP
 test without blocking merges, so this service is held to the same rule. To
@@ -258,14 +229,23 @@ gh workflow run idm-contract-tests.yml --repo DEFRA/trade-imports-ins-frontend -
 ```
 
 Other pull requests skip the suite on purpose. The suite runs none of this
-service's code: its result depends only on the tests, the stub pin and IDM.
-A pull request that changes anything else cannot change that result, so a
-run there would only repeat the last one.
+service's code: its result depends only on the tests, the stub and IDM. A
+pull request that changes anything else cannot change that result, so a run
+there would only repeat the last one.
 
-The stub job checks the stub out at `IDM_STUB_COMMIT`, starts it with the
-`.env` and override above, and runs `npm run test:contract`. It needs no
-secrets. The stub has no releases yet, so the pin is a commit; bump it in a
-pull request, which runs the suite against the new stub.
+The stub job checks out `trade-imports-workspace` on the pull request's
+branch name, or `main` when the workspace has no such branch, starts its IDM
+stub with `tim docker up --branch <branch> --profile idm`, and runs
+`npm run test:contract`. It needs no secrets. The stub is the
+`trade-imports-idm-stub` image: its tag for the branch when the stub repo has
+published one, else `latest`. A workspace pull request that changes the stub
+or how tim starts it runs this suite against the stub it then starts: a change
+under `docker/stack/`, to tim's stack or `docker` command code or its
+packages, or to that workflow. A `trade-imports-idm-stub` pull request runs it
+once its "Publish Branch Image" run succeeds: the stub repo's
+`idm-contract-tests.yml` calls the workspace workflow with the pull request's
+branch name and reports `IDM contract tests` on that pull request. Both check
+this repository out on the same branch name, or `main`.
 
 The cpdev job runs `npm run test:contract` with `IDM_UNDER_TEST=cpdev`. It
 reads the seven values in [Before you start](#before-you-start) from
@@ -286,8 +266,8 @@ Pull requests check our tests against the stub, and the daily run checks
 that the stub and real IDM still behave that way, so we know the stub our
 end-to-end tests use signs users in like real IDM. Wrong assumptions and
 IDM changes show up on the pull request or in the daily run, not after a
-deployment to CDP test. They need only the stub, not the workspace stack,
-and no CDP test suite. Pact-style tests would need the IDM team to run
+deployment to CDP test. They need only the stack's IDM stub, not the rest
+of the stack, and no CDP test suite. Pact-style tests would need the IDM team to run
 them, and we do not control IDM.
 
 ## When a test fails
@@ -301,8 +281,14 @@ them, and we do not control IDM.
   on the account.
 - **"IDM returned an error to the callback"**: IDM refused the sign-in
   request. The message gives IDM's error and its description.
-- **"The stub's Admin API answered …"**: the stub is not running, or was
-  started without the `.env` above.
+- **`fetch failed`** when reading the discovery document: the stub is not
+  running. Start it with `tim docker up --profile idm`, as in
+  [Start the stub](#start-the-stub).
+- **"Sign-in ended at … instead of the callback"** with the stub's page
+  text "Enter a valid email address or CRN": the stub does not hold that
+  test user, so its image predates the seed file that does. Pull its
+  `latest` image, or start it with `--branch <branch>` for a branch that
+  changes the seed file.
 - **A claim, relationship or role does not match**: IDM sent back
   something different from what the test user should have. The failure
   shows the real values from the token, which for cpdev are the test

@@ -12,7 +12,10 @@ import {
   addressPath,
   BACK_LINK,
   COUNTRIES,
+  DESTINATION_TAB_PATH,
+  ORIGIN_OR_CONSIGNOR_TAB_PATH,
   addressDeletePath,
+  expectationsForRecordLines,
   expectRedirectTo,
   expectServerErrorPage,
   getPage,
@@ -23,9 +26,11 @@ import {
   serveAddressBookServerError,
   serveAddressNotFound,
   serveStoredAddress,
-  STORED_ADDRESS
+  STORED_ADDRESS,
+  STORED_DESTINATION_ADDRESS
 } from '../../../../common/test-helpers/address-book-requests.js'
 import { openEmptyAddressBookWithCookiesFrom } from '../../../../common/test-helpers/open-empty-address-book-with-cookies.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { ORGANISATION_ID } from '../../../../common/test-helpers/session-auth.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
 import { pathWithReturn } from '../return-to.js'
@@ -35,6 +40,9 @@ import {
 } from './delete.controller.js'
 
 const UK_NAME = 'United Kingdom'
+
+const { expectInfoLine, expectRefusedCallErrorLine } =
+  expectationsForRecordLines({ addressId: ADDRESS_ID })
 
 const getDelete = (server, sessionId, returnTo) =>
   getPage(
@@ -117,6 +125,7 @@ describe('#deletedSuccessMessage', () => {
 
 describe('GET /address-book/{addressId}/delete', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('Should render the confirmation with one Address summary row, the warning, Yes, delete and a No, cancel link', async () => {
     serveStoredAddress()
@@ -210,6 +219,10 @@ describe('GET /address-book/{addressId}/delete', () => {
       await getDelete(getServer(), 'delete-get-404'),
       addressBookPath()
     )
+    expectInfoLine(
+      linesWithMessage,
+      'Address not live, redirecting away from its delete page'
+    )
   })
 
   test('Should redirect to the address book for soft-deleted tombstones', async () => {
@@ -236,6 +249,11 @@ describe('GET /address-book/{addressId}/delete', () => {
     serveAddressBookServerError(addressApiPath(ADDRESS_ID))
 
     expectServerErrorPage(await getDelete(getServer(), 'delete-get-500'))
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to load address for delete',
+      'get-address'
+    )
   })
 
   describe('with a return', () => {
@@ -261,6 +279,7 @@ describe('GET /address-book/{addressId}/delete', () => {
 
 describe('POST /address-book/{addressId}/delete', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   const interceptDeleteOf = (addressId) =>
     addressBookApi().delete(addressApiPath(addressId))
@@ -288,6 +307,7 @@ describe('POST /address-book/{addressId}/delete', () => {
       addressBookPath()
     )
     deletion.expectNotSent()
+    expectInfoLine(linesWithMessage, 'Address not live, nothing to delete')
   })
 
   test('Should treat a 404 from the delete itself as already deleted', async () => {
@@ -301,6 +321,7 @@ describe('POST /address-book/{addressId}/delete', () => {
       addressBookPath()
     )
     expect(scope.isDone()).toBe(true)
+    expectInfoLine(linesWithMessage, 'Address already gone when deleted')
   })
 
   test('Should return 500 when the address book rejects the delete with a server error', async () => {
@@ -310,9 +331,14 @@ describe('POST /address-book/{addressId}/delete', () => {
     })
 
     expectServerErrorPage(await postDelete(getServer(), 'delete-post-500'))
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to delete address',
+      'delete-address'
+    )
   })
 
-  test('Should send the delete for the organisation and redirect to the address book', async () => {
+  test("Should send the delete for the organisation and redirect to the address's tab", async () => {
     serveStoredAddress()
     const scope = interceptDeleteOf(ADDRESS_ID)
       .matchHeader(ORGANISATION_ID_HEADER, ORGANISATION_ID)
@@ -320,9 +346,26 @@ describe('POST /address-book/{addressId}/delete', () => {
 
     expectRedirectTo(
       await postDelete(getServer(), 'delete-post-confirm'),
-      addressBookPath()
+      ORIGIN_OR_CONSIGNOR_TAB_PATH
     )
     expect(scope.isDone()).toBe(true)
+  })
+
+  test('Should redirect to the destination tab and show the deleted banner after deleting a destination address', async () => {
+    serveStoredAddress(STORED_DESTINATION_ADDRESS)
+    interceptDeleteOf(ADDRESS_ID).reply(statusCodes.noContent)
+
+    const response = await postDelete(getServer(), 'delete-post-destination')
+
+    expectRedirectTo(response, DESTINATION_TAB_PATH)
+    const listResponse = await openEmptyAddressBookWithCookiesFrom(
+      getServer(),
+      'delete-post-destination',
+      response.headers
+    )
+    expect(load(listResponse.result)(BANNER).text()).toContain(
+      `${STORED_DESTINATION_ADDRESS.name} address deleted`
+    )
   })
 
   test('Should show the address deleted banner naming the address on the address book after a delete', async () => {
@@ -347,7 +390,7 @@ describe('POST /address-book/{addressId}/delete', () => {
 
     const response = await postDelete(getServer(), 'delete-post-banner-unnamed')
 
-    expectRedirectTo(response, addressBookPath())
+    expectRedirectTo(response, ORIGIN_OR_CONSIGNOR_TAB_PATH)
     const listResponse = await openEmptyAddressBookWithCookiesFrom(
       getServer(),
       'delete-post-banner-unnamed',
@@ -388,8 +431,8 @@ describe('POST /address-book/{addressId}/delete', () => {
       expect(load(listResponse.result)(BANNER)).toHaveLength(0)
     })
 
-    test("Should land on the address book for a return to the deleted address's own page", async () => {
-      serveStoredAddress()
+    test("Should land on the address's tab for a return to the deleted address's own page", async () => {
+      serveStoredAddress(STORED_DESTINATION_ADDRESS)
       interceptDeleteOf(ADDRESS_ID).reply(statusCodes.noContent)
 
       expectRedirectTo(
@@ -398,7 +441,17 @@ describe('POST /address-book/{addressId}/delete', () => {
           'delete-post-return-own-page',
           addressPath(ADDRESS_ID)
         ),
-        addressBookPath()
+        DESTINATION_TAB_PATH
+      )
+    })
+
+    test("Should land on an INS return rather than the address's tab", async () => {
+      serveStoredAddress(STORED_DESTINATION_ADDRESS)
+      interceptDeleteOf(ADDRESS_ID).reply(statusCodes.noContent)
+
+      expectRedirectTo(
+        await postDelete(getServer(), 'delete-post-return-beats-tab', '/'),
+        '/'
       )
     })
 

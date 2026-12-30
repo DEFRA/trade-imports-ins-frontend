@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { config } from '../../../config/config.js'
-import { restoreConfigAfterEach } from '../../common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../../common/test-helpers/test-config.js'
 import { startRealModeServer } from '../../common/test-helpers/test-server.js'
 import { unauthorisedPage } from '../auth/page.js'
 import { addressEditPage } from '../features/address-book/edit/page.js'

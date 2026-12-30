@@ -9,7 +9,7 @@ import {
   privateTransporterPath,
   transporterTypePath
 } from '../../../shared/paths.js'
-import { createLogger } from '../../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import { TRANSPORTER_TYPES } from '../../../services/transporters/index.js'
 import { transporterTypeBackHref } from '../transporter-navigation.js'
 import {
@@ -22,7 +22,6 @@ import { copy as cy } from '../copy/copy.cy.js'
 
 const view = 'address-book/transporter/transporter-type'
 const copy = copyFor({ en, cy })
-const logger = createLogger()
 
 const transporterTypeRules = () =>
   requiredOneOf(
@@ -60,10 +59,9 @@ const buildView = (toolkit, { selectedType, errors = {} }) =>
 const get = (request, toolkit) => {
   if (isTransporterTypeStart(request.query)) {
     clearTransporterAddInProgress(request)
-    logger.info(
+    request.logger.info(
       {
-        organisationId: kit.requireOrganisationId(request),
-        path: request.path
+        ...tenantFields({ organisationId: kit.requireOrganisationId(request) })
       },
       'Starting a new transporter, clearing the transporter being added'
     )

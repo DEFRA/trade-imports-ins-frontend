@@ -1,14 +1,6 @@
 import Jwt from '@hapi/jwt'
 import nock from 'nock'
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  test,
-  vi
-} from 'vitest'
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import {
   hiddenIdmSignInProvider,
@@ -26,7 +18,10 @@ import {
   runInRealMode,
   runInStubMode
 } from '../server/common/test-helpers/real-mode.js'
-import { restoreConfigAfterEach } from '../server/common/test-helpers/restore-config-after-each.js'
+import {
+  restoreConfigAfterEach,
+  setConfigForDescribe
+} from '../server/common/test-helpers/test-config.js'
 import {
   discoveryUrlRequest,
   runAgainstServedOidcDiscovery,
@@ -62,16 +57,6 @@ const testSettings = {
   [settingKey('policy')]: 'policy-abc',
   [settingKey('refreshTokens')]: true,
   'auth.cookieName': AUTH_COOKIE_NAME
-}
-
-const applyTestSettings = () => {
-  restoreConfigAfterEach(Object.keys(testSettings))
-
-  beforeEach(() => {
-    for (const [key, value] of Object.entries(testSettings)) {
-      config.set(key, value)
-    }
-  })
 }
 
 const tokenExpiringIn = (ttlSec, payload = {}) =>
@@ -181,19 +166,19 @@ describe('#authPlugin, in stub mode', () => {
 describe('#authPlugin, when Defra ID discovery fails', () => {
   runInRealMode()
 
-  test('Should refuse to start, naming the discovery URL and the attempts made', async () => {
+  test('Should refuse to start when Defra ID discovery keeps failing', async () => {
     discoveryUrlRequest({ persist: true }).reply(
       statusCodes.internalServerError
     )
 
     await expect(startServerPastDiscoveryRetries()).rejects.toThrow(
-      `OIDC discovery at ${config.get(settingKey('oidcDiscoveryUrl'))} failed after 4 attempts`
+      'OIDC discovery failed'
     )
   })
 })
 
 describe('#getBellOptions', () => {
-  applyTestSettings()
+  setConfigForDescribe(testSettings)
 
   const oidcConfig = {
     authorization_endpoint: 'https://idp.example.com/auth',
@@ -300,10 +285,9 @@ describe('#getBellOptions', () => {
 })
 
 describe('#getCookieOptions', () => {
-  applyTestSettings()
-  runAgainstServedOidcDiscovery(mockOidcConfig, {
-    restoringConfigKeys: ['stubMode']
-  })
+  setConfigForDescribe(testSettings)
+  runAgainstServedOidcDiscovery(mockOidcConfig)
+  restoreConfigAfterEach(['stubMode'])
 
   test('Should use the configured auth cookie name', () => {
     expect(getCookieOptions().cookie.name).toBe(AUTH_COOKIE_NAME)

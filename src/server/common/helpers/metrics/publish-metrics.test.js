@@ -8,11 +8,11 @@ import {
   EMF_TEST_NAMESPACE,
   recordEmfDocuments
 } from '../../test-helpers/emf-documents.js'
-import { recordEcsLogLines } from '../../test-helpers/ecs-log-lines.js'
+import { recordCdpCheckedLines } from '../../test-helpers/ecs-log-lines.js'
 import { stubMetricsFlush } from '../../test-helpers/stub-metrics-flush.js'
 
 describe('publish metrics', () => {
-  const ecsLog = recordEcsLogLines()
+  const ecsLog = recordCdpCheckedLines()
   const emf = recordEmfDocuments()
 
   test('counting an event publishes a count of 1 with exactly the dimensions given', async () => {
@@ -61,14 +61,10 @@ describe('publish metrics', () => {
     const [line] = ecsLog.lines()
     expect(line['log.level']).toBe('warn')
     expect(line.message).toBe('Could not publish metrics')
-    expect(line.dimensions).toEqual({
-      dependency: 'address-book',
-      operation: 'list-addresses'
+    expect(line.tenant).toEqual({
+      message:
+        'metricNames external.call.duration,external.call.failure, dependency address-book, operation list-addresses'
     })
-    expect(line.metrics).toEqual([
-      'external.call.duration',
-      'external.call.failure'
-    ])
     expect(line.error.message).toBe('agent unavailable')
   })
 })

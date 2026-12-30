@@ -3,7 +3,6 @@ import { describe, expect, test } from 'vitest'
 
 import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
-  addressBookPath,
   COUNTRIES,
   expectRedirectTo,
   expectServerErrorPage,
@@ -17,7 +16,8 @@ import {
   serveStoredTransporter,
   serveTransporterNotFound,
   STORED_TRANSPORTER,
-  transporterApiPath
+  transporterApiPath,
+  TRANSPORTER_TAB_PATH
 } from '../../../../common/test-helpers/address-book-requests.js'
 import { addressBookApi } from '../../../../common/test-helpers/real-mode.js'
 import { textOf } from '../../../../common/test-helpers/rendered-text.js'
@@ -28,7 +28,6 @@ import { copy } from '../copy/copy.en.js'
 
 const TRANSPORTER_ID = STORED_TRANSPORTER.id
 const EDIT_PATH = transporterEditPath(TRANSPORTER_ID)
-const TRANSPORTER_TAB = `${addressBookPath()}?addressType=TRANSPORTER`
 const BACK_LINK = '.govuk-back-link'
 const INS_HOME = '/'
 const UPDATED_NAME = 'Highland Haulage and Sons Ltd'
@@ -150,7 +149,7 @@ describe('GET /address-book/transporter/{id}/edit', () => {
 
     expectRedirectTo(
       await getPage(getServer(), EDIT_PATH, 'transporter-edit-not-live'),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -159,7 +158,7 @@ describe('GET /address-book/transporter/{id}/edit', () => {
 
     expectRedirectTo(
       await getPage(getServer(), EDIT_PATH, 'transporter-edit-tombstone'),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -172,7 +171,7 @@ describe('GET /address-book/transporter/{id}/edit', () => {
         EDIT_PATH,
         'transporter-edit-other-org'
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -183,7 +182,7 @@ describe('GET /address-book/transporter/{id}/edit', () => {
         transporterEditPath(MALFORMED_ADDRESS_ID),
         'transporter-edit-malformed'
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -218,7 +217,7 @@ describe('POST /address-book/transporter/{id}/edit', () => {
       VALID_PRIVATE_PAYLOAD
     )
 
-    expectRedirectTo(response, TRANSPORTER_TAB)
+    expectRedirectTo(response, TRANSPORTER_TAB_PATH)
     expect(scope.isDone()).toBe(true)
     expect(sent).toEqual({ ...VALID_PRIVATE_PAYLOAD, type: 'PRIVATE' })
   })
@@ -343,7 +342,7 @@ describe('POST /address-book/transporter/{id}/edit', () => {
         'transporter-edit-post-not-live',
         VALID_PRIVATE_PAYLOAD
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
     update.expectNotSent()
   })

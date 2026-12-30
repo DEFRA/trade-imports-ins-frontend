@@ -1,8 +1,11 @@
-import { beforeEach, describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 
 import { config } from '../../../../../config/config.js'
-import { recordModuleLoggerWarn } from '../../../../common/test-helpers/module-logger-lines.js'
-import { restoreConfigAfterEach } from '../../../../common/test-helpers/restore-config-after-each.js'
+import {
+  ecsLine,
+  recordCdpCheckedLines
+} from '../../../../common/test-helpers/ecs-log-lines.js'
+import { setConfigForDescribe } from '../../../../common/test-helpers/test-config.js'
 import {
   buildDashboardQueryString,
   buildNotificationLink,
@@ -15,11 +18,7 @@ const ANIMALS_BASE_URL = 'http://localhost:3000'
 const REFERENCE_NUMBER = 'GBN-AG-26-000001'
 const LAST_UPDATED_OLDEST_FIRST = 'lastUpdated,asc'
 
-restoreConfigAfterEach([ANIMALS_BASE_URL_KEY])
-
-beforeEach(() => {
-  config.set(ANIMALS_BASE_URL_KEY, ANIMALS_BASE_URL)
-})
+setConfigForDescribe({ [ANIMALS_BASE_URL_KEY]: ANIMALS_BASE_URL })
 
 describe('#buildDashboardQueryString', () => {
   test('is empty with no arguments', () => {
@@ -95,7 +94,7 @@ describe('#buildNotificationLink', () => {
 })
 
 describe('#mapNotificationRows', () => {
-  const { entries: warned } = recordModuleLoggerWarn()
+  const { lines } = recordCdpCheckedLines()
 
   test('maps backend fields to row view-model, resolving country names and building the link', () => {
     const rows = mapNotificationRows(
@@ -148,15 +147,16 @@ describe('#mapNotificationRows', () => {
     ])
 
     expect(row.arrivalDate).toBe('')
-    expect(warned).toEqual([
-      {
-        fields: {
-          referenceNumber: REFERENCE_NUMBER,
-          arrivalDate: '2026-02-30'
-        },
+    expect(lines()).toEqual([
+      ecsLine({
+        level: 'warn',
         message:
-          'Arrival date from the backend is not a calendar date, showing it blank'
-      }
+          'Arrival date from the backend is not a calendar date, showing it blank',
+        fields: {
+          event: { reference: REFERENCE_NUMBER },
+          tenant: { message: 'arrivalDate 2026-02-30' }
+        }
+      })
     ])
   })
 
@@ -169,7 +169,7 @@ describe('#mapNotificationRows', () => {
       }
     ])
 
-    expect(warned).toEqual([])
+    expect(lines()).toEqual([])
   })
 
   test('shows a missing arrival date blank without warning', () => {
@@ -178,6 +178,6 @@ describe('#mapNotificationRows', () => {
     ])
 
     expect(row.arrivalDate).toBe('')
-    expect(warned).toEqual([])
+    expect(lines()).toEqual([])
   })
 })

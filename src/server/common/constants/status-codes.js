@@ -9,6 +9,7 @@ export const statusCodes = {
   notFound: 404,
   imATeapot: 418,
   payloadTooLarge: 413,
+  unprocessableEntity: 422,
   internalServerError: 500,
   serviceUnavailable: 503,
   gatewayTimeout: 504

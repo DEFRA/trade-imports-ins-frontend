@@ -2,6 +2,7 @@ import { expect } from '@playwright/test'
 
 import { DEFAULT_ADDRESS_BOOK_TAB, resolveTab } from '../address-book-tabs.js'
 import { addressBookPath } from '../../../shared/paths.js'
+import { copy } from '../copy/copy.en.js'
 import { signInAndOpen } from '../../../../../../fit/sign-in.js'
 
 import {
@@ -74,6 +75,15 @@ export const expectAddressBookList = async (page) => {
   await expect(
     page.getByRole('heading', { level: 1, name: 'Address book' })
   ).toBeVisible()
+}
+
+export const expectAddressBookTabSelected = async (page, addressType) => {
+  await expect(page).toHaveURL(
+    `${addressBookPath()}?${new URLSearchParams({ addressType })}`
+  )
+  await expect(selectedTabOf(page)).toHaveText(
+    copy.list.tabs[addressType].label
+  )
 }
 
 export const resultsLineOf = (page) =>

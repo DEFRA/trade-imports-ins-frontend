@@ -8,7 +8,7 @@ import {
   normalisedText,
   textsOf
 } from '../../common/test-helpers/rendered-text.js'
-import { restoreConfigAfterEach } from '../../common/test-helpers/restore-config-after-each.js'
+import { restoreConfigAfterEach } from '../../common/test-helpers/test-config.js'
 import { sessionAuth } from '../../common/test-helpers/session-auth.js'
 import {
   insBackendApi,

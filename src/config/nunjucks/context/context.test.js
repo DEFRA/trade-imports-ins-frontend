@@ -1,7 +1,12 @@
 import { vi } from 'vitest'
 
+import {
+  ecsError,
+  ecsLine,
+  recordCdpCheckedLines
+} from '../../../server/common/test-helpers/ecs-log-lines.js'
+
 const mockReadFileSync = vi.fn()
-const mockLoggerError = vi.fn()
 
 vi.mock('node:fs', async () => {
   const nodeFs = await import('node:fs')
@@ -11,9 +16,6 @@ vi.mock('node:fs', async () => {
     readFileSync: () => mockReadFileSync()
   }
 })
-vi.mock('../../../server/common/helpers/logging/logger.js', () => ({
-  createLogger: () => ({ error: (...args) => mockLoggerError(...args) })
-}))
 
 const expectedContext = {
   assetPath: '/public/assets',
@@ -31,7 +33,6 @@ const expectedContext = {
 describe('context and cache', () => {
   beforeEach(() => {
     mockReadFileSync.mockReset()
-    mockLoggerError.mockReset()
     vi.resetModules()
   })
 
@@ -120,25 +121,36 @@ describe('context and cache', () => {
 
     describe('When webpack manifest file read fails', () => {
       const readError = new Error('ENOENT: no such file or directory')
+      const ecsLog = recordCdpCheckedLines({ resetModules: 'beforeAll' })
       let contextImport
 
       beforeAll(async () => {
         contextImport = await import('./context.js')
       })
 
-      beforeEach(() => {
+      beforeEach(async () => {
         mockReadFileSync.mockImplementation(() => {
           throw readError
         })
 
-        return contextImport.context(mockRequest)
+        await contextImport.context(mockRequest)
       })
 
-      test('Should log the read error with the manifest file name', () => {
-        expect(mockLoggerError).toHaveBeenCalledWith(
-          { err: readError },
-          'Could not read Webpack assets-manifest.json'
-        )
+      test('Should log the read error with the manifest path', () => {
+        expect(ecsLog.lines()).toEqual([
+          ecsLine({
+            level: 'error',
+            message: 'Webpack manifest could not be read',
+            fields: {
+              error: ecsError(readError),
+              tenant: {
+                message: expect.stringMatching(
+                  /^manifestPath \/.+\/\.public\/assets-manifest\.json$/
+                )
+              }
+            }
+          })
+        ])
       })
     })
   })
@@ -216,7 +228,6 @@ describe('When auth.enabled is set to false', () => {
   beforeEach(() => {
     vi.resetModules()
     mockReadFileSync.mockReset()
-    mockLoggerError.mockReset()
   })
   test('returns authEnabled=false in context', async () => {
     vi.doMock('../../config.js', async (importOriginal) => {

@@ -1,7 +1,7 @@
 import { ADDRESS_TYPES } from '../../services/address-book/index.js'
 import { addressTypePath, transporterTypePath } from '../../shared/paths.js'
 import { copyFor } from '../../shared/copy.js'
-import { createLogger } from '../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../common/helpers/logging/log-fields.js'
 import * as kit from '../../shared/kit.js'
 import { TRANSPORTER_TYPES } from '../../services/transporters/index.js'
 import { addressBookPageHref } from './view-model/list.js'
@@ -10,7 +10,6 @@ import { copy as en } from './copy/copy.en.js'
 import { copy as cy } from './copy/copy.cy.js'
 
 const copy = copyFor({ en, cy })
-const logger = createLogger()
 
 export const transporterTypeBackHref = () => addressTypePath()
 
@@ -36,11 +35,12 @@ export const redirectUnlessOwnTransporterType = (
   if (storedTransporterType === transporterType) {
     return undefined
   }
-  logger.info(
+  request.logger.info(
     {
-      organisationId: kit.requireOrganisationId(request),
-      path: request.path,
-      storedTransporterType
+      ...tenantFields({
+        organisationId: kit.requireOrganisationId(request),
+        storedTransporterType
+      })
     },
     'No transporter type chosen that this form serves, sending the user to choose one'
   )

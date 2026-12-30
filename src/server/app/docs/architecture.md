@@ -34,7 +34,48 @@ the service's allowlist in `cdp-tenant-config`. Calls to every other host,
 the Defra ID stub's included, go direct. It keeps what IDM returned in the
 yar session for its own signed-in page, and never writes the auth cache or
 the session cookie, so the rest of the service keeps the stub or
-Defra ID identity. Last comes [`router.js`](../../router.js), which registers
+Defra ID identity.
+
+Next, whatever the mode, it registers the sign-in under `/auth/next`
+([`next-sign-in.js`](../../auth/next-sign-in.js)), the INS front door for
+the auth service, `trade-imports-auth`. It serves its routes only when both
+`TRADE_IMPORTS_AUTH_URL` and `INS_PUBLIC_BASE_URL` are set, and otherwise logs
+why. It does no OpenID Connect itself: `/auth/next/sign-in` asks the auth
+service to begin a sign-in, sets the `__Host-ins-signin-binding` cookie to
+last until the binding expiry the auth service answers with, and sends the
+browser to the authorize URL it answers with; `/auth/next/callback` asks the
+auth service to complete it, then sets the `__Host-ins-session` cookie to last
+until the session expiry it answers with, and sends the browser to the return
+path. Every redirect back into INS goes to `INS_PUBLIC_BASE_URL`, the routing proxy's
+address, never to a host from the request. A return path is honoured only
+when `getSafeRedirect` keeps it and it is outside `/auth/`; otherwise the
+user returns to the dashboard. The auth service's refusals choose the
+answer: `sign-in-unknown` and `sign-in-refused` start the sign-in again,
+`access-refused` shows a page offering to choose another organisation, and
+`sign-in-inconsistent` shows the unable-to-sign-in page; each refusal is
+logged at warn with its code. `/auth/next/sign-in` passes two optional query
+parameters on: `relationshipId`, which asks IDM to pre-select that
+organisation, and `forceReselection`, which asks IDM to show its organisation
+picker again. The access-refused page's button to choose another organisation
+sets `forceReselection=true`; the IDM stub ignores it. Whether the sign-in is
+served, and its URL with those parameters, each have one owner in
+`next-sign-in.js`: `isNextSignInOn()` and `signInUrl(query)`. Nothing else in the service reads the two cookies yet. The API
+it calls is described in `trade-imports-auth`'s
+[`docs/openapi/api-contract.locked.yaml`](https://github.com/DEFRA/trade-imports-auth/blob/main/docs/openapi/api-contract.locked.yaml).
+
+Then it registers the IDM stub's users page
+([`idm-stub-users.js`](../../auth/idm-stub-users.js)), which stands in for the
+organisation picker the IDM stub does not have. When `IDM_STUB_ADMIN_URL` is
+set and the sign-in under `/auth/next` is on, `/auth/next/stub-users` lists a
+row for each user and organisation the stub holds, read from its Admin API,
+and each row links to `/auth/next/sign-in` on `INS_PUBLIC_BASE_URL` with
+that organisation's `relationshipId`, so the binding cookie is set on the
+origin the callback returns to. The tester then enters the user's email address on the
+stub's own login page. Where real IDM is used (`ENVIRONMENT` is `ext-test`
+or `prod`), the service refuses to start with
+`IDM_STUB_ADMIN_URL` set. Delete the page when the stub has a picker.
+
+Last comes [`router.js`](../../router.js), which registers
 `health`, then — only when `auth.enabled` — the application plugin, then
 static files.
 
@@ -99,11 +140,17 @@ status-keyed message from `sharedCopy.errorPage`.
 signInUrl })`, which renders `unauthorised.njk` with
 `base(sharedCopy.unauthorised.title)` and a try-again link to the
 `signInUrl` it is given: `/auth/sign-in` from the auth controller,
-`/auth/idm/sign-in` from the IDM sign-in. The IDM sign-in's own pages
-(`idm-sign-in.njk`, `idm-signed-in.njk`, `idm-signed-out.njk`) are internal
-test pages, in English only, with their text in the templates and in
-`idm-sign-in.js` (the page titles, which are also the headings, and the
-token-response row labels), not in `copy.en.js`/`copy.cy.js`.
+`/auth/idm/sign-in` from the IDM sign-in, and `/auth/next/sign-in` on
+`INS_PUBLIC_BASE_URL` from the sign-in under `/auth/next`.
+`access-refused.njk`, which the sign-in under `/auth/next` renders on an
+`access-refused` refusal, takes its copy from `sharedCopy.accessRefused`, as
+`unauthorised.njk` takes its from `sharedCopy.unauthorised`, both in
+`copy.en.js`/`copy.cy.js`. The IDM sign-in's own pages (`idm-sign-in.njk`,
+`idm-signed-in.njk`, `idm-signed-out.njk`) and the IDM stub's users page
+(`idm-stub-users.njk`) are internal test pages, in English only, with their
+text in the templates and in `idm-sign-in.js` (the page titles, which are
+also the headings, and the token-response row labels) or `idm-stub-users.js`
+(the page title and the table's rows), not in `copy.en.js`/`copy.cy.js`.
 
 **The Defra ID sign-in and sign-out callbacks**: the sign-in callback
 (`/auth/sign-in-oidc`) runs Bell in `try` mode, so a callback Bell cannot
@@ -144,10 +191,11 @@ are in dot case. The modules beside it publish:
   Defra ID or IDM (discovery, keys, token refresh, and Bell's token exchange
   through `src/auth/token-exchange-timer.js`) publishes
   `external.call.duration` and `external.call.failure`, tagged `dependency`
-  and `operation`, and writes one log line with `event.category`
-  `external-call`, `event.action` `<dependency>/<operation>`,
-  `event.outcome`, `event.duration` in nanoseconds and, for an HTTP answer,
-  `http.response.status_code`.
+  and `operation`, and writes one line under the fixed message
+  `External call completed` with `event.category` `external-call`,
+  `event.action` `<dependency>/<operation>`, `event.outcome`, `event.duration`
+  in nanoseconds, the interface ID in `tenant.message` and, for an HTTP
+  answer, `http.response.status_code`.
 - `dependency-availability.js`: each dependency's latest outcome, published
   every minute as `external.dependency.available` tagged `dependency`.
 - `request-metrics.js`: every page request's time as `http.server.requests`,
@@ -162,6 +210,25 @@ session cache engine
 ([`hit-counting-redis-engine.js`](../../common/helpers/session-cache/hit-counting-redis-engine.js))
 counts each read as `cache.hit` or `cache.miss` tagged `cache` `session`.
 `/health` checks no dependency.
+
+### Log lines
+
+Every line is fixed text with its context in the fields CDP keeps, which
+[`log-fields.js`](../../common/helpers/logging/log-fields.js) builds: the
+notification reference in `event.reference`, the reason in `event.reason`, the
+organisation in `tenant.id`, the Defra ID contact in `user.id` and every other
+value in `tenant.message`. The request-scope mixin in
+[`logger-options.js`](../../common/helpers/logging/logger-options.js) adds the
+request's method, ID and path, nested, to each line a page request writes
+through `request.logger`; the request logger ignores every request that is not
+a page request. It adds the trace ID to any line written while a traced request
+is handled, through any logger. A line carries no name, email address, phone number,
+postal address, token or request or response body.
+
+Tests record lines through
+[`ecs-log-lines.js`](../../common/test-helpers/ecs-log-lines.js), which runs
+every line through the pinned `@defra/cdp-log-pipeline` and fails the test for
+a line CDP would not keep whole.
 
 ## The application
 
@@ -183,9 +250,11 @@ Four directories:
 
 - `features/` — one folder per feature: `dashboard/`, `notification-type/`,
   `address-book/`, `address-lookup-spike/` (temporary, dev/local only).
-- `services/` — one folder per upstream: `address-book/`, `countries/`,
-  `ins-backend/`, `address-lookup/`, `transporters/`, each `index.js` + `client.js` +
-  `stub.js`.
+- `services/` — one folder per upstream: `address-book/`, `address-lookup/`,
+  `auth/`, `countries/`, `idm-stub/`, `ins-backend/`, `transporters/`, plus
+  `http/` (the shared request helper) and `_capture/` (the stub's captured
+  fixtures). [services.md](services.md) gives each folder's files and who may
+  import them.
 - `shared/` — `kit.js`, `paths.js`, `list-page.js`, `escape-html.js`, `copy.js`, `copy-leaves.js`,
   `copy.en.js`, `copy.cy.js`, `layout.njk`, `error.njk`,
   `error-summary.njk`.

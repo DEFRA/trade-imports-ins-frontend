@@ -3,10 +3,10 @@ import { describe, expect, test } from 'vitest'
 
 import { statusCodes } from '../../../../common/constants/status-codes.js'
 import {
-  addressBookPath,
   ADDRESS_FORM_LABELS,
   BACK_LINK,
   COUNTRIES,
+  expectationsForRecordLines,
   expectRedirectTo,
   expectServerErrorPage,
   getPage,
@@ -17,12 +17,14 @@ import {
   serveStoredTransporter,
   serveTransporterNotFound,
   STORED_TRANSPORTER,
-  transporterApiPath
+  transporterApiPath,
+  TRANSPORTER_TAB_PATH
 } from '../../../../common/test-helpers/address-book-requests.js'
 import {
   textOf,
   textsOf
 } from '../../../../common/test-helpers/rendered-text.js'
+import { recordCdpCheckedLines } from '../../../../common/test-helpers/ecs-log-lines.js'
 import { startRealModeServerServingCountries } from '../../../../common/test-helpers/test-server.js'
 import {
   transporterDeletePath,
@@ -32,6 +34,9 @@ import {
 import { pathWithReturn } from '../return-to.js'
 
 const UK_NAME = 'United Kingdom'
+
+const { expectInfoLine, expectRefusedCallErrorLine } =
+  expectationsForRecordLines({ transporterId: STORED_TRANSPORTER.id })
 const INS_HOME = '/'
 const BUTTON_GROUP = '.govuk-button-group'
 const SUMMARY_LIST_KEY = '.govuk-summary-list__key'
@@ -41,8 +46,6 @@ const SUMMARY_LIST_ROW = '.govuk-summary-list__row'
 const ADDRESS_LINE_2_LABEL = 'Address line 2 (optional)'
 const COUNTY_LABEL = 'County (optional)'
 const COUNTRY_LABEL = 'Country'
-
-const TRANSPORTER_TAB = `${addressBookPath()}?addressType=TRANSPORTER`
 
 const rowsOf = ($) =>
   $(SUMMARY_LIST_ROW)
@@ -208,6 +211,7 @@ describe('GET /address-book/transporter/{id}', () => {
 
 describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot serve', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordCdpCheckedLines()
 
   test('Should go back to the address book on the Transporter tab when opened without a return', async () => {
     serveStoredTransporter()
@@ -219,7 +223,7 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
     )
 
     expect(statusCode).toBe(statusCodes.ok)
-    expect(load(result)(BACK_LINK).attr('href')).toBe(TRANSPORTER_TAB)
+    expect(load(result)(BACK_LINK).attr('href')).toBe(TRANSPORTER_TAB_PATH)
   })
 
   test('Should go back to the return it was opened with', async () => {
@@ -244,7 +248,11 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
         transporterPath(STORED_TRANSPORTER.id),
         'transporter-view-not-found'
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
+    )
+    expectInfoLine(
+      linesWithMessage,
+      'No transporter is live at this id, redirecting away from its view page'
     )
   })
 
@@ -257,7 +265,7 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
         transporterPath(STORED_TRANSPORTER.id),
         'transporter-view-tombstone'
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -270,7 +278,7 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
         transporterPath(STORED_TRANSPORTER.id),
         'transporter-view-other-organisation'
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -281,7 +289,7 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
         transporterPath(MALFORMED_ADDRESS_ID),
         'transporter-view-malformed-id'
       ),
-      TRANSPORTER_TAB
+      TRANSPORTER_TAB_PATH
     )
   })
 
@@ -294,6 +302,11 @@ describe('GET /address-book/transporter/{id} — leaving it, and ids it cannot s
         transporterPath(STORED_TRANSPORTER.id),
         'transporter-view-server-error'
       )
+    )
+    expectRefusedCallErrorLine(
+      linesWithMessage,
+      'Failed to load the transporter',
+      'get-transporter'
     )
   })
 })

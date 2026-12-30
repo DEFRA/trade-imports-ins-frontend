@@ -68,7 +68,7 @@ describe('request metrics', () => {
     const elapsedMs = request.info.completed - request.info.received
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
-    expect(emf.pointsOf(REQUEST_TIMER)).toEqual([
+    expect(emf.publishesOf(REQUEST_TIMER)).toEqual([
       {
         value: elapsedMs,
         unit: 'Milliseconds',
@@ -82,7 +82,7 @@ describe('request metrics', () => {
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(
-      emf.pointsOf(REQUEST_TIMER).map(({ dimensions }) => dimensions)
+      emf.publishesOf(REQUEST_TIMER).map(({ dimensions }) => dimensions)
     ).toEqual([{ method: 'GET', area: 'unmatched', 'status.class': '4xx' }])
   })
 
@@ -116,7 +116,7 @@ describe('request metrics', () => {
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(
-      emf.pointsOf(REQUEST_TIMER).map(({ dimensions }) => dimensions)
+      emf.publishesOf(REQUEST_TIMER).map(({ dimensions }) => dimensions)
     ).toEqual([{ method: 'GET', area: 'slow', 'status.class': '4xx' }])
   })
 
@@ -154,7 +154,7 @@ describe('the service server', () => {
 
     await emf.publishMarkerAndAwaitEarlierPublishes()
     expect(
-      emf.pointsOf(REQUEST_TIMER).map(({ dimensions }) => dimensions)
+      emf.publishesOf(REQUEST_TIMER).map(({ dimensions }) => dimensions)
     ).toEqual([
       { method: 'GET', area: 'sign-in', 'status.class': expect.any(String) }
     ])

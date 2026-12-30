@@ -1,0 +1,27 @@
+{% extends 'shared/layout.njk' %}
+
+{% from "govuk/components/table/macro.njk" import govukTable %}
+
+{% block journeyContent %}
+  <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+  <p class="govuk-body">The IDM stub has no organisation picker, so choose a user and one of their organisations here.</p>
+  <p class="govuk-body">Copy the user's email address first. The next page asks for it.</p>
+
+  {% if tableRows.length %}
+    {{ govukTable({
+      caption: pageTitle,
+      captionClasses: "govuk-visually-hidden",
+      attributes: { "data-testid": "idm-stub-users" },
+      head: [
+        { text: "Name" },
+        { text: "Email address" },
+        { text: "Organisation" },
+        { text: "Roles" },
+        { html: '<span class="govuk-visually-hidden">Action</span>' }
+      ],
+      rows: tableRows
+    }) }}
+  {% else %}
+    <p class="govuk-body">The IDM stub has no users with an organisation.</p>
+  {% endif %}
+{% endblock %}

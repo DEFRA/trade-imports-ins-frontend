@@ -3,6 +3,10 @@ import {
   SET_FRONTEND_BASE_URL_KEYS
 } from '../../../../common/constants/journey-set-bases.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
+import {
+  eventFields,
+  tenantFields
+} from '../../../../common/helpers/logging/log-fields.js'
 import { buildNotificationUrl } from '../../../../common/helpers/set-base-url.js'
 import { formatDisplayCalendarDate } from '../../../lib/validate/index.js'
 import { dashboardPath } from '../../../shared/paths.js'
@@ -72,7 +76,10 @@ function formatArrivalDate({ referenceNumber, arrivalDate }) {
   const formatted = formatDisplayCalendarDate(arrivalDate)
   if (!formatted && arrivalDate != null) {
     logger.warn(
-      { referenceNumber, arrivalDate },
+      {
+        ...eventFields({ notificationReference: referenceNumber }),
+        ...tenantFields({ arrivalDate })
+      },
       'Arrival date from the backend is not a calendar date, showing it blank'
     )
   }

@@ -7,6 +7,7 @@ import {
   transporterPath
 } from '../../../shared/paths.js'
 import { createLogger } from '../../../../common/helpers/logging/logger.js'
+import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import { redirectingRecordIdRouteOptions } from '../record-id-params.js'
 import { getAddressFormCountries } from '../address-countries.js'
 import { linesHtml } from '../lines-html.js'
@@ -57,7 +58,7 @@ const get = async (request, toolkit) => {
     )
     if (!live) {
       logger.info(
-        { organisationId, transporterId },
+        tenantFields({ organisationId, transporterId }),
         'Transporter not live, redirecting away from its delete page'
       )
       return toolkit.redirect(
@@ -83,7 +84,7 @@ const get = async (request, toolkit) => {
   } catch (err) {
     throw boomFor(err, () =>
       logger.error(
-        { err, organisationId, transporterId },
+        { err, ...tenantFields({ organisationId, transporterId }) },
         'Failed to load transporter for delete'
       )
     )
@@ -103,7 +104,7 @@ const post = async (request, toolkit) => {
     const transporter = await findLiveTransporter(organisationId, transporterId)
     if (!transporter) {
       logger.info(
-        { organisationId, transporterId },
+        tenantFields({ organisationId, transporterId }),
         'Transporter not live, nothing to delete'
       )
       return toolkit.redirect(deadLinkDestination)
@@ -114,14 +115,14 @@ const post = async (request, toolkit) => {
   } catch (err) {
     if (isNotFound(err)) {
       logger.info(
-        { organisationId, transporterId },
+        tenantFields({ organisationId, transporterId }),
         'Transporter already gone when deleted'
       )
       return toolkit.redirect(deadLinkDestination)
     }
     throw boomFor(err, () =>
       logger.error(
-        { err, organisationId, transporterId },
+        { err, ...tenantFields({ organisationId, transporterId }) },
         'Failed to delete transporter'
       )
     )

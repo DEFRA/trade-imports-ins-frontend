@@ -116,8 +116,11 @@ root:
   where it is hosted), or a URL on exactly the animals frontend origin.
   Anything else, a path under `/live-animals` in stub mode included, gives null.
   `pathWithReturn` carries the honoured return on to the next page.
-  `returnDestinationOf` and `deadLinkDestination` send a dead link or a finished
-  delete there, or to the list when it is one of that address's own pages.
+  `returnDestinationOf` gives the honoured return, or its `fallback` when the
+  return is one of that address's own pages. A dead link passes the list
+  (`deadLinkDestination` does the same); the view page's Back link and a
+  finished delete pass the tab for the address's first role
+  (`addressTabPathOf`). The edit POST redirects to that tab too.
   `editLeaveDestinationOf` gives where the edit page's Back link and Cancel go:
   the honoured return, else the address's details page.
   A `return` holding a backslash, a carriage return or a line feed is refused:
@@ -125,9 +128,10 @@ root:
   a line break splits the `Location` header. An INS path is resolved against a
   stand-in origin and kept only when that origin survives, then given back
   percent-encoded so it is safe in a `Location` header. A refused, non-empty
-  `return` is logged at info with the request path, the refused value and the
-  reason; an animals frontend return refused in stub mode has a reason of its
-  own, logged with the animals frontend URL it would have gone to.
+  `return` is logged at info with the request path in `url.path`, the refused
+  value in `tenant.message` and the reason in `event.reason`; an animals
+  frontend return refused in stub mode has a reason of its own, logged with the
+  animals frontend URL it would have gone to.
 - [`stored-address.js`](../features/address-book/stored-address.js) —
   `findLiveAddress` resolves an unknown or deleted address to `undefined`;
   `findLiveAddressWithCountryLabel` adds the country's label to a live one;
@@ -144,8 +148,9 @@ root:
   the field values and `tickedRoles` posted with the add form, and `clearAddInProgress`
   removes everything, on a new add and on a save.
 - [`field-rule.js`](../features/address-book/field-rule.js) — `fieldRuleFor`,
-  the shared text/email field-rule builder `fields.js` and
-  `transporter-fields.js` each call with their own field-rules map.
+  the shared text, email and phone number field-rule builder `fields.js`
+  and `transporter-fields.js` each call with their own field-rules map. An
+  entry flagged `email: true` or `phone: true` gets that format check.
 - [`stored-transporter.js`](../features/address-book/stored-transporter.js) —
   `findLiveTransporterWithCountryLabel` resolves an unknown or deleted
   transporter id to `undefined`, else the live transporter with its
@@ -238,7 +243,8 @@ The shape every ins controller takes, citing
 - `HTTP_STATUS_*` constants from [`lib/http-status.js`](../lib/http-status.js).
 - POST reads `request.payload`, honours `cancel`, validates, calls the
   service, sets the success banner and redirects. A service failure logs
-  once (`logger.error({ err, organisationId }, '…')`) and re-renders with
+  once (`logger.error({ err, ...tenantFields({ organisationId }) }, '…')`)
+  and re-renders with
   `recoverableError: true` and status 500 — the layout renders the banner.
   A 400 from the address book re-renders with
   `mapApiErrorsToFormErrors(err.body)`.
@@ -282,7 +288,9 @@ adds to that shape for a journey:
   ticked roles stay ticked when the page is shown again with errors, and the
   save carries `rolesToSaveForParty`: the party's own role and the
   ticked roles the party's page offers (logging any it discards at info, with
-  the journey type, the notification and the fulfilment ids).
+  the organisation in `tenant.id`, the notification in `event.reference`, and
+  the journey type, the fulfilment id and the discarded roles in
+  `tenant.message`).
 - `cancelUrlFor(addMode, handshakeContext)` is the one owner of where Cancel
   goes: the address book or a role's journey with the `cancel` landing.
 - `add.njk` renders Cancel by `addMode` and picks each label: from the address
@@ -297,7 +305,8 @@ adds to that shape for a journey:
 The view and delete GETs load through `findLiveAddressWithCountryLabel`, and
 the edit GET through `findLiveAddress`. When either finds nothing, the GET
 redirects via `returnDestinationOf` (an honoured return, else the list),
-logging the redirect at info with `{ organisationId, addressId }`; the delete
+logging the redirect at info with the organisation in `tenant.id` and the
+address in `tenant.message`; the delete
 POST treats a 404 from `deleteAddress` the same way. Anything else in a GET
 or the delete POST throws `boomFor(err, () => logger.error(...))`.
 
@@ -352,10 +361,21 @@ link focuses the control. Stay inside the govuk-frontend toolbox.
 `validate(schema, payload)` → `{ value, errors }` (`errors` is `null` on
 success, else `{ field: firstMessage }`), `compose` and the named
 factories — `requiredMaxText`, `maxText`, `requiredOneOf`, `oneOf`,
-`requiredEmail`, `maxEmail`,
+`requiredEmail`, `maxEmail`, `requiredPhone`,
 dates, times and more. Messages come from the feature's copy
 (`errors.<field>.required`, `.maxLength`, `.format`) with
 `validatorDefaults` as a fallback.
+
+`requiredPhone` accepts only digits, spaces and `+ ( ) -`, up to its
+length cap. It checks the length before the characters, so a value that is
+both too long and holds letters shows the length message.
+
+The optional rules (`maxText`, `maxEmail`, `pattern` and the rest) allow
+the empty string. Composing one onto a required rule with `compose()`
+merges that allowance onto the required rule, so a blank value would pass.
+So `requiredMaxText`, `requiredEmail` and `requiredPhone` are each one Joi
+chain of their own, not a `compose` of a required rule and an optional
+one.
 
 Build a service-backed rule (`requiredOneOf('countryCode', codes, …)`)
 inside the POST handler from the country codes the form offered (the add

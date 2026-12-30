@@ -5,6 +5,11 @@ import { catchAll } from './errors.js'
 import { createServer } from '../../server.js'
 import { statusCodes } from '../constants/status-codes.js'
 import { serveOidcDiscovery } from '../test-helpers/serve-oidc-discovery.js'
+import {
+  ecsError,
+  ecsLine,
+  cdpCheckedRecordingLogger
+} from '../test-helpers/ecs-log-lines.js'
 
 describe('#errors', () => {
   let server
@@ -84,18 +89,15 @@ describe('#errors', () => {
 })
 
 describe('#catchAll', () => {
-  const mockErrorLogger = vi.fn()
-  const mockStack = 'Mock error stack'
+  let requestLogger
   const errorPage = 'shared/error'
-  const mockRequest = (statusCode) => ({
-    response: {
+  const mockRequest = (statusCode, data) => ({
+    response: Object.assign(new Error('Mock server error'), {
       isBoom: true,
-      stack: mockStack,
-      output: {
-        statusCode
-      }
-    },
-    logger: { error: mockErrorLogger }
+      output: { statusCode },
+      data
+    }),
+    logger: requestLogger
   })
   const mockToolkitView = vi.fn()
   const mockToolkitCode = vi.fn()
@@ -107,6 +109,7 @@ describe('#catchAll', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    requestLogger = cdpCheckedRecordingLogger()
   })
 
   const expectedContext = (pageTitle, heading) =>
@@ -117,10 +120,10 @@ describe('#catchAll', () => {
       recoverableError: false
     })
 
-  test('Should render the error view titled Page not found with a 404 and log no stack', () => {
+  test('Should render the error view titled Page not found with a 404 and log nothing', () => {
     catchAll(mockRequest(statusCodes.notFound), mockToolkit)
 
-    expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
+    expect(requestLogger.entries).toEqual([])
     expect(mockToolkitView).toHaveBeenCalledWith(
       errorPage,
       expectedContext('Page not found', statusCodes.notFound)
@@ -128,10 +131,10 @@ describe('#catchAll', () => {
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.notFound)
   })
 
-  test('Should render the error view titled Forbidden with a 403 and log no stack', () => {
+  test('Should render the error view titled Forbidden with a 403 and log nothing', () => {
     catchAll(mockRequest(statusCodes.forbidden), mockToolkit)
 
-    expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
+    expect(requestLogger.entries).toEqual([])
     expect(mockToolkitView).toHaveBeenCalledWith(
       errorPage,
       expectedContext('Forbidden', statusCodes.forbidden)
@@ -139,10 +142,10 @@ describe('#catchAll', () => {
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.forbidden)
   })
 
-  test('Should render the error view titled You need to sign in to view this page with a 401 and log no stack', () => {
+  test('Should render the error view titled You need to sign in to view this page with a 401 and log nothing', () => {
     catchAll(mockRequest(statusCodes.unauthorized), mockToolkit)
 
-    expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
+    expect(requestLogger.entries).toEqual([])
     expect(mockToolkitView).toHaveBeenCalledWith(
       errorPage,
       expectedContext(
@@ -153,10 +156,10 @@ describe('#catchAll', () => {
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.unauthorized)
   })
 
-  test('Should render the error view titled There is a problem with your request with a 400 and log no stack', () => {
+  test('Should render the error view titled There is a problem with your request with a 400 and log nothing', () => {
     catchAll(mockRequest(statusCodes.badRequest), mockToolkit)
 
-    expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
+    expect(requestLogger.entries).toEqual([])
     expect(mockToolkitView).toHaveBeenCalledWith(
       errorPage,
       expectedContext(
@@ -167,10 +170,10 @@ describe('#catchAll', () => {
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.badRequest)
   })
 
-  test('Should render Something went wrong for an unmapped status, keep that status and log no stack', () => {
+  test('Should render Something went wrong for an unmapped status, keep that status and log nothing', () => {
     catchAll(mockRequest(statusCodes.imATeapot), mockToolkit)
 
-    expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
+    expect(requestLogger.entries).toEqual([])
     expect(mockToolkitView).toHaveBeenCalledWith(
       errorPage,
       expectedContext('Something went wrong', statusCodes.imATeapot)
@@ -178,10 +181,22 @@ describe('#catchAll', () => {
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.imATeapot)
   })
 
-  test('Should render Something went wrong with a 500 and log the stack', () => {
+  const failureLine = (error) =>
+    ecsLine({
+      level: 'error',
+      message: 'Request failed',
+      fields: {
+        http: { response: { status_code: statusCodes.internalServerError } },
+        error
+      }
+    })
+
+  test('Should render Something went wrong with a 500 and log the failure', () => {
     catchAll(mockRequest(statusCodes.internalServerError), mockToolkit)
 
-    expect(mockErrorLogger).toHaveBeenCalledWith(mockStack)
+    expect(requestLogger.entries).toEqual([
+      failureLine(ecsError(new Error('Mock server error')))
+    ])
     expect(mockToolkitView).toHaveBeenCalledWith(
       errorPage,
       expectedContext('Something went wrong', statusCodes.internalServerError)
@@ -191,29 +206,20 @@ describe('#catchAll', () => {
     )
   })
 
-  test('Should log the cause a server error carries, so a reference data outage says why it happened', () => {
+  test('Should log the Boom cause in place of the Boom when Request failed', () => {
     const cause = new Error('connect ECONNREFUSED')
-    const request = mockRequest(statusCodes.internalServerError)
-    request.response.data = { dataset: 'countries', cause }
 
-    catchAll(request, mockToolkit)
-
-    expect(mockErrorLogger).toHaveBeenCalledWith(mockStack)
-    expect(mockErrorLogger).toHaveBeenCalledWith(
-      { err: cause },
-      'Caused by: connect ECONNREFUSED'
+    catchAll(
+      mockRequest(statusCodes.internalServerError, { cause }),
+      mockToolkit
     )
-  })
 
-  test('Should log only the stack for a server error with no cause', () => {
-    catchAll(mockRequest(statusCodes.internalServerError), mockToolkit)
-
-    expect(mockErrorLogger).toHaveBeenCalledTimes(1)
+    expect(requestLogger.entries).toEqual([failureLine(ecsError(cause))])
   })
 
   test('Should leave non-Boom responses untouched', () => {
     const result = catchAll(
-      { response: { statusCode: 302 }, logger: { error: mockErrorLogger } },
+      { response: { statusCode: 302 }, logger: requestLogger },
       mockToolkit
     )
 

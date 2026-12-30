@@ -1,6 +1,10 @@
 import Boom from '@hapi/boom'
 
 import { createLogger } from '../../../common/helpers/logging/logger.js'
+import {
+  eventFields,
+  tenantFields
+} from '../../../common/helpers/logging/log-fields.js'
 import { trimmedField } from '../../../common/helpers/trimmed-field.js'
 import { isResolvableHandshake } from './journey-registry.js'
 
@@ -8,11 +12,21 @@ const SESSION_KEY = 'addressBookHandshake'
 
 const logger = createLogger()
 
-const logHandshakeIds = (
-  { journeyType, notificationId, fulfilmentId },
-  message
-) => {
-  logger.warn({ journeyType, notificationId, fulfilmentId }, message)
+export const handshakeLogFields = (
+  handshakeContext,
+  { organisationId, ...values } = {}
+) => ({
+  ...eventFields({ notificationReference: handshakeContext?.notificationId }),
+  ...tenantFields({
+    organisationId,
+    journeyType: handshakeContext?.journeyType,
+    fulfilmentId: handshakeContext?.fulfilmentId,
+    ...values
+  })
+})
+
+const logHandshakeIds = (ids, message) => {
+  logger.warn(handshakeLogFields(ids), message)
 }
 
 const buildHandshakeContext = ({

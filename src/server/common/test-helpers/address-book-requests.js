@@ -1,12 +1,22 @@
+import { STATUS_CODES } from 'node:http'
+
 import { expect } from 'vitest'
 
 import { ADDRESS_TYPES } from '../../app/services/address-book/index.js'
 import { TRANSPORTER_TYPES } from '../../app/services/transporters/index.js'
-import { addressTypePath, transporterTypePath } from '../../app/shared/paths.js'
+import {
+  addressBookPath,
+  addressTypePath,
+  transporterTypePath
+} from '../../app/shared/paths.js'
 import { statusCodes } from '../constants/status-codes.js'
+import { RefusedCallError } from '../../app/services/http/dependency-error.js'
+import { namedValuesText } from '../helpers/logging/named-values-text.js'
 import { ORGANISATION_ID_HEADER } from '../helpers/organisation-scoped-headers.js'
+import { ecsError, ecsLine } from './ecs-log-lines.js'
 import { addressBookApi } from './real-mode.js'
 import { ORGANISATION_ID, sessionAuth } from './session-auth.js'
+import { cookiePairOf, setCookiesOf } from './set-cookies.js'
 
 export { ORGANISATION_ID_HEADER }
 
@@ -84,6 +94,17 @@ export const STORED_ADDRESS = {
   roles: ['PLACE_OF_ORIGIN', 'CONSIGNOR'],
   deleted: false
 }
+
+export const STORED_DESTINATION_ADDRESS = {
+  ...STORED_ADDRESS,
+  roles: ['CONSIGNEE', 'PLACE_OF_DESTINATION']
+}
+
+export const ORIGIN_OR_CONSIGNOR_TAB_PATH = `${addressBookPath()}?addressType=${ADDRESS_TYPES.ORIGIN_OR_CONSIGNOR}`
+
+export const DESTINATION_TAB_PATH = `${addressBookPath()}?addressType=${ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER}`
+
+export const TRANSPORTER_TAB_PATH = `${addressBookPath()}?addressType=${ADDRESS_TYPES.TRANSPORTER}`
 
 export const STORED_TRANSPORTER = {
   id: TRANSPORTER_ID,
@@ -198,11 +219,7 @@ export const pageOf = (items, overrides = {}) => ({
 const headersWithCookie = (cookie) => (cookie ? { cookie } : {})
 
 export const cookieHeaderOf = (headers) =>
-  [headers['set-cookie']]
-    .flat()
-    .filter(Boolean)
-    .map((cookie) => cookie.split(';')[0])
-    .join('; ')
+  setCookiesOf(headers).map(cookiePairOf).join('; ')
 
 export const getPage = (server, url, sessionId, cookie) =>
   server.inject({
@@ -313,4 +330,48 @@ export const expectRedirectTo = ({ statusCode, headers }, location) => {
 export const expectServerErrorPage = ({ statusCode, result }) => {
   expect(statusCode).toBe(statusCodes.internalServerError)
   expect(result).toContain('Something went wrong')
+}
+
+export const ecsAddressBookRefusal = (
+  operation,
+  {
+    status = statusCodes.serviceUnavailable,
+    statusText = STATUS_CODES[status]
+  } = {}
+) =>
+  ecsError(
+    new RefusedCallError(
+      { dependency: 'address-book', operation },
+      { status, statusText }
+    )
+  )
+
+export const expectationsForRecordLines = (recordIds) => {
+  const expectOneLine = (linesWithMessage, { level, message, error }) =>
+    expect(linesWithMessage(message)).toEqual([
+      ecsLine({
+        level,
+        message,
+        fields: {
+          tenant: { id: ORGANISATION_ID, message: namedValuesText(recordIds) },
+          ...(error ? { error } : {})
+        }
+      })
+    ])
+
+  return {
+    expectInfoLine: (linesWithMessage, message) =>
+      expectOneLine(linesWithMessage, { level: 'info', message }),
+    expectRefusedCallErrorLine: (
+      linesWithMessage,
+      message,
+      operation,
+      { level = 'error', ...refusal } = {}
+    ) =>
+      expectOneLine(linesWithMessage, {
+        level,
+        message,
+        error: ecsAddressBookRefusal(operation, refusal)
+      })
+  }
 }
