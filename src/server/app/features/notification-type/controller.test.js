@@ -12,7 +12,9 @@ import { setConfigForDescribe } from '../../../common/test-helpers/test-config.j
 import { ORGANISATION_ID } from '../../../common/test-helpers/session-auth.js'
 import {
   LABELS_IN_ORDER,
+  LIVE_ANIMALS,
   SAMPLE_REFERENCE,
+  TAKE_BACK_TYPES,
   expectedReturnUrl,
   handOversFor
 } from './hand-overs.test-support.js'
@@ -34,12 +36,14 @@ const POST_NOT_RECOGNISED_MESSAGE =
 const CHECKED_OPTION = '.govuk-radios__input:checked'
 const ID_FIELD = 'input[name="notification-id"]'
 const TYPE_FIELD = 'input[name="current-notification-type"]'
-const LIVE_ANIMALS = 'live-animals'
-const RETURNING_QUERY = `notification-id=${SAMPLE_REFERENCE}&current-notification-type=${LIVE_ANIMALS}`
-const RETURNING_PAYLOAD = {
+const returningQueryFor = (type) =>
+  `notification-id=${SAMPLE_REFERENCE}&current-notification-type=${type}`
+const returningPayloadFor = (type) => ({
   'notification-id': SAMPLE_REFERENCE,
-  'current-notification-type': LIVE_ANIMALS
-}
+  'current-notification-type': type
+})
+const RETURNING_QUERY = returningQueryFor(LIVE_ANIMALS.value)
+const RETURNING_PAYLOAD = returningPayloadFor(LIVE_ANIMALS.value)
 const linkTextsInMain = ($) =>
   $('main a')
     .map((_index, link) => $(link).text().trim())
@@ -50,17 +54,111 @@ const HAND_OVERS = handOversFor({
   plantsBaseUrl: PLANTS_BASE_URL
 })
 
-describe('#notificationTypeController', { concurrent: false }, () => {
+const startControllerWithBaseUrls = () => {
   setConfigForDescribe({
     'csrf.enabled': false,
     'tradeImportsAnimalsFrontend.baseUrl': ANIMALS_BASE_URL,
     'tradeImportsPlantsFrontend.baseUrl': PLANTS_BASE_URL
   })
   const getServer = startRealModeServer()
-  const { linesWithMessage: loggedWith, levelledMessages } =
-    recordCdpCheckedLines()
+  const { linesWithMessage, levelledMessages } = recordCdpCheckedLines()
+  return {
+    ...requestsTo(getServer),
+    loggedWith: linesWithMessage,
+    levelledMessages
+  }
+}
 
-  const { getPage, postType } = requestsTo(getServer)
+describe(
+  '#notificationTypeController taking a notification back',
+  { concurrent: false },
+  () => {
+    const { postType, loggedWith, levelledMessages } =
+      startControllerWithBaseUrls()
+
+    test.each(TAKE_BACK_TYPES)(
+      'POST with the $value notification type kept returns to that notification and logs it once',
+      async ({ value, setBase }) => {
+        const destination = expectedReturnUrl({
+          animalsBaseUrl: ANIMALS_BASE_URL,
+          setBase,
+          reference: SAMPLE_REFERENCE
+        })
+
+        const { statusCode, headers } = await postType(
+          `type-post-return-${value}`,
+          {
+            notificationType: value,
+            ...returningPayloadFor(value)
+          }
+        )
+
+        expect(statusCode).toBe(statusCodes.redirectFound)
+        expect(headers.location).toBe(destination)
+        expect(loggedWith(RETURN_MESSAGE)).toEqual([
+          ecsLine({
+            level: 'info',
+            message: RETURN_MESSAGE,
+            fields: {
+              event: { reference: SAMPLE_REFERENCE },
+              user: { id: CRN },
+              tenant: {
+                id: ORGANISATION_ID,
+                message: `notificationType ${value}, destination ${destination}`
+              }
+            }
+          })
+        ])
+        expect(levelledMessages()).toEqual([
+          { level: 'info', message: RETURN_MESSAGE },
+          REQUEST_COMPLETED
+        ])
+      }
+    )
+
+    describe.each(TAKE_BACK_TYPES)(
+      'for a $value notification',
+      ({ value: leftType }) => {
+        test.each(HAND_OVERS.filter(([value]) => value !== leftType))(
+          `POST %s chosen for a ${leftType} notification hands over to %s`,
+          async (value, location) => {
+            const { statusCode, headers } = await postType(
+              `type-other-${leftType}-${value}`,
+              {
+                notificationType: value,
+                ...returningPayloadFor(leftType)
+              }
+            )
+
+            expect(statusCode).toBe(statusCodes.redirectFound)
+            expect(headers.location).toBe(location)
+            expect(loggedWith(HAND_OVER_MESSAGE)).toEqual([
+              ecsLine({
+                level: 'info',
+                message: HAND_OVER_MESSAGE,
+                fields: {
+                  user: { id: CRN },
+                  tenant: {
+                    id: ORGANISATION_ID,
+                    message: `notificationType ${value}, destination ${location}, leftNotificationReference ${SAMPLE_REFERENCE}, leftNotificationType ${leftType}`
+                  }
+                }
+              })
+            ])
+            expect(levelledMessages()).toEqual([
+              { level: 'info', message: HAND_OVER_MESSAGE },
+              REQUEST_COMPLETED
+            ])
+          }
+        )
+      }
+    )
+  }
+)
+
+describe('#notificationTypeController', { concurrent: false }, () => {
+  const { getPage, postType, loggedWith, levelledMessages } =
+    startControllerWithBaseUrls()
 
   test('GET titles the page and puts the caption and question in the heading legend', async () => {
     const { result, statusCode, headers } = await getPage('type-get')
@@ -75,7 +173,7 @@ describe('#notificationTypeController', { concurrent: false }, () => {
     expect(headers['cache-control']).toBe('no-store')
   })
 
-  test('GET offers the four options in order with none selected', async () => {
+  test('GET offers the five options in order with none selected', async () => {
     const { result } = await getPage('type-options')
 
     const $ = load(result)
@@ -88,71 +186,6 @@ describe('#notificationTypeController', { concurrent: false }, () => {
     expect($('.govuk-radios__input').attr('name')).toBe('notificationType')
   })
 
-  test('POST with the notification type kept returns to that notification and logs it once', async () => {
-    const { statusCode, headers } = await postType('type-post-return', {
-      notificationType: LIVE_ANIMALS,
-      ...RETURNING_PAYLOAD
-    })
-
-    expect(statusCode).toBe(statusCodes.redirectFound)
-    expect(headers.location).toBe(
-      expectedReturnUrl({
-        animalsBaseUrl: ANIMALS_BASE_URL,
-        reference: SAMPLE_REFERENCE
-      })
-    )
-    expect(loggedWith(RETURN_MESSAGE)).toEqual([
-      ecsLine({
-        level: 'info',
-        message: RETURN_MESSAGE,
-        fields: {
-          event: { reference: SAMPLE_REFERENCE },
-          user: { id: CRN },
-          tenant: {
-            id: ORGANISATION_ID,
-            message: `notificationType ${LIVE_ANIMALS}, destination ${expectedReturnUrl(
-              { animalsBaseUrl: ANIMALS_BASE_URL, reference: SAMPLE_REFERENCE }
-            )}`
-          }
-        }
-      })
-    ])
-    expect(levelledMessages()).toEqual([
-      { level: 'info', message: RETURN_MESSAGE },
-      REQUEST_COMPLETED
-    ])
-  })
-
-  test.each(HAND_OVERS.filter(([value]) => value !== LIVE_ANIMALS))(
-    'POST %s chosen for a live animals notification hands over to %s',
-    async (value, location) => {
-      const { statusCode, headers } = await postType(`type-other-${value}`, {
-        notificationType: value,
-        ...RETURNING_PAYLOAD
-      })
-
-      expect(statusCode).toBe(statusCodes.redirectFound)
-      expect(headers.location).toBe(location)
-      expect(loggedWith(HAND_OVER_MESSAGE)).toEqual([
-        ecsLine({
-          level: 'info',
-          message: HAND_OVER_MESSAGE,
-          fields: {
-            user: { id: CRN },
-            tenant: {
-              id: ORGANISATION_ID,
-              message: `notificationType ${value}, destination ${location}, leftNotificationReference ${SAMPLE_REFERENCE}, leftNotificationType ${LIVE_ANIMALS}`
-            }
-          }
-        })
-      ])
-      expect(levelledMessages()).toEqual([
-        { level: 'info', message: HAND_OVER_MESSAGE },
-        REQUEST_COMPLETED
-      ])
-    }
-  )
-
   test('POST with nothing chosen keeps the notification in hidden fields and checks no option', async () => {
     const { result, statusCode } = await postType(
       'type-refused-returning',
@@ -162,7 +195,7 @@ describe('#notificationTypeController', { concurrent: false }, () => {
     const $ = load(result)
     expect(statusCode).toBe(statusCodes.badRequest)
     expect($(ID_FIELD).attr('value')).toBe(SAMPLE_REFERENCE)
-    expect($(TYPE_FIELD).attr('value')).toBe(LIVE_ANIMALS)
+    expect($(TYPE_FIELD).attr('value')).toBe(LIVE_ANIMALS.value)
     expect($(CHECKED_OPTION)).toHaveLength(0)
   })
 
@@ -252,10 +285,10 @@ describe('#notificationTypeController', { concurrent: false }, () => {
     try {
       const page = await getPage('type-no-upstream-get', RETURNING_QUERY)
       const chosen = await postType('type-no-upstream-post', {
-        notificationType: LIVE_ANIMALS
+        notificationType: LIVE_ANIMALS.value
       })
       const returned = await postType('type-no-upstream-return', {
-        notificationType: LIVE_ANIMALS,
+        notificationType: LIVE_ANIMALS.value,
         ...RETURNING_PAYLOAD
       })
 
@@ -278,15 +311,21 @@ describe(
       recordCdpCheckedLines()
     const { getPage, postType } = requestsTo(getServer)
 
-    test('GET with a live animals notification checks Live animals alone and carries the reference and type in hidden fields', async () => {
-      const { result } = await getPage('type-returning', RETURNING_QUERY)
+    test.each(TAKE_BACK_TYPES)(
+      'GET with a $value notification checks that type alone and carries the reference and type in hidden fields',
+      async ({ value }) => {
+        const { result } = await getPage(
+          `type-returning-${value}`,
+          returningQueryFor(value)
+        )
 
-      const $ = load(result)
-      expect($(CHECKED_OPTION)).toHaveLength(1)
-      expect($(CHECKED_OPTION).attr('value')).toBe(LIVE_ANIMALS)
-      expect($(ID_FIELD).attr('value')).toBe(SAMPLE_REFERENCE)
-      expect($(TYPE_FIELD).attr('value')).toBe(LIVE_ANIMALS)
-    })
+        const $ = load(result)
+        expect($(CHECKED_OPTION)).toHaveLength(1)
+        expect($(CHECKED_OPTION).attr('value')).toBe(value)
+        expect($(ID_FIELD).attr('value')).toBe(SAMPLE_REFERENCE)
+        expect($(TYPE_FIELD).attr('value')).toBe(value)
+      }
+    )
 
     test.each([
       [
@@ -297,7 +336,7 @@ describe(
         'a type that takes no notification back',
         `notification-id=${SAMPLE_REFERENCE}&current-notification-type=potatoes`
       ],
-      ['no reference', 'current-notification-type=live-animals']
+      ['no reference', `current-notification-type=${LIVE_ANIMALS.value}`]
     ])(
       'GET with %s shows nothing selected and no hidden fields',
       async (_name, query) => {
@@ -333,7 +372,7 @@ describe(
 
     test('POST with a reference and a type that takes nothing back logs once that the returning notification is handled as new', async () => {
       await postType('type-post-unrecognised', {
-        notificationType: LIVE_ANIMALS,
+        notificationType: LIVE_ANIMALS.value,
         'notification-id': SAMPLE_REFERENCE,
         'current-notification-type': 'unknown'
       })

@@ -260,8 +260,10 @@ The notification type question keeps its test set-up beside the controller:
 `postType(user, payload)`) and
 [`hand-overs.test-support.js`](../features/notification-type/hand-overs.test-support.js)
 (`handOversFor({ animalsBaseUrl, plantsBaseUrl })`,
-`expectedReturnUrl({ animalsBaseUrl, reference })`, `SAMPLE_REFERENCE` and
-`LABELS_IN_ORDER`).
+`expectedReturnUrl({ animalsBaseUrl, setBase, reference })`,
+`SAMPLE_REFERENCE`, `LABELS_IN_ORDER`, `LIVE_ANIMALS` and `GERMINAL_PRODUCTS`
+(each notification type's value, label and set base) and `TAKE_BACK_TYPES`, the types that
+take a notification back).
 
 [`list/list.test-support.js`](../features/address-book/list/list.test-support.js)
 holds the list's fixtures, nock stubs and Cheerio readers:
@@ -397,7 +399,7 @@ parameter),
 `expectDashboard`, `dashboardSearchField`, `searchDashboardFor`.
 [`notification-type.js`](../features/notification-type/fit/notification-type.js) —
 `expectUnselectedNotificationType`: the browser is on the type question, with
-its four options in order and none chosen.
+its five options in order and none chosen.
 `expectOnlyNotificationTypeChecked`: the browser is on the type question with
 the one named option chosen.
 [`seed-address.js`](../features/address-book/fit/seed-address.js) —

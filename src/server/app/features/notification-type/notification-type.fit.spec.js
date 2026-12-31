@@ -11,7 +11,9 @@ import {
   typeQuestionPost
 } from './fit/notification-type.js'
 import {
+  LIVE_ANIMALS,
   SAMPLE_REFERENCE,
+  TAKE_BACK_TYPES,
   expectedReturnUrl
 } from './hand-overs.test-support.js'
 
@@ -22,7 +24,7 @@ const continueButton = (page) =>
   page.getByRole('button', { name: 'Continue', exact: true })
 
 test.describe('notification type question', () => {
-  test('asks what you are importing with four unselected options and a single Continue button', async ({
+  test('asks what you are importing with five unselected options and a single Continue button', async ({
     page
   }) => {
     await signInAndOpen(
@@ -67,8 +69,8 @@ test.describe('notification type question', () => {
     await expect(page).toHaveTitle(/^Error: /)
     await expectErrorFocusOn(page, {
       message: 'Select what you are importing',
-      label: 'Live animals',
-      expectedValue: 'live-animals',
+      label: LIVE_ANIMALS.label,
+      expectedValue: LIVE_ANIMALS.value,
       url: notificationTypePath()
     })
   })
@@ -114,41 +116,44 @@ test.describe('notification type question', () => {
     )
   })
 
-  test.describe('opened for a live animals notification', () => {
-    const livePath = `${notificationTypePath()}?notification-id=${SAMPLE_REFERENCE}&current-notification-type=live-animals`
+  for (const { value, label, setBase } of TAKE_BACK_TYPES) {
+    test.describe(`opened for a ${value} notification`, () => {
+      const returningPath = `${notificationTypePath()}?notification-id=${SAMPLE_REFERENCE}&current-notification-type=${value}`
 
-    test('shows Live animals checked and no other option', async ({ page }) => {
-      await signInAndOpen(
-        page,
-        'stub-org-notification-type-live-checked',
-        livePath
-      )
+      test(`shows ${label} checked and no other option`, async ({ page }) => {
+        await signInAndOpen(
+          page,
+          `stub-org-notification-type-${value}-checked`,
+          returningPath
+        )
 
-      await expectOnlyNotificationTypeChecked(page, 'Live animals')
+        await expectOnlyNotificationTypeChecked(page, label)
+      })
+
+      test(`returns to the notification's origin page when ${label} stays chosen`, async ({
+        page
+      }) => {
+        await signInAndOpen(
+          page,
+          `stub-org-notification-type-${value}-return`,
+          returningPath
+        )
+        const returned = typeQuestionPost(page)
+
+        await continueButton(page).click()
+
+        const response = await returned
+        expect(response.status()).toBe(302)
+        expect(await response.headerValue('location')).toBe(
+          expectedReturnUrl({
+            animalsBaseUrl: ANIMALS_BASE_URL,
+            setBase,
+            reference: SAMPLE_REFERENCE
+          })
+        )
+      })
     })
-
-    test("returns to the notification's origin page when Live animals stays chosen", async ({
-      page
-    }) => {
-      await signInAndOpen(
-        page,
-        'stub-org-notification-type-live-return',
-        livePath
-      )
-      const returned = typeQuestionPost(page)
-
-      await continueButton(page).click()
-
-      const response = await returned
-      expect(response.status()).toBe(302)
-      expect(await response.headerValue('location')).toBe(
-        expectedReturnUrl({
-          animalsBaseUrl: ANIMALS_BASE_URL,
-          reference: SAMPLE_REFERENCE
-        })
-      )
-    })
-  })
+  }
 
   test('has no serious or critical axe violations', async ({ page }) => {
     await signInAndOpen(
