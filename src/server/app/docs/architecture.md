@@ -8,10 +8,10 @@ Dependency Cruiser in
 
 The chassis is everything outside `src/server/app/`:
 [`src/server/server.js`](../../server.js) builds the Hapi server and
-registers logging, tracing, metrics, secure context, pulse, the session
-cache, Nunjucks, Scooter, the content security policy, CSRF, Cookie and
-Bell. Then — only when `auth.enabled` — it registers the auth plugin and,
-beside it, one routes plugin: the Defra ID `/auth/*` routes in
+registers logging, tracing, metrics, secure context, the stop on shutdown
+signals, the session cache, Nunjucks, the content security policy, CSRF,
+Cookie and Bell. Then — only when `auth.enabled` — it registers the auth
+plugin and, beside it, one routes plugin: the Defra ID `/auth/*` routes in
 [`src/server/auth/index.js`](../../auth/index.js), or the stub routes in
 [`stub-sign-in.js`](../../auth/stub-sign-in.js) when `isStubMode()` — the
 same `/auth/sign-in` and `/auth/sign-out` paths, with no identity provider
@@ -177,6 +177,40 @@ which opens with a `HELLO 3` handshake carrying AUTH inline; the ElastiCache
 ACL users are proven only against the RESP2 handshake ioredis 5 used, so the
 client keeps RESP2. Do not drop `protocol` on an ioredis upgrade unless
 RESP3 sign-in has been proven against ElastiCache.
+
+### Outbound proxy
+
+This service sends only its IDM calls through the CDP proxy, and that is by
+design. When `HTTP_PROXY` is set, `proxyWreckHttpsCallsTo`
+([`wreck-agent.js`](../../../auth/wreck-agent.js)) gives Wreck an HTTPS
+agent, from `https-proxy-agent`, that tunnels a call to the IDM discovery,
+token and keys hosts through the proxy with a `CONNECT`, and sends an HTTPS
+call to any other host direct. Bell's token exchange uses that agent too.
+Nothing else reads `HTTP_PROXY`: there is no global fetch dispatcher and no
+`global-agent`, so every `fetch` (the address book, reference data,
+ins-backend) and every plain-HTTP Wreck call goes direct. Those are CDP
+hosts the service reaches without the proxy; IDM is the one host on the
+internet it calls.
+
+The journey frontends wire the CDP template's proxy set-up, which sends
+every call through the proxy. Do not copy it here: it would send the
+internal calls through the proxy for no gain, and widen what a proxy
+failure breaks from IDM sign-in to every page.
+
+Tests that prove the path CDP takes, which neither CI nor the workspace
+stack (no `HTTP_PROXY`) takes:
+
+- [`idm-sign-in.proxy.test.js`](../../auth/idm-sign-in.proxy.test.js) starts
+  the server with `HTTP_PROXY` pointed at a recording proxy that tunnels to
+  an IDM served over TLS on a self-signed certificate, trusted through a
+  `TRUSTSTORE_` variable as CDP trusts its certificates. IDM discovery and
+  a Wreck call to the keys host both go through the proxy and complete, and
+  the IDM sign-in is served. Its other cases prove the hosts it proxies
+  before and after discovery, and that nothing goes through a proxy when
+  none is set.
+- [`wreck-agent.real.test.js`](../../../auth/wreck-agent.real.test.js)
+  proves a listed host is tunnelled, any other host goes direct, and a
+  later call to `proxyWreckHttpsCallsTo` replaces the hosts.
 
 ### Metrics and dependency call logs
 

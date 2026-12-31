@@ -1,7 +1,9 @@
 import { createServer as createHttpServer } from 'node:http'
+import { createServer as createHttpsServer } from 'node:https'
+import tls from 'node:tls'
 
 import Wreck from '@hapi/wreck'
-import { afterAll, afterEach, beforeAll } from 'vitest'
+import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 
 import {
   hiddenIdmSignInProvider,
@@ -18,7 +20,13 @@ import {
   proxiedHostnamesLine,
   recordCdpCheckedLines
 } from '../common/test-helpers/ecs-log-lines.js'
+import {
+  closeServer,
+  listenOnFreePort
+} from '../common/test-helpers/local-servers.js'
+import { listenAsRecordingProxy } from '../common/test-helpers/recording-proxy.js'
 import { listenAsRefusingProxy } from '../common/test-helpers/refusing-proxy.js'
+import { makeSelfSignedCertificate } from '../common/test-helpers/self-signed-certificate.js'
 import { restoreConfigAfterEach } from '../common/test-helpers/test-config.js'
 import {
   startServerPastDiscoveryRetries,
@@ -30,12 +38,7 @@ const IDM_TOKEN_HOST = 'idm-token.example.test'
 const IDM_KEYS_HOST = 'idm-keys.example.test'
 const DISCOVERY_ATTEMPTS = 4
 
-const listenOnLocalPort = (server) =>
-  new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => resolve(server.address().port))
-  })
-
-const close = (server) => new Promise((resolve) => server.close(resolve))
+const IDM_KEYS = { keys: [] }
 
 const listenAsIdmDiscovery = async () => {
   const discovery = createHttpServer((_request, response) => {
@@ -48,10 +51,31 @@ const listenAsIdmDiscovery = async () => {
       })
     )
   })
-  const port = await listenOnLocalPort(discovery)
+  const port = await listenOnFreePort(discovery)
   return {
     discovery,
     discoveryUrl: `http://127.0.0.1:${port}/.well-known/openid-configuration`
+  }
+}
+
+const listenAsTlsIdm = async ({ cert, key }) => {
+  const idm = createHttpsServer({ cert, key }, (request, response) => {
+    const body =
+      request.url === '/keys'
+        ? IDM_KEYS
+        : {
+            ...idmDiscoveryDocument,
+            token_endpoint: `https://${request.headers.host}/token`,
+            jwks_uri: `https://${request.headers.host}/keys`
+          }
+    response.writeHead(statusCodes.ok, { 'content-type': 'application/json' })
+    response.end(JSON.stringify(body))
+  })
+  const port = await listenOnFreePort(idm)
+  return {
+    idm,
+    idmOrigin: `https://localhost:${port}`,
+    idmAuthority: `localhost:${port}`
   }
 }
 
@@ -83,8 +107,8 @@ describe('IDM sign-in, behind an HTTP proxy', () => {
   })
 
   afterAll(async () => {
-    await close(proxy)
-    await close(discovery)
+    await closeServer(proxy)
+    await closeServer(discovery)
   })
 
   test('Should send IDM discovery to the proxy as a tunnel to the IDM host', async () => {
@@ -136,5 +160,69 @@ describe('IDM sign-in, behind an HTTP proxy', () => {
 
     expect(ecsLog.linesWithMessage(PROXIED_HOSTNAMES_MESSAGE)).toEqual([])
     expect(Wreck.agents.https).toBe(originalHttpsAgent)
+  })
+})
+
+describe('IDM sign-in, behind an HTTP proxy that tunnels to IDM over TLS', () => {
+  configureIdm()
+  restoreConfigAfterEach(['httpProxy'])
+  const idmDiscoveryUrlKey = providerSettingKey(
+    hiddenIdmSignInProvider,
+    'oidcDiscoveryUrl'
+  )
+  const originalHttpsAgent = Wreck.agents.https
+  const originalCreateSecureContext = tls.createSecureContext
+  let certificate
+  let proxy
+  let proxyUrl
+  let requestLines
+  let idm
+  let idmOrigin
+  let idmAuthority
+  let server
+
+  beforeAll(async () => {
+    certificate = makeSelfSignedCertificate()
+    ;({ proxy, proxyUrl, requestLines } = await listenAsRecordingProxy())
+    ;({ idm, idmOrigin, idmAuthority } = await listenAsTlsIdm(certificate))
+  })
+
+  afterEach(async () => {
+    await stopTestServer(server)
+    Wreck.agents.https = originalHttpsAgent
+    tls.createSecureContext = originalCreateSecureContext
+    vi.unstubAllEnvs()
+    requestLines.length = 0
+  })
+
+  afterAll(async () => {
+    await closeServer(idm)
+    await closeServer(proxy)
+  })
+
+  test('Should discover IDM and call its keys host through the proxy, trusting IDM through TRUSTSTORE_', async () => {
+    vi.stubEnv('TRUSTSTORE_IDM', certificate.certificateBase64)
+    config.set('httpProxy', proxyUrl)
+    config.set(
+      idmDiscoveryUrlKey,
+      `${idmOrigin}/.well-known/openid-configuration`
+    )
+
+    server = await startServerPastDiscoveryRetries()
+    const idmSignIn = await server.inject({
+      method: 'GET',
+      url: idmPaths.signIn
+    })
+    const { payload } = await Wreck.get(`${idmOrigin}/keys`, { json: true })
+
+    expect({
+      requestLines,
+      idmSignInStatus: idmSignIn.statusCode,
+      payload
+    }).toEqual({
+      requestLines: [`CONNECT ${idmAuthority}`, `CONNECT ${idmAuthority}`],
+      idmSignInStatus: statusCodes.ok,
+      payload: IDM_KEYS
+    })
   })
 })

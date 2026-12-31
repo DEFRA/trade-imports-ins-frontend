@@ -2,7 +2,6 @@ import path from 'path'
 import Bell from '@hapi/bell'
 import hapi from '@hapi/hapi'
 import Cookie from '@hapi/cookie'
-import Scooter from '@hapi/scooter'
 
 import { router } from './router.js'
 import { authPlugin } from '../plugins/auth.js'
@@ -13,7 +12,7 @@ import { idmStubUsersRoutes } from './auth/idm-stub-users.js'
 import { nextSignInRoutes } from './auth/next-sign-in.js'
 import { config } from '../config/config.js'
 import { isStubMode } from './common/services/mode.js'
-import { pulse } from './common/helpers/pulse.js'
+import { stopOnShutdownSignals } from './common/helpers/graceful-stop.js'
 import { catchAll } from './common/helpers/errors.js'
 import { nunjucksConfig } from '../config/nunjucks/nunjucks.js'
 import { requestTracing } from './common/helpers/request-tracing.js'
@@ -68,10 +67,9 @@ export async function createServer() {
     requestTracing,
     requestMetrics,
     secureContext,
-    pulse,
+    stopOnShutdownSignals,
     sessionCache,
     nunjucksConfig,
-    Scooter,
     contentSecurityPolicy,
     csrf,
     Cookie,

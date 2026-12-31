@@ -1,15 +1,54 @@
 import nock from 'nock'
 
+import { createServer } from '../../server.js'
 import { siblingFrontendBaseUrls } from '../../../config/config.js'
 import { serveOidcDiscovery } from '../test-helpers/serve-oidc-discovery.js'
-import { startTestServer, stopTestServer } from '../test-helpers/test-server.js'
+import { stopTestServer } from '../test-helpers/test-server.js'
+
+const siblingOrigins = siblingFrontendBaseUrls
+  .map((baseUrl) => new URL(baseUrl).origin)
+  .join(' ')
+
+const HTML_PATH = '/test-only/html'
+
+const expectedPolicy = [
+  "base-uri 'self'",
+  "connect-src 'self' wss data:",
+  "default-src 'self'",
+  "font-src 'self' data:",
+  `form-action 'self' ${siblingOrigins} http://localhost:3007`,
+  "frame-ancestors 'none'",
+  "frame-src 'self' data:",
+  "img-src 'self' data:",
+  "manifest-src 'self'",
+  "media-src 'self'",
+  "object-src 'none'",
+  "script-src 'self' 'sha256-GUQ5ad8JK5KmEWmROf3LZd9ge94daqNvd8xy9YS1iDw='",
+  "style-src 'self'",
+  "worker-src 'self'"
+].join(';')
 
 describe('#contentSecurityPolicy', () => {
   let server
 
   beforeAll(async () => {
     serveOidcDiscovery()
-    server = await startTestServer()
+    server = await createServer()
+    server.route([
+      {
+        method: 'GET',
+        path: HTML_PATH,
+        options: { auth: false },
+        handler: (_request, h) => h.response('<p>page</p>').type('text/html')
+      },
+      {
+        method: 'GET',
+        path: '/test-only/css',
+        options: { auth: false },
+        handler: (_request, h) => h.response('p {}').type('text/css')
+      }
+    ])
+    await server.initialize()
   })
 
   afterEach(() => {
@@ -20,29 +59,34 @@ describe('#contentSecurityPolicy', () => {
     await stopTestServer(server)
   })
 
-  test('Should set the CSP policy header', async () => {
-    const resp = await server.inject({
-      method: 'GET',
-      url: '/health'
-    })
+  test('sets the whole policy on a response with no content type yet', async () => {
+    const response = await server.inject({ method: 'GET', url: '/health' })
 
-    expect(resp.headers['content-security-policy']).toBeDefined()
+    expect(response.headers['content-security-policy']).toBe(expectedPolicy)
   })
 
-  test('Should allow self, every sibling frontend origin and the browser-facing Defra ID origin in form-action', async () => {
-    const resp = await server.inject({
+  test('sets the whole policy on an HTML response', async () => {
+    const response = await server.inject({ method: 'GET', url: HTML_PATH })
+
+    expect(response.headers['content-security-policy']).toBe(expectedPolicy)
+  })
+
+  test('sets no policy on a response that is not HTML', async () => {
+    const response = await server.inject({
       method: 'GET',
-      url: '/health'
+      url: '/test-only/css'
     })
 
-    const [, formAction] = /form-action ([^;]*)/.exec(
-      resp.headers['content-security-policy']
+    expect(Object.keys(response.headers)).not.toContain(
+      'content-security-policy'
     )
+  })
 
-    expect(formAction.trim().split(' ')).toEqual([
-      "'self'",
-      ...siblingFrontendBaseUrls.map((baseUrl) => new URL(baseUrl).origin),
-      'http://localhost:3007'
-    ])
+  test('sets no policy on an OPTIONS request', async () => {
+    const response = await server.inject({ method: 'OPTIONS', url: HTML_PATH })
+
+    expect(Object.keys(response.headers)).not.toContain(
+      'content-security-policy'
+    )
   })
 })

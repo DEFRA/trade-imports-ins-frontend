@@ -1,5 +1,7 @@
 import { createServer } from 'node:net'
 
+import { listenOnFreePort } from './local-servers.js'
+
 /**
  * Starts an HTTP proxy on a free local port that records the first line of
  * each request it receives and answers every one with 502 Bad Gateway.
@@ -15,10 +17,10 @@ export const listenAsRefusingProxy = async () => {
       socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n')
     })
   })
-  await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve))
+  const port = await listenOnFreePort(proxy)
   return {
     proxy,
-    proxyUrl: `http://127.0.0.1:${proxy.address().port}`,
+    proxyUrl: `http://127.0.0.1:${port}`,
     requestLines
   }
 }

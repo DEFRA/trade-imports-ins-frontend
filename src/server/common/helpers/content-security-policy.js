@@ -1,5 +1,3 @@
-import Blankie from 'blankie'
-
 import { getBrowserFacingDiscoveryUrl } from '../../../auth/defra-id-hostnames.js'
 import { siblingFrontendBaseUrls } from '../../../config/config.js'
 
@@ -9,25 +7,52 @@ const siblingFrontendOrigins = siblingFrontendBaseUrls.map(
   (baseUrl) => new URL(baseUrl).origin
 )
 
+const govukFrontendInlineScriptHash =
+  "'sha256-GUQ5ad8JK5KmEWmROf3LZd9ge94daqNvd8xy9YS1iDw='"
+
+const policy = [
+  "base-uri 'self'",
+  "connect-src 'self' wss data:",
+  "default-src 'self'",
+  "font-src 'self' data:",
+  `form-action ${["'self'", ...siblingFrontendOrigins, defraIdOrigin].join(' ')}`,
+  "frame-ancestors 'none'",
+  "frame-src 'self' data:",
+  "img-src 'self' data:",
+  "manifest-src 'self'",
+  "media-src 'self'",
+  "object-src 'none'",
+  `script-src 'self' ${govukFrontendInlineScriptHash}`,
+  "style-src 'self'",
+  "worker-src 'self'"
+].join(';')
+
+const headersOf = (response) =>
+  response.isBoom ? response.output.headers : response.headers
+
+const mayHoldHtml = (response) => {
+  const contentType = headersOf(response)['content-type']
+  return !contentType || contentType === 'text/html'
+}
+
+const setPolicyOnHtmlResponses = (request, h) => {
+  if (request.method !== 'options' && mayHoldHtml(request.response)) {
+    headersOf(request.response)['Content-Security-Policy'] = policy
+  }
+  return h.continue
+}
+
+/**
+ * Sets the service's Content-Security-Policy header on every response that
+ * is HTML, or has no content type yet, apart from OPTIONS requests.
+ * @satisfies {import('@hapi/hapi').Plugin}
+ */
 const contentSecurityPolicy = {
-  plugin: Blankie,
-  options: {
-    defaultSrc: ['self'],
-    fontSrc: ['self', 'data:'],
-    connectSrc: ['self', 'wss', 'data:'],
-    mediaSrc: ['self'],
-    styleSrc: ['self'],
-    scriptSrc: [
-      'self',
-      "'sha256-GUQ5ad8JK5KmEWmROf3LZd9ge94daqNvd8xy9YS1iDw='"
-    ],
-    imgSrc: ['self', 'data:'],
-    frameSrc: ['self', 'data:'],
-    objectSrc: ['none'],
-    frameAncestors: ['none'],
-    formAction: ['self', ...siblingFrontendOrigins, defraIdOrigin],
-    manifestSrc: ['self'],
-    generateNonces: false
+  plugin: {
+    name: 'content-security-policy',
+    register(server) {
+      server.ext('onPreResponse', setPolicyOnHtmlResponses)
+    }
   }
 }
 
