@@ -39,6 +39,11 @@ export const addressTypeOfRole = (role) =>
     ROLES_BY_ADDRESS_TYPE[addressType].includes(role)
   )
 
+export const addressTypeOfFirstRole = (roles) => addressTypeOfRole(roles?.[0])
+
+export const isReceivingAddressType = (addressType) =>
+  addressType === ADDRESS_TYPES.DESTINATION_CONSIGNEE_OR_IMPORTER
+
 export const PLACE_ROLES = Object.freeze([
   ROLES.PLACE_OF_ORIGIN,
   ROLES.PLACE_OF_DESTINATION

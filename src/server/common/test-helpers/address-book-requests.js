@@ -80,6 +80,13 @@ export const COUNTRIES = [
   { code: 'DE', name: 'Germany' }
 ]
 
+export const COUNTRIES_IN_FORM_ORDER = [
+  { code: 'FR', name: 'France' },
+  { code: 'DE', name: 'Germany' },
+  { code: 'CH', name: 'Switzerland' },
+  { code: 'GB', name: 'United Kingdom' }
+]
+
 export const STORED_ADDRESS = {
   id: ADDRESS_ID,
   name: 'Highland Livestock Ltd',

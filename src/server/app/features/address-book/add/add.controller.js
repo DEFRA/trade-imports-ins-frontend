@@ -5,6 +5,7 @@ import {
   PLACE_ROLES,
   ROLES_BY_ADDRESS_TYPE,
   createAddress,
+  isReceivingAddressType,
   isValidationFailure,
   keepRolesOfferedBy,
   mapApiErrorsToFormErrors
@@ -71,19 +72,39 @@ const backHrefFor = (addMode, handshakeContext) =>
     ? addressTypePath()
     : buildReturnUrl(handshakeContext)
 
-const openingEntryFor = (request, addMode, handshakeContext) => {
+const offersUnitedKingdomOnly = (addMode, { handshakeContext, addressType }) =>
+  addMode === ADD_MODES.ADDRESS_BOOK
+    ? isReceivingAddressType(addressType)
+    : isReceivingParty(handshakeContext)
+
+const openingEntryFor = (
+  request,
+  addMode,
+  { handshakeContext, addressType }
+) => {
+  const onlyOfferedCountry = offersUnitedKingdomOnly(addMode, {
+    handshakeContext,
+    addressType
+  })
+    ? { countryCode: GB_COUNTRY.code }
+    : {}
   if (addMode !== ADD_MODES.ADDRESS_BOOK) {
-    const openingCountry = isReceivingParty(handshakeContext)
-      ? { countryCode: GB_COUNTRY.code }
-      : {}
-    return { formValues: formValuesOf(openingCountry), tickedRoles: [] }
+    return { formValues: formValuesOf(onlyOfferedCountry), tickedRoles: [] }
   }
-  const { formValues, tickedRoles } = storedEnteredAddress(request)
-  return {
-    formValues: formValues ?? formValuesOf({ countryCode: GB_COUNTRY.code }),
+  const {
+    formValues = formValuesOf({ countryCode: GB_COUNTRY.code }),
     tickedRoles
-  }
+  } = storedEnteredAddress(request)
+  return { formValues: { ...formValues, ...onlyOfferedCountry }, tickedRoles }
 }
+
+const countryOfferFor = (addMode, { handshakeContext, addressType }) =>
+  addFormCountryOffer(copy.form.countryPlaceholder, {
+    unitedKingdomOnly: offersUnitedKingdomOnly(addMode, {
+      handshakeContext,
+      addressType
+    })
+  })
 
 const addressBookAddressTypeOf = (request, addMode) =>
   addMode === ADD_MODES.ADDRESS_BOOK
@@ -245,14 +266,14 @@ const get = async (request, toolkit) => {
   }
 
   const addressType = addressBookAddressTypeOf(request, addMode)
-  const { formValues, tickedRoles } = openingEntryFor(
-    request,
-    addMode,
-    handshakeContext
-  )
-  const { countryItems } = await addFormCountryOffer(
-    copy.form.countryPlaceholder
-  )
+  const { formValues, tickedRoles } = openingEntryFor(request, addMode, {
+    handshakeContext,
+    addressType
+  })
+  const { countryItems } = await countryOfferFor(addMode, {
+    handshakeContext,
+    addressType
+  })
 
   return buildView(toolkit, {
     addMode,
@@ -366,9 +387,10 @@ const submitAddress = async (
     landing
   }
 ) => {
-  const { countryItems, countryCodes } = await addFormCountryOffer(
-    copy.form.countryPlaceholder
-  )
+  const { countryItems, countryCodes } = await countryOfferFor(addMode, {
+    handshakeContext,
+    addressType
+  })
   const rerender = (model) =>
     buildView(toolkit, {
       addMode,

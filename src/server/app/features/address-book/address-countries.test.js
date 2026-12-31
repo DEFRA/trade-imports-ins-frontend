@@ -90,6 +90,23 @@ describe('#addFormCountryOffer', () => {
       countryCodes: ['FR', GB_COUNTRY.code]
     })
   })
+
+  test('Should offer the placeholder then United Kingdom alone, and accept only United Kingdom, when reference data serves no countries', async () => {
+    serveCountries([])
+    const { addFormCountryOffer } = await importAddressCountriesInRealMode()
+
+    const offer = await addFormCountryOffer(copy.form.countryPlaceholder, {
+      unitedKingdomOnly: true
+    })
+
+    expect(offer).toEqual({
+      countryItems: [
+        { value: '', text: copy.form.countryPlaceholder },
+        { value: GB_COUNTRY.code, text: GB_COUNTRY.name }
+      ],
+      countryCodes: [GB_COUNTRY.code]
+    })
+  })
 })
 
 describe('#buildCountrySelectItems', () => {

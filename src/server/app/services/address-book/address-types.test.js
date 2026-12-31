@@ -3,7 +3,9 @@ import { describe, expect, test } from 'vitest'
 import {
   PLACE_ROLES,
   ROLES_BY_ADDRESS_TYPE,
+  addressTypeOfFirstRole,
   addressTypeOfRole,
+  isReceivingAddressType,
   keepRolesOfferedBy
 } from './address-types.js'
 
@@ -56,6 +58,43 @@ describe('the address type that holds a role', () => {
   test('Should give no type for a role no type holds', () => {
     expect(addressTypeOfRole('TRANSPORTER')).toBeUndefined()
   })
+})
+
+describe('the address type of a first role', () => {
+  test.each([
+    [
+      ['CONSIGNEE', 'PLACE_OF_DESTINATION'],
+      'DESTINATION_CONSIGNEE_OR_IMPORTER'
+    ],
+    [['PLACE_OF_ORIGIN', 'CONSIGNOR'], 'ORIGIN_OR_CONSIGNOR'],
+    [['CONSIGNOR', 'CONSIGNEE'], 'ORIGIN_OR_CONSIGNOR']
+  ])(
+    'Should give the roles %j the type of their first role, %s',
+    (roles, addressType) => {
+      expect(addressTypeOfFirstRole(roles)).toBe(addressType)
+    }
+  )
+
+  test.each([[[]], [undefined]])(
+    'Should give no type for the roles %j',
+    (roles) => {
+      expect(addressTypeOfFirstRole(roles)).toBeUndefined()
+    }
+  )
+})
+
+describe('the receiving-side address type', () => {
+  test.each([
+    ['DESTINATION_CONSIGNEE_OR_IMPORTER', true],
+    ['ORIGIN_OR_CONSIGNOR', false],
+    ['TRANSPORTER', false],
+    [undefined, false]
+  ])(
+    'Should say whether %s is on the receiving side: %s',
+    (addressType, isReceiving) => {
+      expect(isReceivingAddressType(addressType)).toBe(isReceiving)
+    }
+  )
 })
 
 describe('the place roles', () => {

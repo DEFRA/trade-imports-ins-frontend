@@ -9,7 +9,9 @@ export {
   PLACE_ROLES,
   ROLES,
   ROLES_BY_ADDRESS_TYPE,
+  addressTypeOfFirstRole,
   addressTypeOfRole,
+  isReceivingAddressType,
   keepRolesOfferedBy
 } from './address-types.js'
 export { TYPED_SEED } from './typed-seed.js'

@@ -1,6 +1,8 @@
 import Boom from '@hapi/boom'
 
 import {
+  addressTypeOfFirstRole,
+  isReceivingAddressType,
   isValidationFailure,
   mapApiErrorsToFormErrors,
   updateAddress
@@ -18,7 +20,8 @@ import { createLogger } from '../../../../common/helpers/logging/logger.js'
 import { tenantFields } from '../../../../common/helpers/logging/log-fields.js'
 import {
   buildEditCountrySelectItems,
-  getAddressFormCountries
+  getAddressFormCountries,
+  offeredCountries
 } from '../address-countries.js'
 import { redirectingRecordIdRouteOptions } from '../record-id-params.js'
 import { addressRules, formValuesOf } from '../fields.js'
@@ -65,8 +68,18 @@ const buildView = (
     errorSummary: kit.errorSummary(errors)
   })
 
-const viewWithLoadedCountries = async (toolkit, model) =>
-  buildView(toolkit, { ...model, countries: await getAddressFormCountries() })
+const countriesOfferedFor = (address) =>
+  offeredCountries({
+    unitedKingdomOnly: isReceivingAddressType(
+      addressTypeOfFirstRole(address.roles)
+    )
+  })
+
+const viewWithCountries = async (toolkit, { countries, ...model }) =>
+  buildView(toolkit, {
+    ...model,
+    countries: countries ?? (await getAddressFormCountries())
+  })
 
 const redirectAwayFromDeadLink = (toolkit, addressId, honouredReturn) =>
   toolkit.redirect(
@@ -91,7 +104,7 @@ const get = async (request, toolkit) => {
       addressId,
       honouredReturn,
       formValues: formValuesOf(address),
-      countries: await getAddressFormCountries()
+      countries: await countriesOfferedFor(address)
     })
   } catch (err) {
     throw boomFor(err, () =>
@@ -103,19 +116,19 @@ const get = async (request, toolkit) => {
   }
 }
 
-const rerenderAfterFailedSave = async (
+const rerenderAfterFailedEdit = async (
   toolkit,
   err,
-  { organisationId, addressId, honouredReturn, formValues }
+  { organisationId, addressId, honouredReturn, formValues, countries }
 ) => {
-  const model = { addressId, honouredReturn, formValues }
+  const model = { addressId, honouredReturn, formValues, countries }
   if (isValidationFailure(err)) {
     logger.warn(
       { err, ...tenantFields({ organisationId, addressId }) },
       'Address book refused the address update'
     )
     return (
-      await viewWithLoadedCountries(toolkit, {
+      await viewWithCountries(toolkit, {
         ...model,
         errors: mapApiErrorsToFormErrors(err.body)
       })
@@ -126,15 +139,59 @@ const rerenderAfterFailedSave = async (
     'Failed to read or update address'
   )
   return (
-    await viewWithLoadedCountries(toolkit, { ...model, recoverableError: true })
+    await viewWithCountries(toolkit, { ...model, recoverableError: true })
   ).code(HTTP_STATUS_INTERNAL_SERVER_ERROR)
 }
 
-const submitEdit = async (
+const respondToFailedEdit = (toolkit, err, editContext) => {
+  const { organisationId, addressId, honouredReturn } = editContext
+  if (isNotFound(err)) {
+    logger.info(
+      tenantFields({ organisationId, addressId }),
+      'Address already gone when updated'
+    )
+    return redirectAwayFromDeadLink(toolkit, addressId, honouredReturn)
+  }
+  if (Boom.isBoom(err)) {
+    throw err
+  }
+  return rerenderAfterFailedEdit(toolkit, err, editContext)
+}
+
+const saveEditedAddress = async (
   request,
   toolkit,
-  { organisationId, addressId, honouredReturn, formValues }
+  { address, ...editContext }
 ) => {
+  const { organisationId, addressId, honouredReturn, formValues } = editContext
+  const countries = await countriesOfferedFor(address)
+  const { errors, value: validatedAddress } = validate(
+    addressRules(countries.map((country) => country.code)),
+    formValues
+  )
+  if (errors) {
+    return buildView(toolkit, {
+      addressId,
+      honouredReturn,
+      formValues,
+      countries,
+      errors
+    }).code(HTTP_STATUS_BAD_REQUEST)
+  }
+  try {
+    const updatedAddress = await updateAddress(organisationId, addressId, {
+      ...validatedAddress,
+      roles: address.roles
+    })
+    setSuccessMessage(request, copy.successBanner.updated(updatedAddress.name))
+    return toolkit.redirect(addressTabPathOf(address.roles))
+  } catch (err) {
+    return respondToFailedEdit(toolkit, err, { ...editContext, countries })
+  }
+}
+
+const submitEdit = async (request, toolkit, editContext) => {
+  const { organisationId, addressId, honouredReturn } = editContext
   try {
     const address = await findLiveAddress(organisationId, addressId)
     if (!address) {
@@ -144,43 +201,12 @@ const submitEdit = async (
       )
       return redirectAwayFromDeadLink(toolkit, addressId, honouredReturn)
     }
-    const countries = await getAddressFormCountries()
-    const { errors, value: validatedAddress } = validate(
-      addressRules(countries.map((country) => country.code)),
-      formValues
-    )
-    if (errors) {
-      return buildView(toolkit, {
-        addressId,
-        honouredReturn,
-        formValues,
-        countries,
-        errors
-      }).code(HTTP_STATUS_BAD_REQUEST)
-    }
-    const updatedAddress = await updateAddress(organisationId, addressId, {
-      ...validatedAddress,
-      roles: address.roles
+    return await saveEditedAddress(request, toolkit, {
+      ...editContext,
+      address
     })
-    setSuccessMessage(request, copy.successBanner.updated(updatedAddress.name))
-    return toolkit.redirect(addressTabPathOf(address.roles))
   } catch (err) {
-    if (isNotFound(err)) {
-      logger.info(
-        tenantFields({ organisationId, addressId }),
-        'Address already gone when updated'
-      )
-      return redirectAwayFromDeadLink(toolkit, addressId, honouredReturn)
-    }
-    if (Boom.isBoom(err)) {
-      throw err
-    }
-    return rerenderAfterFailedSave(toolkit, err, {
-      organisationId,
-      addressId,
-      honouredReturn,
-      formValues
-    })
+    return respondToFailedEdit(toolkit, err, editContext)
   }
 }
 

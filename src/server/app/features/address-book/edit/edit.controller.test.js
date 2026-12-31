@@ -10,6 +10,7 @@ import {
   addressPath,
   BACK_LINK,
   COUNTRIES,
+  COUNTRIES_IN_FORM_ORDER,
   COUNTRY_OPTIONS,
   DESTINATION_TAB_PATH,
   ORIGIN_OR_CONSIGNOR_TAB_PATH,
@@ -55,6 +56,9 @@ import { pathWithReturn } from '../return-to.js'
 
 const UPDATED_NAME = 'Updated Farm Ltd'
 const UNOFFERED_COUNTRY_CODE = 'XX'
+const FRANCE_CODE = 'FR'
+const EVERY_SERVED_COUNTRY = 'every served country'
+const UNITED_KINGDOM_ALONE = 'United Kingdom alone'
 const RECOVERABLE_ERROR_MESSAGE =
   'Sorry, there is a problem with the service. Try again in a few minutes.'
 
@@ -80,6 +84,9 @@ const countryValuesOf = ($) =>
   $(COUNTRY_OPTIONS)
     .map((_, option) => $(option).attr('value'))
     .get()
+
+const interceptUnwantedUpdate = () =>
+  interceptAddressBookRequest('PUT', addressApiPath(ADDRESS_ID))
 
 describe('GET /address-book/{addressId}/edit', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
@@ -150,37 +157,76 @@ describe('GET /address-book/{addressId}/edit', () => {
     expectAddressFormAutocomplete(result)
   })
 
-  test('Should offer exactly the countries by name with no blank option and the stored country selected', async () => {
-    serveStoredAddress({ ...STORED_ADDRESS, countryCode: 'FR' })
+  test.each([
+    [
+      EVERY_SERVED_COUNTRY,
+      'a place of origin and consignor address stored in France',
+      { ...STORED_ADDRESS, countryCode: FRANCE_CODE },
+      COUNTRIES_IN_FORM_ORDER
+    ],
+    [
+      UNITED_KINGDOM_ALONE,
+      'a consignee and place of destination address stored in the United Kingdom',
+      STORED_DESTINATION_ADDRESS,
+      [GB_COUNTRY]
+    ]
+  ])(
+    'Should offer exactly %s by name, with no blank option and the stored country selected, for %s',
+    async (_offered, _address, storedAddress, countriesOffered) => {
+      serveStoredAddress(storedAddress)
 
-    const { result } = await getEdit(getServer(), 'edit-get-country-offered')
+      const { result } = await getEdit(
+        getServer(),
+        `edit-get-country-offered-${storedAddress.roles[0]}`
+      )
 
-    const $ = load(result)
-    expect(countryValuesOf($)).toEqual(['FR', 'DE', 'CH', GB_COUNTRY.code])
-    expect(textsOf($, COUNTRY_OPTIONS)).toEqual([
-      'France',
-      'Germany',
-      'Switzerland',
-      GB_COUNTRY.name
-    ])
-    expect($(SELECTED_COUNTRY_OPTION).attr('value')).toBe('FR')
-  })
+      const $ = load(result)
+      expect(countryValuesOf($)).toEqual(
+        countriesOffered.map((country) => country.code)
+      )
+      expect(textsOf($, COUNTRY_OPTIONS)).toEqual(
+        countriesOffered.map((country) => country.name)
+      )
+      expect($(SELECTED_COUNTRY_OPTION).attr('value')).toBe(
+        storedAddress.countryCode
+      )
+    }
+  )
 
-  test('Should open on one blank option with no country selected when the stored country is not offered', async () => {
-    serveStoredAddress({
-      ...STORED_ADDRESS,
-      countryCode: UNOFFERED_COUNTRY_CODE
-    })
+  test.each([
+    [
+      EVERY_SERVED_COUNTRY,
+      'a place of origin and consignor address stored in a country that is not served',
+      { ...STORED_ADDRESS, countryCode: UNOFFERED_COUNTRY_CODE },
+      COUNTRIES_IN_FORM_ORDER
+    ],
+    [
+      UNITED_KINGDOM_ALONE,
+      'a consignee and place of destination address stored in France',
+      { ...STORED_DESTINATION_ADDRESS, countryCode: FRANCE_CODE },
+      [GB_COUNTRY]
+    ]
+  ])(
+    'Should open on one blank option then %s, with no country selected, for %s',
+    async (_offered, _address, storedAddress, countriesOffered) => {
+      serveStoredAddress(storedAddress)
 
-    const { result } = await getEdit(getServer(), 'edit-get-country-unoffered')
+      const { result } = await getEdit(
+        getServer(),
+        `edit-get-country-unoffered-${storedAddress.roles[0]}`
+      )
 
-    const $ = load(result)
-    expect(countryValuesOf($)).toEqual(['', 'FR', 'DE', 'CH', GB_COUNTRY.code])
-    expect(textOf($, $(COUNTRY_OPTIONS).first())).toBe(
-      copy.form.countryPlaceholder
-    )
-    expect($(SELECTED_COUNTRY_OPTION)).toHaveLength(0)
-  })
+      const $ = load(result)
+      expect(countryValuesOf($)).toEqual([
+        '',
+        ...countriesOffered.map((country) => country.code)
+      ])
+      expect(textOf($, $(COUNTRY_OPTIONS).first())).toBe(
+        copy.form.countryPlaceholder
+      )
+      expect($(SELECTED_COUNTRY_OPTION)).toHaveLength(0)
+    }
+  )
 
   test('Should link Back to the address view page when the edit was opened with no return', async () => {
     serveStoredAddress()
@@ -287,9 +333,6 @@ describe('POST /address-book/{addressId}/edit', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
   const { linesWithMessage } = recordCdpCheckedLines()
 
-  const interceptUnwantedUpdate = () =>
-    interceptAddressBookRequest('PUT', addressApiPath(ADDRESS_ID))
-
   test("Should send the edited fields with the stored roles and no address type, ignoring any posted roles, and redirect to the address's tab", async () => {
     serveStoredAddress()
     let sent
@@ -380,29 +423,6 @@ describe('POST /address-book/{addressId}/edit', () => {
     update.expectNotSent()
   })
 
-  test('Should refuse a country the reference data does not list with Select a country, sending nothing', async () => {
-    const scope = serveStoredAddress()
-    const update = interceptUnwantedUpdate()
-
-    const { result, statusCode } = await postEdit(
-      getServer(),
-      'edit-post-country-unoffered',
-      { ...VALID_ADDRESS_FIELDS, countryCode: UNOFFERED_COUNTRY_CODE }
-    )
-
-    expect(statusCode).toBe(statusCodes.badRequest)
-    expect(scope.isDone()).toBe(true)
-    update.expectNotSent()
-    const $ = load(result)
-    expect(textOf($, '.govuk-error-summary a[href="#countryCode"]')).toBe(
-      REQUIRED_MESSAGES.countryCode
-    )
-    expect($('#countryCode-error').text()).toContain(
-      REQUIRED_MESSAGES.countryCode
-    )
-    expect(countryValuesOf($)).toEqual(['', 'FR', 'DE', 'CH', GB_COUNTRY.code])
-  })
-
   test('Should redirect to the address book and send nothing when the address is not live', async () => {
     serveAddressNotFound(ADDRESS_ID)
     const update = interceptUnwantedUpdate()
@@ -441,32 +461,6 @@ describe('POST /address-book/{addressId}/edit', () => {
     )
     expect(scope.isDone()).toBe(true)
     expectInfoLine(linesWithMessage, 'Address already gone when updated')
-  })
-
-  test('Should show the recoverable-error banner and keep the posted values when the address book rejects the update with a server error', async () => {
-    serveStoredAddress()
-    addressBookApi()
-      .put(addressApiPath(ADDRESS_ID))
-      .reply(statusCodes.serviceUnavailable, { title: 'Service Unavailable' })
-
-    const { result, statusCode } = await postEdit(
-      getServer(),
-      'edit-post-500',
-      {
-        ...VALID_ADDRESS_FIELDS,
-        name: UPDATED_NAME
-      }
-    )
-
-    expect(statusCode).toBe(statusCodes.internalServerError)
-    expect(result).toContain('govuk-notification-banner')
-    expect(result).toContain(RECOVERABLE_ERROR_MESSAGE)
-    expect(load(result)('#name').val()).toBe(UPDATED_NAME)
-    expectRefusedCallErrorLine(
-      linesWithMessage,
-      'Failed to read or update address',
-      'update-address'
-    )
   })
 
   test('Should show the recoverable-error banner, keep the posted values and send nothing when the live read fails with a server error', async () => {
@@ -512,6 +506,112 @@ describe('POST /address-book/{addressId}/edit', () => {
   })
 })
 
+describe('POST /address-book/{addressId}/edit with the countries each address offers', () => {
+  const getServer = startRealModeServerServingCountries(COUNTRIES)
+  const { linesWithMessage } = recordCdpCheckedLines()
+
+  test.each([
+    [
+      'a place of origin and consignor address',
+      'a country the reference data does not list',
+      EVERY_SERVED_COUNTRY,
+      STORED_ADDRESS,
+      UNOFFERED_COUNTRY_CODE,
+      COUNTRIES_IN_FORM_ORDER
+    ],
+    [
+      'a consignee and place of destination address',
+      'France, a country other than United Kingdom',
+      UNITED_KINGDOM_ALONE,
+      STORED_DESTINATION_ADDRESS,
+      FRANCE_CODE,
+      [GB_COUNTRY]
+    ]
+  ])(
+    'Should refuse, for %s, %s with Select a country, send nothing and list one blank option then %s',
+    async (
+      _address,
+      _postedCountry,
+      _offered,
+      storedAddress,
+      postedCountryCode,
+      countriesOffered
+    ) => {
+      const scope = serveStoredAddress(storedAddress)
+      const update = interceptUnwantedUpdate()
+
+      const { result, statusCode } = await postEdit(
+        getServer(),
+        `edit-post-country-unoffered-${storedAddress.roles[0]}`,
+        { ...VALID_ADDRESS_FIELDS, countryCode: postedCountryCode }
+      )
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(scope.isDone()).toBe(true)
+      update.expectNotSent()
+      const $ = load(result)
+      expect(textOf($, '.govuk-error-summary a[href="#countryCode"]')).toBe(
+        REQUIRED_MESSAGES.countryCode
+      )
+      expect($('#countryCode-error').text()).toContain(
+        REQUIRED_MESSAGES.countryCode
+      )
+      expect(countryValuesOf($)).toEqual([
+        '',
+        ...countriesOffered.map((country) => country.code)
+      ])
+    }
+  )
+
+  test.each([
+    [
+      EVERY_SERVED_COUNTRY,
+      'a place of origin and consignor address',
+      STORED_ADDRESS,
+      COUNTRIES_IN_FORM_ORDER
+    ],
+    [
+      UNITED_KINGDOM_ALONE,
+      'a consignee and place of destination address',
+      STORED_DESTINATION_ADDRESS,
+      [GB_COUNTRY]
+    ]
+  ])(
+    'Should show the recoverable-error banner, keep the posted values and offer %s when the address book rejects the update of %s with a server error',
+    async (_offered, _address, storedAddress, countriesOffered) => {
+      serveStoredAddress(storedAddress)
+      addressBookApi()
+        .put(addressApiPath(ADDRESS_ID))
+        .reply(statusCodes.serviceUnavailable, {
+          title: 'Service Unavailable'
+        })
+
+      const { result, statusCode } = await postEdit(
+        getServer(),
+        `edit-post-500-${storedAddress.roles[0]}`,
+        {
+          ...VALID_ADDRESS_FIELDS,
+          name: UPDATED_NAME
+        }
+      )
+
+      expect(statusCode).toBe(statusCodes.internalServerError)
+      expect(result).toContain('govuk-notification-banner')
+      expect(result).toContain(RECOVERABLE_ERROR_MESSAGE)
+      const $ = load(result)
+      expect($('#name').val()).toBe(UPDATED_NAME)
+      expect(countryValuesOf($)).toEqual(
+        countriesOffered.map((country) => country.code)
+      )
+      expectRefusedCallErrorLine(
+        linesWithMessage,
+        'Failed to read or update address',
+        'update-address'
+      )
+    }
+  )
+})
+
 describe('POST /address-book/{addressId}/edit when the address book rejects the update as invalid', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
   const { linesWithMessage } = recordCdpCheckedLines()
@@ -554,10 +654,14 @@ describe('POST /address-book/{addressId}/edit when the address book rejects the 
 describe('POST /address-book/{addressId}/edit for a destination address', () => {
   const getServer = startRealModeServerServingCountries(COUNTRIES)
 
-  test('Should redirect to the destination tab and show the updated banner', async () => {
+  test('Should send United Kingdom with the stored consignee and place of destination roles, redirect to the destination tab and show the updated banner', async () => {
     serveStoredAddress(STORED_DESTINATION_ADDRESS)
+    let sent
     addressBookApi()
-      .put(addressApiPath(ADDRESS_ID))
+      .put(addressApiPath(ADDRESS_ID), (body) => {
+        sent = body
+        return true
+      })
       .reply(200, { ...STORED_DESTINATION_ADDRESS, name: UPDATED_NAME })
 
     const response = await postPage(
@@ -568,6 +672,10 @@ describe('POST /address-book/{addressId}/edit for a destination address', () => 
     )
 
     expectRedirectTo(response, DESTINATION_TAB_PATH)
+    expect(sent).toMatchObject({
+      countryCode: GB_COUNTRY.code,
+      roles: STORED_DESTINATION_ADDRESS.roles
+    })
     const listResponse = await openEmptyAddressBookWithCookiesFrom(
       getServer(),
       'edit-post-destination',
