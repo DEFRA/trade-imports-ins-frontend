@@ -65,7 +65,7 @@
     }
   },
   {
-    "url": "http://localhost:3002/address-book/6b38492a1eeec5f786ee7419",
+    "url": "http://localhost:3002/address-book/6b38719cb4eb69c5d716f69d",
     "isRepresentativeRun": true,
     "htmlPath": "/home/runner/work/trade-imports-ins-frontend/trade-imports-ins-frontend/frontend/lighthouse-report/address_book_id.report.html",
     "jsonPath": "/home/runner/work/trade-imports-ins-frontend/trade-imports-ins-frontend/frontend/lighthouse-report/address_book_id.report.json",
@@ -78,7 +78,7 @@
     }
   },
   {
-    "url": "http://localhost:3002/address-book/6b38492a1eeec5f786ee7419/edit",
+    "url": "http://localhost:3002/address-book/6b38719cb4eb69c5d716f69d/edit",
     "isRepresentativeRun": true,
     "htmlPath": "/home/runner/work/trade-imports-ins-frontend/trade-imports-ins-frontend/frontend/lighthouse-report/address_book_id_edit.report.html",
     "jsonPath": "/home/runner/work/trade-imports-ins-frontend/trade-imports-ins-frontend/frontend/lighthouse-report/address_book_id_edit.report.json",
@@ -91,7 +91,7 @@
     }
   },
   {
-    "url": "http://localhost:3002/address-book/6b38492a1eeec5f786ee7419/delete",
+    "url": "http://localhost:3002/address-book/6b38719cb4eb69c5d716f69d/delete",
     "isRepresentativeRun": true,
     "htmlPath": "/home/runner/work/trade-imports-ins-frontend/trade-imports-ins-frontend/frontend/lighthouse-report/address_book_id_delete.report.html",
     "jsonPath": "/home/runner/work/trade-imports-ins-frontend/trade-imports-ins-frontend/frontend/lighthouse-report/address_book_id_delete.report.json",

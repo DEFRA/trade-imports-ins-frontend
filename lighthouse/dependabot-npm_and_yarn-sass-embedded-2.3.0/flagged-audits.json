@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-02T00:48:42.137Z",
+  "generatedAt": "2027-01-02T03:41:14.462Z",
   "pages": [
     {
       "pageUrl": "/",
@@ -27,18 +27,18 @@
       "audits": []
     },
     {
-      "pageUrl": "/address-book/6b38492a1eeec5f786ee7419",
-      "requestedUrl": "http://localhost:3002/address-book/6b38492a1eeec5f786ee7419",
+      "pageUrl": "/address-book/6b38719cb4eb69c5d716f69d",
+      "requestedUrl": "http://localhost:3002/address-book/6b38719cb4eb69c5d716f69d",
       "audits": []
     },
     {
-      "pageUrl": "/address-book/6b38492a1eeec5f786ee7419/edit",
-      "requestedUrl": "http://localhost:3002/address-book/6b38492a1eeec5f786ee7419/edit",
+      "pageUrl": "/address-book/6b38719cb4eb69c5d716f69d/edit",
+      "requestedUrl": "http://localhost:3002/address-book/6b38719cb4eb69c5d716f69d/edit",
       "audits": []
     },
     {
-      "pageUrl": "/address-book/6b38492a1eeec5f786ee7419/delete",
-      "requestedUrl": "http://localhost:3002/address-book/6b38492a1eeec5f786ee7419/delete",
+      "pageUrl": "/address-book/6b38719cb4eb69c5d716f69d/delete",
+      "requestedUrl": "http://localhost:3002/address-book/6b38719cb4eb69c5d716f69d/delete",
       "audits": []
     },
     {
